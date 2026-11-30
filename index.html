@@ -691,7 +691,8 @@ main.liveopen .livepane .halive{margin-top:0;border-top:0;padding-top:0}
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.539';
+const APP_VERSION = '0.6.540';
+/* v0.6.540：問卷 AA20「有冇花灑泵」＝有，先開年檢分頁「C1 花灑泵」同「TR-C2 花灑泵」（沿用現有 C1S／TR-C2S，唔開新表）。冇、未答、或者冇花灑水缸（AA20 當冇）就收埋。花灑系統 AA6 總掣照舊要有。舊 need「有花灑水缸 SPR_TANK」唔再擋住呢兩個分頁。消防泵 C1／TR-C2、上水泵、TR-H2、半年檢 B 花灑泵、表一表二剔、GAS 唔郁。 */
 /* v0.6.539：由街喉直接供水嘅剔對齊最後一行印刷 [ ]（內緣中心 x≈455.5、y≈394.8；上面各行仍然共用 x456）。有花灑泵（AA20＝有）唔再自動剔街喉，亦唔再自動剔花灑水缸重力（連舊嘅有泵＋街喉否＋AA36＋有缸都取消）。街喉只喺冇泵而且 SPR_STREET_MAIN＝是先剔；重力只喺冇泵而且 SPR_TANK＝有先剔。舊自動 on＝1 喺條件唔再成立時收回，師傅 onHand 留低。冇泵收回穩壓泵／花灑泵 1／2、表一、字大細、8.a／AA30、4.g、GAS 唔郁。 */
 /* v0.6.538：冇花灑泵（AA20 唔係有）清走舊自動剔。0.6.537 只係 on 未設先填，舊草稿 on＝1 同泵編號 1／2 會留低。而家冇泵就收回穩壓泵同花灑泵 1／2 嘅自動剔同自動編號；師傅自己剔過（onHand）或改過編號（noHand）唔郁。表二手寫字 1.35→1.55（項目、樓層、高度、泵編號、地址），表一唔郁。街喉／水缸、左欄、8.a／AA30、4.g、GAS 唔郁。 */
 /* v0.6.537：花灑表二供水來源。AA20＝有（有花灑泵）→ 穩壓泵剔、花灑泵編號 1／2 寫喺點線上面、兩邊框都剔。AA20 唔係有：唔剔穩壓泵、唔寫 1／2；SPR_STREET_MAIN＝是 → 剔由街喉直接供水；SPR_TANK＝有 → 剔花灑水缸重力供水。有泵時街喉／天台缸仍跟舊規則。on 已係空字（師傅剔走）唔蓋。中途泵唔自動剔。表二左欄：項目編號 1；所覆蓋樓層跟表一控制閥 cover；高度＝最高樓層 N×3+3 米（冇數字樓層就留空）。師傅填咗嘅高度唔蓋。表一、剔位圖、8.a／AA30／4.g、GAS 唔郁。 */
@@ -1020,6 +1021,10 @@ const ROOF_NA = '水缸喺天台，自動 NA';
 function coreFormsFix() { /* v0.6.15：下載資料之後再行 */
 ((FORMS.C1 || {}).items || []).forEach(it => { if (it.id === 'k') it.na_if = ['T15', '是']; if (it.id === 'i' || it.id === 'm') it.always_na = true; });
 ((FORMS.C1S || {}).items || []).forEach(it => { if (it.id === 'k') it.na_if = ['AA36', '是']; if (it.id === 'i' || it.id === 'm') it.always_na = true; }); /* v0.5.1：花灑泵 i／m 同消防泵一樣長期 NA、唔顯示，importer 寫 NA */ /* v0.5.0 花灑泵：花灑水缸喺天台（AA36＝是）→ k 地缸低水位 relay 自動 NA（同消防泵一樣）；i／m 跟範本（AA23／√）照問 */
+/* v0.6.540：年檢 C1／TR-C2 花灑泵分頁跟 AA20「有冇花灑泵」。show_if 仍然係 AA6（有花灑系統）。
+   舊 app_data need 係 SPR_TANK（有缸就出表，唔理有冇泵）。換做 AA20：有先出；冇或未答就唔出。
+   冇花灑水缸時 qA 把 AA20 當冇，分頁一樣唔出。半年檢 BS 唔郁。 */
+if (FORMS.C1S) FORMS.C1S.need = ['AA20'];
 }
 coreFormsFix();
 /* v0.4.7：C1 消防泵 i（低電流 relay）、m（消音掣）長期 NA → 唔顯示俾師傅、唔計未填；importer 寫 NA（上水泵 C1U 不變） */
@@ -1441,8 +1446,8 @@ function qVisible(r, it, sec) {
   if ((NOTANK_Q.includes(it.cell) || it.cell in NOTANK_IMP) && noSprTank(r)) return false; // v0.4.1：冇花灑水缸 → 花灑泵題目隱藏（JSON 記 NA）
   return true;
 }
-function formVisible(r, key) { const f = FORMS[key]; if (!f) return false; if (f.itype && f.itype !== (isHalf(r) ? 'half' : 'annual')) return false; return (!f.show_if || isYes(r, f.show_if)) && (f.need || []).every(c => isYes(r, c)); } /* v0.5.0 need：花灑泵要 SPR_TANK＝有 */
-const formOffNA = (r, key) => { const f = FORMS[key]; if (!f || formVisible(r, key) || (f.itype && f.itype !== (isHalf(r) ? 'half' : 'annual'))) return false; return [f.show_if].concat(f.need || []).filter(Boolean).some(c => r.q[c] === '冇') ; }; /* 問卷明確答「冇」→ importer 成份表寫 NA */
+function formVisible(r, key) { const f = FORMS[key]; if (!f) return false; if (f.itype && f.itype !== (isHalf(r) ? 'half' : 'annual')) return false; return (!f.show_if || isYes(r, f.show_if)) && (f.need || []).every(c => isYes(r, c)); } /* v0.6.540：C1S need＝AA20（有花灑泵先出 C1／TR-C2 花灑泵）；v0.5.0 舊 need 係 SPR_TANK */
+const formOffNA = (r, key) => { const f = FORMS[key]; if (!f || formVisible(r, key) || (f.itype && f.itype !== (isHalf(r) ? 'half' : 'annual'))) return false; if (key === 'C1S' && qA(r, 'AA20') === '冇') return true; /* v0.6.540：冇花灑泵（含冇缸當冇）→ 成份 NA */ return [f.show_if].concat(f.need || []).filter(Boolean).some(c => r.q[c] === '冇') ; }; /* 問卷明確答「冇」→ importer 成份表寫 NA */
 function itemMode(r, it) {
   if (it.show_if && !isYes(r, it.show_if)) return 'hidden';
   if (it.always_na) return 'autona';
@@ -2003,7 +2008,7 @@ function stepList(r) {
   const L = [{ k: 'basic', t: '基本' }, { k: 'q', t: '問卷' }, { k: 'CL-A', t: 'CL-A' }]; /* v0.6.239：問卷隔離獨立 CL-A tab */
   if (formVisible(r, 'C1U')) L.push({ k: 'C1U', t: 'C1 上水泵' }, { k: 'TR-C2U', t: 'TR-C2 上水泵' });
   if (formVisible(r, 'C1')) L.push({ k: 'C1', t: 'C1 消防泵' }, { k: 'TR-C2', t: 'TR-C2 消防泵' });
-  if (formVisible(r, 'C1S')) L.push({ k: 'C1S', t: 'C1 花灑泵' }, { k: 'TR-C2S', t: 'TR-C2 花灑泵' }); // v0.5.0 年檢
+  if (formVisible(r, 'C1S')) L.push({ k: 'C1S', t: 'C1 花灑泵' }, { k: 'TR-C2S', t: 'TR-C2 花灑泵' }); // v0.6.540：AA20＝有先出；v0.5.0 年檢
   if (formVisible(r, 'BU')) L.push({ k: 'BU', t: 'B 上水泵' });   // v0.4.8 半年檢
   if (formVisible(r, 'B')) L.push({ k: 'B', t: 'B 消防泵' });
   if (formVisible(r, 'BS')) L.push({ k: 'BS', t: 'B 花灑泵' }); // v0.5.0 半年檢
@@ -6301,7 +6306,10 @@ function xPlan(o) {
         if (!f || !f.applicable) {
           on = false; const a = qq[g[3]];
           why = a ? `問卷 ${g[3]}「${a.q || ''}」＝${a.a || '未答'}` : `問卷 ${g[3]} 未答／唔適用`;
-          if (g[1] === 'C1S' && a && a.a === '有') why = '冇花灑水缸（SPR_TANK＝冇）';
+          if (g[1] === 'C1S' && a && a.a === '有') { const tank = qq.SPR_TANK, pump = qq.AA20; /* v0.6.540：有花灑系統但未出 C1 花灑泵 */
+            if (tank && tank.a === '冇') why = '冇花灑水缸（SPR_TANK＝冇）';
+            else if (pump && pump.a === '冇') why = '冇花灑泵（AA20＝冇）';
+            else if (!pump || pump.a !== '有') why = '有冇花灑泵（AA20）未答／唔係有'; }
         }
       } else {
         const a = qq[g[1]];
