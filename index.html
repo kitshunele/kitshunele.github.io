@@ -639,14 +639,23 @@ main.liveopen .livepane .halive{margin-top:0;border-top:0;padding-top:0}
   main.haslive .liveform .fsec{grid-template-columns:1fr} /* 左欄單欄填，右欄睇紙 */
   body:has(main.haslive) .foot .in{max-width:min(1760px,calc(100vw - 16px))}
 }
-/* v0.6.541：即時預覽夾喺頂欄同底欄之間，底欄唔再蓋住頁底 */
+/* v0.6.542：0.6.541 想把即時預覽夾喺頂欄同底欄之間，但 flex／overflow:hidden 加喺 body。
+   頂欄、main、底欄其實係 #app 嘅子項，唔係 body 嘅 flex 子項。body 被鎖死 100dvh 又唔可以捲，
+   main 高度再被改成 auto，.liveform／.livepane 跟住內容長高，自己都冇捲軸。
+   所以有 live 嘅畫面（問卷、房署表、消防處表、TR-C2 每一頁、左欄）全部拉唔到。
+   flex 改放 #app：main 用剩低高度（height:0 + flex-grow），左右欄繼續 overflow:auto。
+   底欄留喺文件流，唔再蓋住頁底。C2-1 .c2fit 唔郁。 */
 body:has(main.haslive){
-  height:100dvh;max-height:100dvh;display:flex;flex-direction:column;overflow:hidden;
+  height:100dvh;max-height:100dvh;overflow:hidden;
 }
-body:has(main.haslive) .top{flex:0 0 auto;position:relative}
-body:has(main.haslive) .foot{position:relative;left:auto;right:auto;bottom:auto;flex:0 0 auto}
-body:has(main.haslive) main.haslive{
-  flex:1 1 auto;min-height:0;height:auto;max-height:none;
+body:has(main.haslive) #app{
+  height:100%;max-height:100%;min-height:0;
+  display:flex;flex-direction:column;overflow:hidden;
+}
+body:has(main.haslive) #app > .top{flex:0 0 auto;position:relative}
+body:has(main.haslive) #app > .foot{position:relative;left:auto;right:auto;bottom:auto;flex:0 0 auto}
+body:has(main.haslive) #app > main.haslive{
+  flex:1 1 auto;min-height:0;height:0;max-height:none;overflow:hidden;
 }
 main.haslive .livepane .halive{padding-bottom:24px}
 main.haslive .livepane .halive-pg.c2p1.c2fit{
@@ -704,7 +713,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.541';
+const APP_VERSION = '0.6.542';
+/* v0.6.542：0.6.541 之後成個 App 有 live 表單就拉唔到上落（FAN：全部都唔可以拉上拉落）。原因：body 被鎖 100dvh＋overflow:hidden，flex 又加錯喺 body；頂欄／表單／底欄喺 #app 入面，main 高度變 auto，左欄同右欄都冇自己嘅捲軸。而家 flex 改放 #app，main 佔頂欄同底欄中間，.liveform／.livepane 各自可以捲。C2-1 上水／消防泵／花灑泵仍然縮入一頁，底欄唔蓋頁底。街喉 C2-1、GAS 唔郁。 */
 /* v0.6.541：TR-C2 第1頁（C2-1 上水／消防泵／花灑泵）底被手動分頁切喺 Motor (Fixed, No.1)。其餘摩打、Others、註、頁碼同 Contract 去咗第二張圖，第一頁底係空白，再加底欄蓋住。成頁只係超出約 3%，縮入一頁；即時預覽夾喺頂欄同底欄之間，闊屏成頁縮到睇得到頁底。GAS 唔郁。 */
 /* v0.6.540：問卷 AA20「有冇花灑泵」＝有，先開年檢分頁「C1 花灑泵」同「TR-C2 花灑泵」（沿用現有 C1S／TR-C2S，唔開新表）。冇、未答、或者冇花灑水缸（AA20 當冇）就收埋。花灑系統 AA6 總掣照舊要有。舊 need「有花灑水缸 SPR_TANK」唔再擋住呢兩個分頁。消防泵 C1／TR-C2、上水泵、TR-H2、半年檢 B 花灑泵、表一表二剔、GAS 唔郁。 */
 /* v0.6.539：由街喉直接供水嘅剔對齊最後一行印刷 [ ]（內緣中心 x≈455.5、y≈394.8；上面各行仍然共用 x456）。有花灑泵（AA20＝有）唔再自動剔街喉，亦唔再自動剔花灑水缸重力（連舊嘅有泵＋街喉否＋AA36＋有缸都取消）。街喉只喺冇泵而且 SPR_STREET_MAIN＝是先剔；重力只喺冇泵而且 SPR_TANK＝有先剔。舊自動 on＝1 喺條件唔再成立時收回，師傅 onHand 留低。冇泵收回穩壓泵／花灑泵 1／2、表一、字大細、8.a／AA30、4.g、GAS 唔郁。 */
