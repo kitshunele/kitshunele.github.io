@@ -639,6 +639,19 @@ main.liveopen .livepane .halive{margin-top:0;border-top:0;padding-top:0}
   main.haslive .liveform .fsec{grid-template-columns:1fr} /* 左欄單欄填，右欄睇紙 */
   body:has(main.haslive) .foot .in{max-width:min(1760px,calc(100vw - 16px))}
 }
+/* v0.6.541：即時預覽夾喺頂欄同底欄之間，底欄唔再蓋住頁底 */
+body:has(main.haslive){
+  height:100dvh;max-height:100dvh;display:flex;flex-direction:column;overflow:hidden;
+}
+body:has(main.haslive) .top{flex:0 0 auto;position:relative}
+body:has(main.haslive) .foot{position:relative;left:auto;right:auto;bottom:auto;flex:0 0 auto}
+body:has(main.haslive) main.haslive{
+  flex:1 1 auto;min-height:0;height:auto;max-height:none;
+}
+main.haslive .livepane .halive{padding-bottom:24px}
+main.haslive .livepane .halive-pg.c2p1.c2fit{
+  width:auto;height:auto;max-width:100%;max-height:var(--c2p1-h,none);
+}
 @media (min-width:900px){
   .halive-pg{max-width:900px}
   .basicla{display:grid;grid-template-columns:1fr minmax(280px,360px);gap:0 14px;align-items:start}
@@ -691,7 +704,8 @@ main.liveopen .livepane .halive{margin-top:0;border-top:0;padding-top:0}
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.540';
+const APP_VERSION = '0.6.541';
+/* v0.6.541：TR-C2 第1頁（C2-1 上水／消防泵／花灑泵）底被手動分頁切喺 Motor (Fixed, No.1)。其餘摩打、Others、註、頁碼同 Contract 去咗第二張圖，第一頁底係空白，再加底欄蓋住。成頁只係超出約 3%，縮入一頁；即時預覽夾喺頂欄同底欄之間，闊屏成頁縮到睇得到頁底。GAS 唔郁。 */
 /* v0.6.540：問卷 AA20「有冇花灑泵」＝有，先開年檢分頁「C1 花灑泵」同「TR-C2 花灑泵」（沿用現有 C1S／TR-C2S，唔開新表）。冇、未答、或者冇花灑水缸（AA20 當冇）就收埋。花灑系統 AA6 總掣照舊要有。舊 need「有花灑水缸 SPR_TANK」唔再擋住呢兩個分頁。消防泵 C1／TR-C2、上水泵、TR-H2、半年檢 B 花灑泵、表一表二剔、GAS 唔郁。 */
 /* v0.6.539：由街喉直接供水嘅剔對齊最後一行印刷 [ ]（內緣中心 x≈455.5、y≈394.8；上面各行仍然共用 x456）。有花灑泵（AA20＝有）唔再自動剔街喉，亦唔再自動剔花灑水缸重力（連舊嘅有泵＋街喉否＋AA36＋有缸都取消）。街喉只喺冇泵而且 SPR_STREET_MAIN＝是先剔；重力只喺冇泵而且 SPR_TANK＝有先剔。舊自動 on＝1 喺條件唔再成立時收回，師傅 onHand 留低。冇泵收回穩壓泵／花灑泵 1／2、表一、字大細、8.a／AA30、4.g、GAS 唔郁。 */
 /* v0.6.538：冇花灑泵（AA20 唔係有）清走舊自動剔。0.6.537 只係 on 未設先填，舊草稿 on＝1 同泵編號 1／2 會留低。而家冇泵就收回穩壓泵同花灑泵 1／2 嘅自動剔同自動編號；師傅自己剔過（onHand）或改過編號（noHand）唔郁。表二手寫字 1.35→1.55（項目、樓層、高度、泵編號、地址），表一唔郁。街喉／水缸、左欄、8.a／AA30、4.g、GAS 唔郁。 */
@@ -6023,9 +6037,21 @@ function xGeom(S) {
     const trH = ps.tr ? (ry[ps.tr[1] + 1] - ry[ps.tr[0]]) : 0;
     for (let i = 1; i < cuts.length; i++) mx = Math.max(mx, ry[cuts[i] + 1] - ry[cuts[i - 1] + 1] + (i > 1 && ps.tr && cuts[i - 1] + 1 > ps.tr[1] ? trH : 0));
     if (mx * sc > AH && mx * sc <= AH * 1.25) sc = AH / mx; }
-  return { cx, ry, rh, r1, c1, r2, c2, W, PW, PH, ml, mr, mt, mb, mh, mf, AW, AH, sc };
+  /* v0.6.541：C2-1 上水／消防泵／花灑。範本 rb 喺第22行（Motor Fixed No.1）之後，
+     其餘摩打、Others、註、「1–2 of 4」、Contract No. 去第二頁，第一頁底留白。
+     成個列印範圍只係超出一頁約 3%（≤25%）→ 縮入一頁。街喉泵唔跟呢條。 */
+  let onePage = false;
+  if (/^C2-1\s+(?:Upfeed Pump|FS Pump|Sprinkler Pump)$/.test(S.n || '')) {
+    const full = ry[r2 + 1] - ry[r1];
+    if (full > 0 && full * sc <= AH * 1.25) {
+      if (full * sc > AH) sc = AH / full;
+      onePage = true;
+    }
+  }
+  return { cx, ry, rh, r1, c1, r2, c2, W, PW, PH, ml, mr, mt, mb, mh, mf, AW, AH, sc, onePage };
 }
 function xPages(S, G) { /* 分頁：手動分頁（row break）＋ 超出頁高 */
+  if (G.onePage) return [[G.r1, G.r2]];
   const ps = S.ps, brk = new Set(ps.rb || []), tr = ps.tr, pages = [];
   const trH = tr ? (G.ry[tr[1] + 1] - G.ry[tr[0]]) : 0;
   let start = G.r1, h = 0;
@@ -6409,6 +6435,7 @@ function liveSplitApply() {
   const formFrac = liveSplitRead(main);
   const wide = liveSplitWide(main);
   liveSplitPaint(main, formFrac, wide);
+  if (typeof c2PreviewFit === 'function') c2PreviewFit();
   if (split) {
     split.setAttribute('aria-orientation', wide ? 'vertical' : 'horizontal');
     split.setAttribute('aria-label', wide ? '拉住左右調整問卷同 checklist 大細' : '拉住上下調整表單同 PDF 大細');
@@ -6464,6 +6491,7 @@ function liveSplitDragPixels(d, formPx) {
   }
   if (d.formEl.scrollTop !== d.formScroll) d.formEl.scrollTop = d.formScroll;
   if (d.paneEl.scrollTop !== d.paneScroll) d.paneEl.scrollTop = d.paneScroll;
+  if (typeof c2PreviewFit === 'function') c2PreviewFit();
   return formPx;
 }
 function liveSplitOnPointerMove(ev) {
@@ -6494,6 +6522,7 @@ function liveSplitOnPointerUp(ev) {
       formFrac = liveSplitSave(d.lastFormPx / d.total, d.main);
     }
     liveSplitPaint(d.main, formFrac, d.wide); /* 清 px inline，寫返 grow／% */
+    if (typeof c2PreviewFit === 'function') c2PreviewFit();
     if (d.formEl) d.formEl.scrollTop = d.formScroll;
     if (d.paneEl) d.paneEl.scrollTop = d.paneScroll;
   }
@@ -6529,6 +6558,7 @@ function liveSplitInit() {
     } catch (e) {
       window.addEventListener('resize', () => { liveSplitApply(); });
     }
+    window.addEventListener('resize', () => { if (typeof c2PreviewFit === 'function') c2PreviewFit(); });
   }
 }
 let haLiveSnap = { step: '', html: '' }, fsdLiveSnap = { key: '', html: '', ver: '', recId: '' };
@@ -6592,6 +6622,27 @@ function haLiveTitle(step) {
   if (step === 'G1') return 'Checklist G1 實時 PDF';
   return 'Checklist ' + step + ' 實時 PDF';
 }
+/* v0.6.541：C2-1 成頁縮到右欄入面，闊屏唔使捲先見頁底；窄欄留返可以捲（縮完字會太細） */
+function c2PreviewFit() {
+  const pane = document.querySelector('main.haslive:not(.liveopen) .livepane');
+  if (!pane) return;
+  const imgs = pane.querySelectorAll('.halive-pg.c2p1');
+  if (!imgs.length) return;
+  const head = pane.querySelector('.halive-h');
+  const title = imgs[0].parentElement && imgs[0].parentElement.querySelector('.halive-t');
+  const chrome = (head ? head.offsetHeight : 0) + (title ? title.offsetHeight : 0) + 28;
+  const avail = pane.clientHeight - chrome;
+  const fit = pane.clientWidth >= 720 && avail >= 480;
+  imgs.forEach(im => {
+    if (fit) {
+      im.classList.add('c2fit');
+      im.style.setProperty('--c2p1-h', Math.floor(avail) + 'px');
+    } else {
+      im.classList.remove('c2fit');
+      im.style.removeProperty('--c2p1-h');
+    }
+  });
+}
 let haLiveTok = 0, haLiveT = null, haLiveUrls = [];
 function haLiveRevoke() { haLiveUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} }); haLiveUrls = []; }
 function haLiveSchedule(r) {
@@ -6634,6 +6685,7 @@ async function haLiveRefresh(r) {
       pages.forEach((p, pi) => {
         const u = p.cv.toDataURL('image/jpeg', 0.72); p.cv.width = 1; p.cv.height = 1; p.cv = null;
         const im = document.createElement('img'); im.className = 'halive-pg' + (p.land ? ' land' : ''); im.alt = `${n} 第 ${pi + 1} 頁`; im.src = u;
+        if (/^C2-1\s+(?:Upfeed Pump|FS Pump|Sprinkler Pump)$/.test(n)) im.classList.add('c2p1');
         blk.appendChild(im);
       });
       box.appendChild(blk);
@@ -6652,6 +6704,7 @@ async function haLiveRefresh(r) {
           if (p2) p2.scrollTop = keepHa;
         });
       }
+      requestAnimationFrame(() => { if (typeof c2PreviewFit === 'function') c2PreviewFit(); });
     }
   } catch (e) {
     if (tok !== haLiveTok) return;
