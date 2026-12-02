@@ -713,7 +713,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.543';
+const APP_VERSION = '0.6.544';
+/* v0.6.544：問卷唔再顯示系統閘提示（有→開·火警鐘／偵測／栓轆／水缸／供水道／花灑，同冇→關／唔→隱呢類短句）同題下「原 Excel…」對應說明。題目同有／冇掣照舊要答；答有仍然開對應表同閘。教圖、右欄教條「清除呢組教過」、PDF 再撳取消、一般系統「是否不適用」、右欄工具列（0.6.543 已收起預設是／預設不適用）留低。GAS 唔郁。 */
 /* v0.6.543：問卷唔再顯示已教對應。答案掣唔再標「已對」，題目下面唔再列「教過…→剔位」。題目本身（例如有冇花灑泵）仍然要答；閘「有→開」留低。教圖照舊自動填表同 PDF。右欄 PDF 工具列收起「預設不適用」「預設是」（跟問卷、偵測、火警鐘、栓轆、水缸、供水道、花灑、單一、要齊2、要齊3留低）。一般系統「是否不適用」嘅是／不適用掣唔郁，問卷入面仍然開得呢兩個模式；其他步驟冇呢兩個掣就開唔到，模式預設關。右欄教條「清除呢組教過」同 PDF 再撳同一格取消（0.6.432–0.6.435）留低。GAS 唔郁。 */
 /* v0.6.542：0.6.541 之後成個 App 有 live 表單就拉唔到上落（FAN：全部都唔可以拉上拉落）。原因：body 被鎖 100dvh＋overflow:hidden，flex 又加錯喺 body；頂欄／表單／底欄喺 #app 入面，main 高度變 auto，左欄同右欄都冇自己嘅捲軸。而家 flex 改放 #app，main 佔頂欄同底欄中間，.liveform／.livepane 各自可以捲。C2-1 上水／消防泵／花灑泵仍然縮入一頁，底欄唔蓋頁底。街喉 C2-1、GAS 唔郁。 */
 /* v0.6.541：TR-C2 第1頁（C2-1 上水／消防泵／花灑泵）底被手動分頁切喺 Motor (Fixed, No.1)。其餘摩打、Others、註、頁碼同 Contract 去咗第二張圖，第一頁底係空白，再加底欄蓋住。成頁只係超出約 3%，縮入一頁；即時預覽夾喺頂欄同底欄之間，闊屏成頁縮到睇得到頁底。GAS 唔郁。 */
@@ -3120,7 +3121,7 @@ function stepQ(r) {
     const ynNa = (s.key === 'general' && typeof qYnNaToolbarHtml === 'function') ? qYnNaToolbarHtml() : '';
     return `<div class="card" id="sec-${s.key}"><h3>${esc(s.title)} <span class="mut">${p}/${need}</span></h3>
       ${ynNa}
-      ${items.map(it => `<div class="q ${qFilled(it, r.q[it.cell]) || OM.has('q.' + it.cell) ? '' : 'unans'}" id="q-${qElId(it)}" data-qcell="${esc(it.cell)}"${qLiveAttrs(it.cell)}><div class="qhead"><button type="button" class="qdrag" data-qdrag="${esc(it.cell)}" aria-label="拉上拉下調次序" title="撳住拉上拉下調次序">≡</button><div class="ql" data-qlong="1">${esc(it.label)}<span class="c">${it.cell}</span></div></div>${qFsdHintHtml(it.cell)}${it.note ? `<div class="note">${esc(it.note)}</div>` : ''}${/^AA1[1-6]$/.test(it.cell) ? `<div class="opth" data-optfor="q.${it.cell}"></div>` : ''}${qInput(r, it)}${it.cell === 'SPR_MULTI_SYS' && typeof sprSysFloorHtml === 'function' ? sprSysFloorHtml(r) : ''}${(it.cell === 'FD_FACP_QTY' || it.cell === 'FD_REP_QTY' || it.cell === 'FD_BATT_QTY' || it.cell === 'FA_FACP_QTY' || it.cell === 'FA_BATT_QTY') && typeof fdsPanelQtyHtml === 'function' ? fdsPanelQtyHtml(r, it.cell === 'FA_FACP_QTY' ? 'FD_FACP_QTY' : it.cell === 'FA_BATT_QTY' ? 'FD_BATT_QTY' : it.cell) : ''}${it.cell === 'SPR_TANK' && noSprTank(r) ? `<div class="notank" id="notank-q">冇花灑水缸 → 已隱藏 ${NOTANK_Q.length} 條花灑泵／中途泵題目（${NOTANK_Q.join('、')}），消防處·花灑嘅泵部分同表二泵來源都隱藏；提交記 NA。改返「有」會見返之前填嘅答案。</div>` : ''}</div>${it.cell === 'F18' && r.q.F18 === '有' ? `<div class="q" id="q-fe"><div class="ql">滅火筒數量（唔使填）<span class="c">F19</span></div>${feCard(r, true)}</div>` : ''}`).join('')}
+      ${items.map(it => `<div class="q ${qFilled(it, r.q[it.cell]) || OM.has('q.' + it.cell) ? '' : 'unans'}" id="q-${qElId(it)}" data-qcell="${esc(it.cell)}"${qLiveAttrs(it.cell)}><div class="qhead"><button type="button" class="qdrag" data-qdrag="${esc(it.cell)}" aria-label="拉上拉下調次序" title="撳住拉上拉下調次序">≡</button><div class="ql" data-qlong="1">${esc(it.label)}<span class="c">${it.cell}</span></div></div>${qNoteHtml(it)}${/^AA1[1-6]$/.test(it.cell) ? `<div class="opth" data-optfor="q.${it.cell}"></div>` : ''}${qInput(r, it)}${it.cell === 'SPR_MULTI_SYS' && typeof sprSysFloorHtml === 'function' ? sprSysFloorHtml(r) : ''}${(it.cell === 'FD_FACP_QTY' || it.cell === 'FD_REP_QTY' || it.cell === 'FD_BATT_QTY' || it.cell === 'FA_FACP_QTY' || it.cell === 'FA_BATT_QTY') && typeof fdsPanelQtyHtml === 'function' ? fdsPanelQtyHtml(r, it.cell === 'FA_FACP_QTY' ? 'FD_FACP_QTY' : it.cell === 'FA_BATT_QTY' ? 'FD_BATT_QTY' : it.cell) : ''}${it.cell === 'SPR_TANK' && noSprTank(r) ? `<div class="notank" id="notank-q">冇花灑水缸 → 已隱藏 ${NOTANK_Q.length} 條花灑泵／中途泵題目（${NOTANK_Q.join('、')}），消防處·花灑嘅泵部分同表二泵來源都隱藏；提交記 NA。改返「有」會見返之前填嘅答案。</div>` : ''}</div>${it.cell === 'F18' && r.q.F18 === '有' ? `<div class="q" id="q-fe"><div class="ql">滅火筒數量（唔使填）<span class="c">F19</span></div>${feCard(r, true)}</div>` : ''}`).join('')}
       ${gateNo ? `<div class="skipnote">已答「冇」，呢部分其餘 ${s.items.length - 1} 條問題略過。</div>` : ''}</div>`;
   }).join('');
 }
@@ -3425,16 +3426,22 @@ function qFsdMapBuild() {
   return m;
 }
 const qFsdMap = () => Q_FSD_MAP || (Q_FSD_MAP = qFsdMapBuild());
+/* v0.6.544：題下系統閘短句同「原 Excel」對應說明唔顯示。閘、開表、教圖唔經呢度。 */
+function qChromeNote(note) {
+  const t = String(note == null ? '' : note).replace(/\s+/g, ' ').trim();
+  if (!t) return false;
+  if (/原\s*Excel/i.test(t)) return true;
+  if (/^(?:有|冇|唔)\s*→\s*(?:開|關|隱)\s*·/.test(t) && t.length < 160 && !/[。！？]/.test(t)) return true;
+  return false;
+}
+function qNoteHtml(it) {
+  if (!it || it.note == null || it.note === '' || qChromeNote(it.note)) return '';
+  return `<div class="note">${esc(it.note)}</div>`;
+}
 function qFsdHintHtml(cell) {
-  const e = qFsdMap()[cell];
-  const parts = [];
-  /* v0.6.543：問卷唔再列已教對應（教過…→剔位）。題目同答案掣照舊要答。教圖、自動填表、PDF 再撳取消留喺右欄。 */
-  /* v0.6.359：唔再顯示硬編碼 q_def／q_skip 自動預填提示；只留閘 */
-  if (e) {
-    (e.gates || []).forEach(sh => parts.push('有→開·' + sh));
-  }
-  if (!parts.length) return '';
-  return `<div class="qfsd">${esc(parts.join(' · '))}</div>`;
+  /* v0.6.544：有→開·火警鐘／偵測／栓轆／水缸／供水道／花灑，同冇→關／唔→隱，問卷一律唔顯示。
+     qFsdMap 嘅 gates 留低，答「有」照舊開對應表。0.6.543 已收起「已對」「教過…」。 */
+  return '';
 }
 /* v0.6.356：可教 Q→核對表對應 —— Store.prefs.qTeachMap["CELL|答"] = [{key,ik,v},…]；自動 saveSoon 如 qOrder
    v0.6.365：多答 AND —— key「CELL1|答1+CELL2|答2」；要齊晒先套用剔；單一「CELL|答」照舊
