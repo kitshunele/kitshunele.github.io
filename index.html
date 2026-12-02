@@ -713,7 +713,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.544';
+const APP_VERSION = '0.6.545';
+/* v0.6.545：問卷收起 App 自己寫嘅說明。頂部使用說明（跟問卷／撳題目跟頁／拖 ≡ 調次序）唔顯示。一般系統「是否不適用」卡（是／不適用，用來開預設是／預設不適用）唔顯示。App 自己加嘅題（app_only）同複本（alias）下面嗰段「App 自己問…」「先喺呢度顯示…」說明唔顯示；題目同答案掣留低。冇花灑水缸嗰句「已隱藏…條題目」說明唔顯示，隱藏本身留低。預設是／預設不適用模式變數留低、預設關；右欄 0.6.543 已冇呢兩個掣，問卷入面亦冇開關，所以畫面上開唔到。0.6.543–0.6.544 已收起嘅「已對」「教過…」「有→開·…」「原 Excel…」唔帶返。右欄工具列、黃教條「清除呢組教過」／「完成」、PDF 再撳取消留低。GAS 唔郁。 */
 /* v0.6.544：問卷唔再顯示系統閘提示（有→開·火警鐘／偵測／栓轆／水缸／供水道／花灑，同冇→關／唔→隱呢類短句）同題下「原 Excel…」對應說明。題目同有／冇掣照舊要答；答有仍然開對應表同閘。教圖、右欄教條「清除呢組教過」、PDF 再撳取消、一般系統「是否不適用」、右欄工具列（0.6.543 已收起預設是／預設不適用）留低。GAS 唔郁。 */
 /* v0.6.543：問卷唔再顯示已教對應。答案掣唔再標「已對」，題目下面唔再列「教過…→剔位」。題目本身（例如有冇花灑泵）仍然要答；閘「有→開」留低。教圖照舊自動填表同 PDF。右欄 PDF 工具列收起「預設不適用」「預設是」（跟問卷、偵測、火警鐘、栓轆、水缸、供水道、花灑、單一、要齊2、要齊3留低）。一般系統「是否不適用」嘅是／不適用掣唔郁，問卷入面仍然開得呢兩個模式；其他步驟冇呢兩個掣就開唔到，模式預設關。右欄教條「清除呢組教過」同 PDF 再撳同一格取消（0.6.432–0.6.435）留低。GAS 唔郁。 */
 /* v0.6.542：0.6.541 之後成個 App 有 live 表單就拉唔到上落（FAN：全部都唔可以拉上拉落）。原因：body 被鎖 100dvh＋overflow:hidden，flex 又加錯喺 body；頂欄／表單／底欄喺 #app 入面，main 高度變 auto，左欄同右欄都冇自己嘅捲軸。而家 flex 改放 #app，main 佔頂欄同底欄中間，.liveform／.livepane 各自可以捲。C2-1 上水／消防泵／花灑泵仍然縮入一頁，底欄唔蓋頁底。街喉 C2-1、GAS 唔郁。 */
@@ -3113,15 +3114,13 @@ function stepQ(r) {
     const pi = tg && tg.pi != null && tg.pi !== '' ? ` data-live-pi="${esc(String(tg.pi))}"` : '';
     return ` data-live-qcell="${esc(cell)}" data-live-key="${esc(key)}"${ik}${sec}${pi}`;
   };
-  /* v0.6.427：一般系統卡內掛「是否不適用」#qynna（418）；唔掛問答頂層 */
-  return `<div class="hint">照公司 Excel「工作表2」問卷。答「冇」嘅系統，相關表格／項目會自動略過或者 NA。再撳一次已揀嘅掣可以取消。CL-A 總表喺頂欄「CL-A」。下半（電話）／右欄即時 PDF＝消防處年檢核對表原 blank（預設跟問卷；右欄可揀偵測／火警鐘／栓轆／水缸／供水道／花灑，或撳「跟問卷」恢復自動）。撳題目會跟頁／切換系統。<b>撳住題目</b>或左嘅 <b>≡</b> 可拉上拉下調次序（鬆手自動儲存）。</div>` + QS.map(s => {
+  /* v0.6.545：唔再掛頂部使用說明，亦唔再掛一般系統「是否不適用」#qynna。模式函數留低。冇花灑水缸嘅隱藏說明都唔顯示。 */
+  return QS.map(s => {
     const items = qSortItems(s.items.filter(it => qVisible(r, it, s))), OM = optMap(r);
     const gateNo = s.gate && r.q[s.gate] === '冇';
     const p = items.filter(it => qFilled(it, r.q[it.cell])).length, need = items.filter(it => qFilled(it, r.q[it.cell]) || !OM.has('q.' + it.cell)).length;
-    const ynNa = (s.key === 'general' && typeof qYnNaToolbarHtml === 'function') ? qYnNaToolbarHtml() : '';
     return `<div class="card" id="sec-${s.key}"><h3>${esc(s.title)} <span class="mut">${p}/${need}</span></h3>
-      ${ynNa}
-      ${items.map(it => `<div class="q ${qFilled(it, r.q[it.cell]) || OM.has('q.' + it.cell) ? '' : 'unans'}" id="q-${qElId(it)}" data-qcell="${esc(it.cell)}"${qLiveAttrs(it.cell)}><div class="qhead"><button type="button" class="qdrag" data-qdrag="${esc(it.cell)}" aria-label="拉上拉下調次序" title="撳住拉上拉下調次序">≡</button><div class="ql" data-qlong="1">${esc(it.label)}<span class="c">${it.cell}</span></div></div>${qNoteHtml(it)}${/^AA1[1-6]$/.test(it.cell) ? `<div class="opth" data-optfor="q.${it.cell}"></div>` : ''}${qInput(r, it)}${it.cell === 'SPR_MULTI_SYS' && typeof sprSysFloorHtml === 'function' ? sprSysFloorHtml(r) : ''}${(it.cell === 'FD_FACP_QTY' || it.cell === 'FD_REP_QTY' || it.cell === 'FD_BATT_QTY' || it.cell === 'FA_FACP_QTY' || it.cell === 'FA_BATT_QTY') && typeof fdsPanelQtyHtml === 'function' ? fdsPanelQtyHtml(r, it.cell === 'FA_FACP_QTY' ? 'FD_FACP_QTY' : it.cell === 'FA_BATT_QTY' ? 'FD_BATT_QTY' : it.cell) : ''}${it.cell === 'SPR_TANK' && noSprTank(r) ? `<div class="notank" id="notank-q">冇花灑水缸 → 已隱藏 ${NOTANK_Q.length} 條花灑泵／中途泵題目（${NOTANK_Q.join('、')}），消防處·花灑嘅泵部分同表二泵來源都隱藏；提交記 NA。改返「有」會見返之前填嘅答案。</div>` : ''}</div>${it.cell === 'F18' && r.q.F18 === '有' ? `<div class="q" id="q-fe"><div class="ql">滅火筒數量（唔使填）<span class="c">F19</span></div>${feCard(r, true)}</div>` : ''}`).join('')}
+      ${items.map(it => `<div class="q ${qFilled(it, r.q[it.cell]) || OM.has('q.' + it.cell) ? '' : 'unans'}" id="q-${qElId(it)}" data-qcell="${esc(it.cell)}"${qLiveAttrs(it.cell)}><div class="qhead"><button type="button" class="qdrag" data-qdrag="${esc(it.cell)}" aria-label="拉上拉下調次序" title="撳住拉上拉下調次序">≡</button><div class="ql" data-qlong="1">${esc(it.label)}<span class="c">${it.cell}</span></div></div>${qNoteHtml(it)}${/^AA1[1-6]$/.test(it.cell) ? `<div class="opth" data-optfor="q.${it.cell}"></div>` : ''}${qInput(r, it)}${it.cell === 'SPR_MULTI_SYS' && typeof sprSysFloorHtml === 'function' ? sprSysFloorHtml(r) : ''}${(it.cell === 'FD_FACP_QTY' || it.cell === 'FD_REP_QTY' || it.cell === 'FD_BATT_QTY' || it.cell === 'FA_FACP_QTY' || it.cell === 'FA_BATT_QTY') && typeof fdsPanelQtyHtml === 'function' ? fdsPanelQtyHtml(r, it.cell === 'FA_FACP_QTY' ? 'FD_FACP_QTY' : it.cell === 'FA_BATT_QTY' ? 'FD_BATT_QTY' : it.cell) : ''}</div>${it.cell === 'F18' && r.q.F18 === '有' ? `<div class="q" id="q-fe"><div class="ql">滅火筒數量（唔使填）<span class="c">F19</span></div>${feCard(r, true)}</div>` : ''}`).join('')}
       ${gateNo ? `<div class="skipnote">已答「冇」，呢部分其餘 ${s.items.length - 1} 條問題略過。</div>` : ''}</div>`;
   }).join('');
 }
@@ -3426,16 +3425,20 @@ function qFsdMapBuild() {
   return m;
 }
 const qFsdMap = () => Q_FSD_MAP || (Q_FSD_MAP = qFsdMapBuild());
-/* v0.6.544：題下系統閘短句同「原 Excel」對應說明唔顯示。閘、開表、教圖唔經呢度。 */
+/* v0.6.544：題下系統閘短句同「原 Excel」對應說明唔顯示。閘、開表、教圖唔經呢度。
+   v0.6.545：再收「App 自己問…」同複本「先喺呢度顯示…同一個答案」呢類 App 自己寫嘅說明。 */
 function qChromeNote(note) {
   const t = String(note == null ? '' : note).replace(/\s+/g, ' ').trim();
   if (!t) return false;
   if (/原\s*Excel/i.test(t)) return true;
   if (/^(?:有|冇|唔)\s*→\s*(?:開|關|隱)\s*·/.test(t) && t.length < 160 && !/[。！？]/.test(t)) return true;
+  if (/^App\s*自己問/.test(t)) return true;
+  if (/先喺呢度顯示/.test(t) && /同一個答案/.test(t)) return true;
   return false;
 }
 function qNoteHtml(it) {
-  if (!it || it.note == null || it.note === '' || qChromeNote(it.note)) return '';
+  /* v0.6.545：App 自己加嘅題（app_only）同複本（aliasOf）嘅 note 係 App 寫嚟解釋自己，唔顯示。題目同答案留低。真題備註（例如有花灑泵先填泵編號）繼續經 qChromeNote 過濾之後顯示。 */
+  if (!it || it.note == null || it.note === '' || it.app_only || it.aliasOf || qChromeNote(it.note)) return '';
   return `<div class="note">${esc(it.note)}</div>`;
 }
 function qFsdHintHtml(cell) {
@@ -6827,17 +6830,8 @@ function qTeachBarHtml() {
   return `<div class="qteach" id="qteach" role="status" style="--ans:${esc(col)}"><div class="qteach-lab">教對應中：${partsHtml} · ${hint}</div><div class="qteach-row"><span class="qteach-n">${ready ? ('已記 ' + n + ' 項' + (items ? '：' + esc(items) : '') + ' · 自動儲存') : ('未齊——暫唔記剔（差 ' + miss + '）')}</span><button type="button" class="lpk" data-act="qteachclear">清除呢組教過</button><button type="button" class="lpk" data-act="qteachdone">完成</button></div></div>`;
 }
 function qYnNaToolbarHtml() {
-  /* v0.6.427／0.6.418：問答「一般系統」下「是否不適用」——開「是」＝預設是；開「不適用」＝預設不適用；424：ynn「有冇」跟撳格 */
-  const naOn = !!(typeof fsdNaMode !== 'undefined' && fsdNaMode);
-  const yesOn = !!(typeof fsdYesMode !== 'undefined' && fsdYesMode);
-  const any = naOn || yesOn;
-  const hint = naOn
-    ? '已開<strong>不適用</strong>：「是／不適用」題撳框→不適用 · 「有冇」跟撳格 · 段跳過'
-    : (yesOn
-      ? '已開<strong>是</strong>：「是／不適用」題撳框→是／打剔 · 「有冇」跟撳格（是／否／不適用）'
-      : '開「是」或「不適用」後，撳右欄 PDF 框套用');
-  const doneAct = naOn ? 'fsdnadone' : (yesOn ? 'fsdyesdone' : '');
-  return `<div class="qynna" id="qynna" role="toolbar" aria-label="是否不適用"><div class="qynna-lab">是否不適用 · ${hint}</div><div class="qynna-row"><button type="button" class="lpk yes-mode${yesOn ? ' on' : ''}" data-act="fsdyesmode" title="撳開後喺 PDF 剔為「是」／剔選項打剔" aria-pressed="${yesOn ? 'true' : 'false'}">是</button><button type="button" class="lpk na-mode${naOn ? ' on' : ''}" data-act="fsdnamode" title="撳開後喺 PDF 剔為不適用／段跳過" aria-pressed="${naOn ? 'true' : 'false'}">不適用</button>${any && doneAct ? `<button type="button" class="lpk" data-act="${doneAct}">完成</button>` : ''}</div></div>`;
+  /* v0.6.545：問卷唔再顯示「是否不適用」卡。fsdYesMode／fsdNaMode 同撳 PDF 格嘅模式留低，預設關。右欄工具列 0.6.543 已收起「預設是」「預設不適用」，呢張卡係問卷入面最後一個開關，而家都收起，所以畫面上開唔到。 */
+  return '';
 }
 function qYnNaRefresh() {
   const old = document.getElementById('qynna');
@@ -6862,7 +6856,7 @@ function fsdLivePickBarHtml(step) {
       const full = c.chip || c.title || lab;
       return `<button type="button" class="lpk${on ? ' on' : ''}" data-act="fsdlivepick" data-k="${k}" tabindex="-1" title="${esc(full)}" aria-pressed="${on ? 'true' : 'false'}">${esc(lab)}</button>`;
     }));
-  /* v0.6.543：右欄工具列唔再顯示「預設不適用」「預設是」。模式本身留低（一般系統「是否不適用」仍然開得；開咗之後下面條同「完成」照舊）。 */
+  /* v0.6.543：右欄工具列唔再顯示「預設不適用」「預設是」。v0.6.545：問卷入面「是否不適用」卡都收起，畫面上開唔到呢兩個模式；變數同下面條（只有已經開咗先會出「完成」）留低。 */
   if (step === 'q') {
     const needNow = (qTeachActive && qTeachActive.need) || 1;
     const teachOn = !!(qTeachActive && qTeachActive.parts && qTeachActive.parts.length);
