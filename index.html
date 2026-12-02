@@ -713,7 +713,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.542';
+const APP_VERSION = '0.6.543';
+/* v0.6.543：問卷唔再顯示已教對應。答案掣唔再標「已對」，題目下面唔再列「教過…→剔位」。題目本身（例如有冇花灑泵）仍然要答；閘「有→開」留低。教圖照舊自動填表同 PDF。右欄 PDF 工具列收起「預設不適用」「預設是」（跟問卷、偵測、火警鐘、栓轆、水缸、供水道、花灑、單一、要齊2、要齊3留低）。一般系統「是否不適用」嘅是／不適用掣唔郁，問卷入面仍然開得呢兩個模式；其他步驟冇呢兩個掣就開唔到，模式預設關。右欄教條「清除呢組教過」同 PDF 再撳同一格取消（0.6.432–0.6.435）留低。GAS 唔郁。 */
 /* v0.6.542：0.6.541 之後成個 App 有 live 表單就拉唔到上落（FAN：全部都唔可以拉上拉落）。原因：body 被鎖 100dvh＋overflow:hidden，flex 又加錯喺 body；頂欄／表單／底欄喺 #app 入面，main 高度變 auto，左欄同右欄都冇自己嘅捲軸。而家 flex 改放 #app，main 佔頂欄同底欄中間，.liveform／.livepane 各自可以捲。C2-1 上水／消防泵／花灑泵仍然縮入一頁，底欄唔蓋頁底。街喉 C2-1、GAS 唔郁。 */
 /* v0.6.541：TR-C2 第1頁（C2-1 上水／消防泵／花灑泵）底被手動分頁切喺 Motor (Fixed, No.1)。其餘摩打、Others、註、頁碼同 Contract 去咗第二張圖，第一頁底係空白，再加底欄蓋住。成頁只係超出約 3%，縮入一頁；即時預覽夾喺頂欄同底欄之間，闊屏成頁縮到睇得到頁底。GAS 唔郁。 */
 /* v0.6.540：問卷 AA20「有冇花灑泵」＝有，先開年檢分頁「C1 花灑泵」同「TR-C2 花灑泵」（沿用現有 C1S／TR-C2S，唔開新表）。冇、未答、或者冇花灑水缸（AA20 當冇）就收埋。花灑系統 AA6 總掣照舊要有。舊 need「有花灑水缸 SPR_TANK」唔再擋住呢兩個分頁。消防泵 C1／TR-C2、上水泵、TR-H2、半年檢 B 花灑泵、表一表二剔、GAS 唔郁。 */
@@ -2877,16 +2878,14 @@ function stepCla(r) {
 function qInput(r, it) {
   const v = r.q[it.cell], b = 'q.' + it.cell;
   /* v0.6.137：還原有／冇（是／否／OH）掣；撤銷 0.6.136／137 打剔 UI
-     v0.6.360：每答獨色（--ans）；曾 disabled 已教答
-     v0.6.361：解除鎖定——已教仍標「已對」／色，但可再撳改選
-     v0.6.363：色跟 Q cell id（同題有／冇／是／否同一色；唔同題唔同色） */
+     v0.6.360：每答獨色（--ans）
+     v0.6.363：色跟 Q cell id（同題有／冇／是／否同一色；唔同題唔同色）
+     v0.6.543：唔再標「已對」。教過嘅答案掣同未教一樣，師傅仍然要揀。 */
   const segBtn = (val, cls) => {
     const col = (typeof qAnsColor === 'function') ? qAnsColor(val, it.cell) : '';
-    const taught = (typeof qTeachCellHas === 'function') && qTeachCellHas(it.cell, val);
     const on = v === val ? ' on' : '';
-    const mark = taught ? ' q-taught' : '';
     const st = col ? ` style="--ans:${col}"` : '';
-    return `<button class="v-${cls}${on}${mark}" data-act="ans" data-bind="${b}" data-v="${esc(val)}"${st}${taught ? ' title="已教對應（仍可改選）"' : ''}>${esc(val)}${taught ? '<small class="q-taught-tag">已對</small>' : ''}</button>`;
+    return `<button class="v-${cls}${on}" data-act="ans" data-bind="${b}" data-v="${esc(val)}"${st}>${esc(val)}</button>`;
   };
   if (it.type === 'yn') return `<div class="seg">${segBtn('有', 'yes')}${segBtn('冇', 'no')}</div>`;
   if (it.type === 'sf') return `<div class="seg">${segBtn('是', 'yes')}${segBtn('否', 'no')}</div>`;
@@ -3429,19 +3428,8 @@ const qFsdMap = () => Q_FSD_MAP || (Q_FSD_MAP = qFsdMapBuild());
 function qFsdHintHtml(cell) {
   const e = qFsdMap()[cell];
   const parts = [];
-  /* v0.6.356／0.6.365／0.6.374：顯示已教對應（prefs.qTeachMap 全局共用；含多答 AND；唔使上傳都記住） */
-  try {
-    const tm = (typeof qTeachMapGet === 'function') ? qTeachMapGet() : ((Store.prefs && Store.prefs.qTeachMap) || {});
-    Object.keys(tm || {}).forEach(ka => {
-      const ps = (typeof qTeachParseKey === 'function') ? qTeachParseKey(ka) : null;
-      if (!ps || !ps.length || !ps.some(p => p.cell === cell)) return;
-      const L = (typeof qTeachBucket === 'function') ? qTeachBucket(tm[ka]).items : (tm[ka] || []);
-      if (!L.length) return;
-      const lab = (typeof qTeachLabel === 'function') ? qTeachLabel(ps) : ka;
-      parts.push('教過' + lab + '→' + L.map(x => ((x.key || '') + ' ' + x.ik + '=' + (x.v || ''))).join('／'));
-    });
-  } catch (e0) {}
-  /* v0.6.359：唔再顯示硬編碼 q_def／q_skip 自動預填提示；只留閘＋已教對應 */
+  /* v0.6.543：問卷唔再列已教對應（教過…→剔位）。題目同答案掣照舊要答。教圖、自動填表、PDF 再撳取消留喺右欄。 */
+  /* v0.6.359：唔再顯示硬編碼 q_def／q_skip 自動預填提示；只留閘 */
   if (e) {
     (e.gates || []).forEach(sh => parts.push('有→開·' + sh));
   }
@@ -6867,11 +6855,7 @@ function fsdLivePickBarHtml(step) {
       const full = c.chip || c.title || lab;
       return `<button type="button" class="lpk${on ? ' on' : ''}" data-act="fsdlivepick" data-k="${k}" tabindex="-1" title="${esc(full)}" aria-pressed="${on ? 'true' : 'false'}">${esc(lab)}</button>`;
     }));
-  /* v0.6.427／0.6.418／0.6.366：livepick「預設不適用」＋「預設是」（花灑／各表）；一般系統另有「是否不適用」 */
-  const naOn = !!fsdNaMode;
-  const yesOn = !!fsdYesMode;
-  btns.push(`<button type="button" class="lpk na-mode${naOn ? ' on' : ''}" data-act="fsdnamode" title="撳開後喺 PDF 剔為不適用／段跳過" aria-pressed="${naOn ? 'true' : 'false'}">預設不適用</button>`);
-  btns.push(`<button type="button" class="lpk yes-mode${yesOn ? ' on' : ''}" data-act="fsdyesmode" title="撳開後喺 PDF 剔為「是」／剔選項打剔" aria-pressed="${yesOn ? 'true' : 'false'}">預設是</button>`);
+  /* v0.6.543：右欄工具列唔再顯示「預設不適用」「預設是」。模式本身留低（一般系統「是否不適用」仍然開得；開咗之後下面條同「完成」照舊）。 */
   if (step === 'q') {
     const needNow = (qTeachActive && qTeachActive.need) || 1;
     const teachOn = !!(qTeachActive && qTeachActive.parts && qTeachActive.parts.length);
