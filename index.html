@@ -714,7 +714,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.553';
+const APP_VERSION = '0.6.554';
+/* v0.6.554：位置成句寫晒（G/F 唔再量完第一個字就停；字寬喺乾淨 canvas 量，太長先縮、唔截尾）。頁腳全名寫余偉祥，消防處／註冊編號抄表頭參考編號（空就留空，唔發明號碼），公司名稱留喺公司名稱位；日期、簽署、印章唔填。第N頁／共M頁同全名、註冊編號、公司名稱用同樓名／位置嗰支筆，數字坐喺印刷底線。GAS 唔郁。 */
 /* v0.6.553：問卷唔顯示「Part B 幾樓由」（H2_PB_FROM）同「Part B 幾樓至」（H2_PB_TO）。題目同已填答案留喺紀錄。TR-H2 Part B 仍然用 H2_PB_FROM／TO 同 h2.pbRanges 展開樓層（高→低，左／中／右各最多 20）；表上面嘅幾樓由／至照舊可以填，同問卷答案對住。前後題（上面答「有」、F7「有冇炮水龍頭？」）留低。唔發明樓層。GAS 唔郁。 */
 /* v0.6.552：問卷位置原字寫上核對表（G/F 唔再只剩 g；空就留空；行數仍然跟數量）。表一「第N頁，共M頁」按該張實際頁數填（單頁表一係 1／1）。承辦商頁腳「公司名稱」跟 TR-H2 信頭「李耀記防火工程有限公司」；消防處註冊編號本庫冇獨立欄，留空（唔用表頭 RC 參考編號）。是／否／不適用剔號一律同一藍色。教對應虛線、表頭 FS251 筆跡、GAS 唔郁。 */
 /* v0.6.551：供水系統年檢（供水道，紙本回退）表頭已填嘅 FS251、完成年檢日期、地址、承辦商參考編號改用同其他核對表一樣嘅頭欄手寫（xHwTextHdr、1.35、wob 0.5）。印刷標籤留低。空就唔寫。行距拉開少少，字坐返自己條點線。剔號、教對應虛線、GAS 唔郁。 */
@@ -3949,9 +3950,9 @@ const FSD_V = { Y: '是', N: '否', NA: '不適用', T: '✓' };
 const FSD_REF_DEFAULT = 'RC1/0044 RC2/0037';
 const FSD_REF_LEGACY = 'RC1/0044、RC2/0037';
 /* v0.6.552：頁腳「公司名稱」。來源係 TR-H2 空白頁信頭（fsd_blank/ha/TR-H2-p1.png）「李耀記防火工程有限公司」。
-   「消防處／註冊編號」本庫冇另一個欄；表頭 RC1/0044 RC2/0037 係參考編號，唔寫落註冊編號。空就留空。 */
+   v0.6.554：全名固定寫余偉祥。消防處／註冊編號抄表頭「註冊消防裝置承辦商參考編號」（預設係 FSD_REF_DEFAULT）；表頭空就留空，唔發明號碼。日期、簽署、公司印章唔填。 */
 const FSD_CO_NAME = '李耀記防火工程有限公司';
-const FSD_REG_NO = '';
+const FSD_SIGN_NAME = '余偉祥';
 function fsdEnsureRef(r, key) {
   if (!r || !key) return;
   const d = fsdRec(r, key);
@@ -6079,84 +6080,123 @@ function xHwTick(ctx, R, seed) {
   if (rnd() < 0.6) { ctx.lineWidth = Math.max(0.45, wd * 0.55); ctx.beginPath(); ctx.moveTo(V[0], V[1]); ctx.quadraticCurveTo(c2[0], c2[1], E[0] + (rnd() - 0.5) * 0.8 * fit, E[1] + (rnd() - 0.5) * 0.8 * fit); ctx.stroke(); }
   ctx.restore();
 }
+let _xHwMc = null;
+function xHwMc() {
+  /* 量字寬唔用呼叫者嘅 canvas。斜、縮放、clip、文字方向都會令第一個字闊到截走後面（G/F 只剩一個 g）。 */
+  if (_xHwMc) return _xHwMc;
+  const c = document.createElement('canvas');
+  c.width = 8; c.height = 8;
+  _xHwMc = c.getContext('2d');
+  return _xHwMc;
+}
 function xHwAdv(ctx, ch, px) {
-  /* 量字寬要喺未斜、未轉之前。斜咗先量，第一個字嘅闊度會大到截走後面（G/F 只剩一個 g）。量唔到就用字身估計，唔好當 0。 */
-  ctx.save();
-  ctx.font = px + 'px "' + XF_HW_CJK + '"';
+  /* 喺乾淨 canvas、未斜未轉之前量。量唔到或者闊過字身就用估計，唔好當 0，亦唔好用個離譜闊度。 */
   let w = 0;
-  try { w = ctx.measureText(ch).width; } catch (e) { w = 0; }
-  ctx.restore();
-  if (!(w > 0) || w > px * 2.4) {
+  try {
+    const m = xHwMc();
+    m.save();
+    m.setTransform(1, 0, 0, 1, 0, 0);
+    m.font = px + 'px "' + XF_HW_CJK + '"';
+    m.direction = 'ltr';
+    m.textAlign = 'left';
+    m.textBaseline = 'alphabetic';
+    w = m.measureText(ch).width;
+    m.restore();
+  } catch (e) { w = 0; }
+  const cjk = /[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF\u3000-\u303F]/.test(ch);
+  const cap = px * (cjk ? 1.45 : 1.05);
+  if (!(w > px * 0.08) || w > cap) {
     if (ch === ' ' || ch === '\u3000') return px * 0.33;
-    if (/[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF\u3000-\u303F]/.test(ch)) return px;
-    if (ch === '/' || ch === '／' || ch === '\\') return px * 0.38;
-    return px * 0.55;
+    if (cjk) return px * 0.92;
+    if (ch === '/' || ch === '／' || ch === '\\' || ch === '-' || ch === '–' || ch === '—') return px * 0.36;
+    if (ch >= '0' && ch <= '9') return px * 0.46;
+    return px * 0.5;
   }
   return w;
 }
+function xHwEstWidth(text, size) {
+  let w = 0;
+  for (const ch of String(text)) {
+    if (ch === ' ') { w += size * 0.35; continue; }
+    w += xHwAdv(null, ch, size * 1.12) * 1.08 + size * 0.06;
+  }
+  return w;
+}
+function xHwInkState(ctx) {
+  ctx.direction = 'ltr';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  if ('fontKerning' in ctx) ctx.fontKerning = 'none';
+}
 function xHwText(ctx, text, x0, y0, size, seed, maxW, wob) {
   /* v0.6.402：全部手寫字（含數字／拉丁）一律 ChenYuluoyanHW——同中文模式；剔號仍 xHwTick
-     v0.6.552：字寬喺未變形之前量，並且夾住離譜闊度。短句（G/F、12/F）唔會畫完第一個字就停。 */
+     v0.6.554：原字成句寫晒（G/F、12/F、大楷唔改細階）。太長先縮，唔截走第一個字後面。 */
+  const raw = String(text == null ? '' : text);
+  if (!raw) return x0;
+  let sz = size;
+  if (maxW > 0) {
+    const need = xHwEstWidth(raw, sz);
+    if (need > maxW && need > 0) sz = sz * (maxW / need);
+  }
   const wobK = (wob == null || wob <= 0) ? 1 : wob;
   const rnd = xHwRng(seed), slant = Math.tan((7 + rnd() * 6) * Math.PI / 180), drift = (0.03 + rnd() * 0.04) * wobK;
   let cx = x0, iCh = 0;
-  for (const ch of String(text)) {
-    if (ch === ' ') { cx += size * (0.25 + rnd() * 0.2); continue; }
-    const s0 = size * 1.12; /* 同 CJK 倍率；唔再分 ReenieBeanie／Patrick／Caveat */
+  for (const ch of raw) {
+    if (ch === ' ') { cx += sz * (0.25 + rnd() * 0.2); continue; }
+    const s0 = sz * 1.12; /* 同 CJK 倍率；唔再分 ReenieBeanie／Patrick／Caveat */
     const s = s0 * (0.86 + rnd() * 0.28);
-    const adv0 = xHwAdv(ctx, ch, s);
-    if (maxW && iCh > 0 && cx + adv0 - x0 > maxW) break;
-    const wave = Math.sin(iCh * (0.55 + rnd() * 0.25) + seed * 1e-9) * size * 0.11 * wobK;
-    const dy = (rnd() - 0.55) * size / (9 / wobK) - (cx - x0) * drift + wave;
+    const adv0 = xHwAdv(null, ch, s);
+    const wave = Math.sin(iCh * (0.55 + rnd() * 0.25) + seed * 1e-9) * sz * 0.11 * wobK;
+    const dy = (rnd() - 0.55) * sz / (9 / wobK) - (cx - x0) * drift + wave;
     const rot = ((rnd() - 0.5) * 16 * wobK - drift * 40) * Math.PI / 180;
     ctx.save(); ctx.translate(cx + (rnd() - 0.5) * 0.6 * wobK, y0 + dy); ctx.transform(1, 0, -slant, 1, 0, 0); ctx.rotate(rot);
-    ctx.font = s + 'px "' + XF_HW_CJK + '"'; ctx.fillStyle = xHwInk(rnd); ctx.textBaseline = 'alphabetic'; ctx.fillText(ch, 0, 0);
+    ctx.font = s + 'px "' + XF_HW_CJK + '"'; ctx.fillStyle = xHwInk(rnd); xHwInkState(ctx); ctx.fillText(ch, 0, 0);
     ctx.restore();
-    cx += adv0 * (0.9 + rnd() * 0.12) + size * 0.05;
+    cx += adv0 * (0.9 + rnd() * 0.12) + sz * 0.05;
     iCh++;
   }
   return cx;
 }
 function xHwTextFit(ctx, text, x0, y0, size, seed, maxW, wob) {
-  /* 位置／樓層：原字全部寫出（含／同 F）。空、淨空白唔畫。太長先縮，唔截走尾。 */
+  /* 位置／樓層／頁碼／頁腳：原字全部寫出（含／同大楷）。空、淨空白唔畫。太長先縮，唔截走尾。 */
   const s = String(text == null ? '' : text);
   if (!s.trim()) return x0;
-  let sz = size;
-  if (maxW > 0) {
-    const est = (px) => {
-      let w = 0;
-      for (const ch of s) {
-        if (ch === ' ') { w += px * 0.35; continue; }
-        w += xHwAdv(ctx, ch, px * 1.12) * 1.05 + px * 0.06;
-      }
-      return w;
-    };
-    const need = est(sz);
-    if (need > maxW && need > 0) sz = sz * (maxW / need);
-  }
-  return xHwText(ctx, s, x0, y0, sz, seed, 0, wob);
+  return xHwText(ctx, s, x0, y0, size, seed, maxW > 0 ? maxW : 0, wob);
 }
 
-/* v0.6.401／402：FSD 頭欄——ChenYuluoyan；全局 xHwText 亦同（其他頁／checklist） */
+/* v0.6.401／402：FSD 頭欄——ChenYuluoyan；全局 xHwText 亦同（其他頁／checklist）
+   v0.6.554：字寬同樣喺未變形之前量。太長先縮，唔再畫完第一個字就停。 */
 function xHwTextHdr(ctx, text, x0, y0, size, seed, maxW, wob) {
+  const raw = String(text == null ? '' : text);
+  if (!raw) return x0;
   const wobK = (wob == null || wob <= 0) ? 0.5 : wob;
+  let sz = size;
+  if (maxW > 0) {
+    let need = 0;
+    for (const ch of raw) {
+      if (ch === ' ') { need += sz * 0.32; continue; }
+      need += xHwAdv(null, ch, sz * 1.18) * 1.02 + sz * 0.04;
+    }
+    if (need > maxW && need > 0) sz = sz * (maxW / need);
+  }
   const rnd = xHwRng(seed), slant = Math.tan((3 + rnd() * 4) * Math.PI / 180), drift = (0.012 + rnd() * 0.02) * wobK;
   let cx = x0, iCh = 0;
-  for (const ch of String(text)) {
-    if (ch === ' ') { cx += size * (0.28 + rnd() * 0.08); continue; }
+  for (const ch of raw) {
+    if (ch === ' ') { cx += sz * (0.28 + rnd() * 0.08); continue; }
     /* 全部走 CJK 手寫路徑（含 0–9／A–Z／/）——唔分 Patrick／Caveat／serif／ReenieBeanie */
-    const s0 = size * 1.18;
+    const s0 = sz * 1.18;
     const s = s0 * (0.95 + rnd() * 0.08);
-    const wave = Math.sin(iCh * (0.45 + rnd() * 0.2) + seed * 1e-9) * size * 0.06 * wobK;
-    const dy = (rnd() - 0.5) * size / (16 / wobK) - (cx - x0) * drift + wave;
+    const adv0 = xHwAdv(null, ch, s);
+    const wave = Math.sin(iCh * (0.45 + rnd() * 0.2) + seed * 1e-9) * sz * 0.06 * wobK;
+    const dy = (rnd() - 0.5) * sz / (16 / wobK) - (cx - x0) * drift + wave;
     const rot = ((rnd() - 0.5) * 8 * wobK - drift * 25) * Math.PI / 180;
     ctx.save(); ctx.translate(cx + (rnd() - 0.5) * 0.3 * wobK, y0 + dy); ctx.transform(1, 0, -slant, 1, 0, 0); ctx.rotate(rot);
     ctx.font = s + 'px "' + XF_HW_CJK + '"';
-    ctx.fillStyle = xHwInk(rnd); ctx.textBaseline = 'alphabetic'; ctx.fillText(ch, 0, 0);
-    const adv = ctx.measureText(ch).width; ctx.restore();
-    cx += adv * (0.94 + rnd() * 0.06) + size * 0.03;
+    ctx.fillStyle = xHwInk(rnd); xHwInkState(ctx); ctx.fillText(ch, 0, 0);
+    ctx.restore();
+    cx += adv0 * (0.94 + rnd() * 0.06) + sz * 0.03;
     iCh++;
-    if (maxW && cx - x0 > maxW) break;
   }
   return cx;
 }
@@ -9105,6 +9145,10 @@ function xFsdPaperPages(key, cExp, o, sink) {
     yPt += P.bodySz + 16;
     drawDots(P.ML + 40, P.ML + 220, yPt);
     drawDots(P.ML + 260, P.ML + 420, yPt);
+    /* v0.6.554：全名用同位置嗰支筆。唔填簽署。 */
+    if (typeof FSD_SIGN_NAME !== 'undefined' && FSD_SIGN_NAME && typeof XHW_OK !== 'undefined' && XHW_OK) {
+      xHwTextFit(ctx, FSD_SIGN_NAME, px(P.ML + 46), px(yPt), 9 * K * 1.35, xHwSeed('sign-paper:' + key), px(165), 0.55);
+    }
     textAt('（全名）', P.ML + 100, yPt + P.smallSz + 4, P.smallSz, 0);
     textAt('（簽署）', P.ML + 310, yPt + P.smallSz + 4, P.smallSz, 0);
     yPt += P.smallSz + 18;
@@ -9115,9 +9159,12 @@ function xFsdPaperPages(key, cExp, o, sink) {
     yPt += P.bodySz + 16;
     drawDots(P.ML + 40, P.ML + 220, yPt);
     drawDots(P.ML + 260, P.ML + 420, yPt);
-    /* v0.6.552：註冊編號冇獨立資料就留空。公司名稱跟信頭，坐喺點線上。唔填印章。 */
+    /* v0.6.554：註冊編號抄表頭參考編號，空就留空。公司名稱跟信頭，坐喺公司名稱點線。唔填印章。 */
+    if (href && typeof XHW_OK !== 'undefined' && XHW_OK) {
+      xHwTextFit(ctx, String(href).trim(), px(P.ML + 46), px(yPt), 9 * K * 1.35, xHwSeed('reg-paper:' + key), px(165), 0.55);
+    }
     if (typeof FSD_CO_NAME !== 'undefined' && FSD_CO_NAME && typeof XHW_OK !== 'undefined' && XHW_OK) {
-      xHwTextFit(ctx, FSD_CO_NAME, px(P.ML + 264), px(yPt), px(P.bodySz), xHwSeed('co-paper:' + key), px(150), 0.5);
+      xHwTextFit(ctx, FSD_CO_NAME, px(P.ML + 264), px(yPt), 9 * K * 1.35, xHwSeed('co-paper:' + key), px(150), 0.55);
     }
     textAt('（消防處／註冊編號）', P.ML + 70, yPt + P.smallSz + 4, P.smallSz, 0);
     textAt('（公司名稱）', P.ML + 300, yPt + P.smallSz + 4, P.smallSz, 0);
@@ -10042,13 +10089,13 @@ function fsdOvFillSprSched(ctx, cExp, o, scale, pi) {
   });
 }
 
-/* v0.6.552：表一頁眉「第____頁，共____頁」。空白係印刷底線；字用頭欄同一支筆。
+/* v0.6.552：表一頁眉「第____頁，共____頁」。
    每一組係同一張表嘅各頁（而家每張都只有一頁，所以係 1／1）。多頁就按組內次序，唔係成份 PDF 頁碼，亦唔寫死每頁 1／1。
-   y＝底線 −4（baseline）。n／m 係底線左右（pt）。 */
+   v0.6.554：y＝印刷底線（baseline 坐喺線上，唔再浮高）。筆跡同樓名／位置一樣（xHwTextFit、1.35、wob 0.55）。n／m 係底線左右（pt）。 */
 const FSD_PGNO = {
-  fa: [{ pi: 5, y: 58.6, n: [634.5, 655.6], m: [701.6, 733.2] }],
-  fds: [{ pi: 18, y: 82.0, n: [689.8, 707.5], m: [735.2, 752.9] }],
-  fhhr: [{ pi: 5, y: 85.4, n: [616.8, 657.6], m: [683.9, 724.6] }]
+  fa: [{ pi: 5, y: 62.5, n: [634.5, 655.6], m: [701.6, 733.2] }],
+  fds: [{ pi: 18, y: 86.0, n: [689.8, 707.5], m: [735.2, 752.9] }],
+  fhhr: [{ pi: 5, y: 89.5, n: [616.8, 657.6], m: [683.9, 724.6] }]
 };
 function fsdOvFillPageNo(ctx, key, pi, scale) {
   const pages = FSD_PGNO[key];
@@ -10058,35 +10105,37 @@ function fsdOvFillPageNo(ctx, key, pi, scale) {
   const slot = pages[idx];
   const putNum = (t, box, tag) => {
     const s = String(t);
-    const x = box[0] + 1;
-    const maxW = Math.max(8, box[1] - box[0] - 1);
-    if (typeof XHW_OK !== 'undefined' && XHW_OK && typeof xHwTextHdr === 'function') {
-      xHwTextHdr(ctx, s, x * scale, slot.y * scale, 9 * scale * 1.15, xHwSeed('pgno:' + key + ':' + pi + ':' + tag), maxW * scale, 0.5);
+    const x = box[0] + 1.5;
+    const maxW = Math.max(8, box[1] - box[0] - 2);
+    if (typeof XHW_OK !== 'undefined' && XHW_OK && typeof xHwTextFit === 'function') {
+      xHwTextFit(ctx, s, x * scale, slot.y * scale, 9 * scale * 1.35, xHwSeed('pgno:' + key + ':' + pi + ':' + tag), maxW * scale, 0.55);
     }
   };
   putNum(idx + 1, slot.n, 'n');
   putNum(pages.length, slot.m, 'm');
 }
-/* 頁腳「註冊消防裝置承辦商」兩條線。y＝底線 −4。註冊編號冇獨立資料就唔畫。公司名稱有先畫，縮到線入面。
-   唔填全名／簽署／日期／公司印章。 */
+/* 頁腳。name＝全名底線；reg＝消防處／註冊編號底線；co＝公司名稱底線。y＝底線 −4（同位置字坐線）。
+   註冊編號抄表頭參考編號，表頭空就唔畫。唔填簽署／日期／公司印章。 */
 const FSD_CO_FOOT = {
-  fa: { pi: 4, y: 472.2, reg: { x: 46, maxW: 175 }, co: { x: 328, maxW: 150 } },
-  fds: { pi: 17, y: 439.9, reg: { x: 50, maxW: 140 }, co: { x: 358, maxW: 110 } },
-  fhhr: { pi: 4, y: 408.9, reg: { x: 50, maxW: 165 }, co: { x: 328, maxW: 150 } },
-  tank: { pi: 2, y: 354.8, reg: { x: 48, maxW: 165 }, co: { x: 322, maxW: 155 } },
-  spr: { pi: 7, y: 307.5, reg: { x: 48, maxW: 165 }, co: { x: 322, maxW: 155 } }
+  fa: { pi: 4, name: { x: 46, y: 381.0, maxW: 175 }, reg: { x: 46, y: 472.2, maxW: 175 }, co: { x: 328, y: 472.2, maxW: 150 } },
+  fds: { pi: 17, name: { x: 50, y: 349.5, maxW: 165 }, reg: { x: 50, y: 439.9, maxW: 140 }, co: { x: 358, y: 439.9, maxW: 110 } },
+  fhhr: { pi: 4, name: { x: 50, y: 318.0, maxW: 175 }, reg: { x: 50, y: 408.9, maxW: 165 }, co: { x: 328, y: 408.9, maxW: 150 } },
+  tank: { pi: 2, name: { x: 48, y: 264.0, maxW: 165 }, reg: { x: 48, y: 354.8, maxW: 165 }, co: { x: 322, y: 354.8, maxW: 155 } },
+  spr: { pi: 7, name: { x: 48, y: 191.5, maxW: 160 }, reg: { x: 48, y: 282.5, maxW: 165 }, co: { x: 322, y: 282.5, maxW: 120 } }
 };
-function fsdOvFillContractor(ctx, key, pi, scale) {
+function fsdOvFillContractor(ctx, key, pi, scale, cExp) {
   const box = FSD_CO_FOOT[key];
   if (!box || box.pi !== pi) return;
   const ink = (t, spec, tag) => {
     const s = String(t == null ? '' : t).trim();
     if (!s || !spec) return;
-    if (typeof XHW_OK !== 'undefined' && XHW_OK) {
-      xHwTextFit(ctx, s, spec.x * scale, box.y * scale, 9 * scale * 1.15, xHwSeed('co:' + key + ':' + tag), spec.maxW * scale, 0.5);
+    if (typeof XHW_OK !== 'undefined' && XHW_OK && typeof xHwTextFit === 'function') {
+      xHwTextFit(ctx, s, spec.x * scale, spec.y * scale, 9 * scale * 1.35, xHwSeed('co:' + key + ':' + tag), spec.maxW * scale, 0.55);
     }
   };
-  ink(typeof FSD_REG_NO !== 'undefined' ? FSD_REG_NO : '', box.reg, 'reg');
+  const href = (cExp && cExp.header && cExp.header.contractor_ref != null) ? String(cExp.header.contractor_ref).trim() : '';
+  ink(typeof FSD_SIGN_NAME !== 'undefined' ? FSD_SIGN_NAME : '', box.name, 'name');
+  if (href) ink(href, box.reg, 'reg');
   ink(typeof FSD_CO_NAME !== 'undefined' ? FSD_CO_NAME : '', box.co, 'co');
 }
 
@@ -10132,10 +10181,16 @@ async function xFsdOverlayPages(key, cExp, o, sink) {
     cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
     const ctx = cv.getContext('2d');
     await page.render({ canvasContext: ctx, viewport: vp, intent: 'display' }).promise;
+    /* 疊字用自己嘅 pt×scale 座標。清走 pdf.js 可能留低嘅縮放，避免第一個字被放大之後截走後面。 */
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.direction = 'ltr';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
     if (pi === 0) fsdOvFillHeader(ctx, key, cExp, o, scale, vp1.width);
     if ((FSD_T1_OV.page || {})[key] === pi) fsdOvFillT1(ctx, key, cExp, o, scale);
     fsdOvFillPageNo(ctx, key, pi, scale);
-    fsdOvFillContractor(ctx, key, pi, scale);
+    fsdOvFillContractor(ctx, key, pi, scale, cExp);
     if (key === 'spr' && FSD_SPR_SCHED[pi]) fsdOvFillSprSched(ctx, cExp, o, scale, pi);
     (skipsByPage[pi] || []).forEach(({ sid, sk }) => {
       fsdDrawTickOv(ctx, sk.na, scale, key + ':secskip:' + sid);
