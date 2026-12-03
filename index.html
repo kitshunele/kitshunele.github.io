@@ -179,6 +179,14 @@ body.q-reorder-on .liveform{touch-action:none}
 .seg button.on.v-no{background:var(--ans, #b45309);border-color:var(--ans, #b45309)}
 .seg button.on.v-bad{background:var(--ans, var(--x));border-color:var(--ans, var(--x))}
 .seg button.on.v-opt{background:var(--ans, var(--pri));border-color:var(--ans, var(--pri))}
+.qsel-btn{width:100%;min-height:52px;border:2px solid var(--line);border-radius:12px;padding:8px 40px 8px 12px;font-size:19px;background:#fff;text-align:left;position:relative;color:#94a3b8}
+.qsel.filled .qsel-btn{border-color:#86efac;color:var(--ink);font-weight:700}
+.qsel-caret{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:#64748b;font-size:14px;font-weight:700}
+.qsel-menu{margin-top:6px;border:2px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.qsel-opt,.qsel-clear{display:block;width:100%;min-height:48px;border:0;border-top:1px solid #edf1f5;background:#fff;text-align:left;padding:8px 14px;font-size:18px;font-weight:700}
+.qsel-menu > :first-child{border-top:0}
+.qsel-opt.on{background:#eff6ff;color:var(--pri)}
+.qsel-clear{color:var(--mut);font-weight:600}
 /* v0.6.360／0.6.361：已教標「已對」；361 起可再撳改選 */
 .seg button.q-taught{opacity:.92;cursor:pointer;position:relative}
 .seg button.q-taught:not(.on){background:color-mix(in srgb, var(--ans, #94a3b8) 18%, #fff);border-color:var(--ans, #94a3b8);color:var(--ans, #334155)}
@@ -714,7 +722,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.567';
+const APP_VERSION = '0.6.568';
+/* v0.6.568：上水泵 M14「打水上去水缸係幾樓？」正下方加缸種下拉（M14_TANK_1…4）。同一段、跟 M14 現有顯示條件。選項：消防缸、花灑缸、水簾缸、街龍頭缸。揀咗先出下一格，最多 4 格；清空只收後面未用嘅空格，唔清已填。再撳已選或揀「取消」可清。M14 仍然係樓層文字，唔覆蓋。唔填供水表一。T19、AA25、AA26、AA33、AH10、F24、F25、TANK_PRIMER、GAS 唔郁。唔上傳 app_data。 */
 /* v0.6.567：供水系統年檢核對表表一寫法。水泵編號只寫數字（1、2），唔寫「號」或其他中文。上水泵所在樓層及位置寫喺格正中（水平同垂直），字明顯大過表一其他格，仍然用表一手寫同 fsdFloorInk（純 G／g／g/f／12/f → G/F、12/F；已係 G/F 或帶其他字唔改）。出水壓力只寫整數部分：10、10.0、20、20.0 寫 10、20，唔加 .0；儲存值有小數（例如 6.5）只寫整數部分 6，唔四捨、唔寫小數點。畫面 placeholder 0.0 仍然當未答留空；師傅打咗 0 寫 0。填行規則同 0.6.562：M10／M11 有實數先寫該行；樓層跟 M13，只寫喺有 Bar 嘅行；未答留空；唔填水缸、水缸樓層、備註。T19、AA25、AA26、AA33、AH10、F25、GAS 唔郁。唔上傳 app_data。 */
 /* v0.6.566：一般系統「有冇水缸」（F24）下面最後一條改為「有冇低水位水銀掣交panel」（TANK_LL_PANEL）。F24＝有先顯示（dep [F24, 有]、app_only），排喺有冇防漩渦後面。下載之後先排。F25「有冇低水位水銀掣?」留喺原位，標籤唔改。消防處·水缸 2.h、2.i 跟 TANK_LL_PANEL：有→是、冇→不適用、未答留空；師傅自己剔過嘅留低。2.g 如果 q_def 仲係 TANK_FLOAT，下載後拆走，2.g 唔再跟問卷。水缸表印刷第 3/4 頁家居用水行（tickmap 3.g）是／否／不適用由欄頭拉返該行方括號，不適用入返「不適用」格。2.h／2.i 已坐喺自己嘅括號，唔移。T19、AA25、AA26、AA33、AH10、F24、F25、TANK_PRIMER、1.b／1.c／3.f、GAS 唔郁。唔上傳 app_data。 */
 /* v0.6.563：一般系統「有冇水缸」（F24）下面加「有冇水種缸」（TANK_PRIMER）。F24＝有先顯示（dep [F24, 有]、app_only），排喺有冇老鼠尾制、有冇波曲、有冇防漩渦、水缸有冇浮波？前面。下載之後先排。消防處·水缸 1.b、1.c、3.f 嘅 q_def 由 F24 改跟 TANK_PRIMER：有→是、冇→不適用、未答留空；師傅自己剔過嘅留低。F24 仍然係消防水缸年檢核對表嘅閘，亦照舊顯示後面四條。T19、AA25、AA26、AA33、AH10、F25、GAS 唔郁。唔上傳 app_data。 */
@@ -1305,8 +1314,84 @@ function qTankEnsure() {
   block.push(primer, tail, bow, vor, ll);
   gen.items.push.apply(gen.items, block);
 }
+/* v0.6.568：M14 下面缸種下拉。下載之後先插入 M14 所在段，唔改 GAS、唔覆蓋 M14。 */
+const M14_TANK_OPTS = ['消防缸', '花灑缸', '水簾缸', '街龍頭缸'];
+const M14_TANK_CELLS = ['M14_TANK_1', 'M14_TANK_2', 'M14_TANK_3', 'M14_TANK_4'];
+const M14_TANK_LABEL = { M14_TANK_1: '打上去邊種缸？', M14_TANK_2: '第2個缸', M14_TANK_3: '第3個缸', M14_TANK_4: '第4個缸' };
+let qSelOpen = '';
+function qM14TankNo(cell) {
+  const m = /^M14_TANK_([1-4])$/.exec(cell || '');
+  return m ? Number(m[1]) : 0;
+}
+function qM14TankShownThrough(r) {
+  const q = (r && r.q) || {};
+  let last = 0;
+  for (let i = 1; i <= M14_TANK_CELLS.length; i++) if (has(q['M14_TANK_' + i])) last = i;
+  return Math.min(M14_TANK_CELLS.length, Math.max(1, last + 1));
+}
+function qM14TankOpen(r, cell) {
+  const n = qM14TankNo(cell);
+  if (!n) return true;
+  return n <= qM14TankShownThrough(r);
+}
+/* 第 1 格當普通題。第 2–4 格未揀只係「加多一個」空位：顯示，但唔當未填、唔擋下一頁。已揀先計。 */
+function qM14TankCounts(r, it) {
+  const n = qM14TankNo(it && it.cell);
+  if (!n || n === 1) return true;
+  return has(r && r.q && r.q[it.cell]);
+}
+function qM14TankTake(cell) {
+  let found = null;
+  (QS || []).forEach(s => {
+    const items = s && s.items;
+    if (!items) return;
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i];
+      if (it && it.cell === cell && !it.aliasOf) {
+        const row = items.splice(i, 1)[0];
+        if (!found) found = row;
+      }
+    }
+  });
+  return found;
+}
+function qM14TankEnsure() {
+  let host = null;
+  (QS || []).forEach(s => {
+    if (host || !s || !Array.isArray(s.items)) return;
+    if (s.items.some(it => it && it.cell === 'M14' && !it.aliasOf)) host = s;
+  });
+  const src = host && host.items.find(it => it && it.cell === 'M14' && !it.aliasOf);
+  const dep = src && Array.isArray(src.dep) ? src.dep.slice() : null;
+  const rows = M14_TANK_CELLS.map(cell => {
+    const it = qM14TankTake(cell) || { cell: cell };
+    it.cell = cell;
+    it.label = M14_TANK_LABEL[cell];
+    it.type = 'sel';
+    it.opts = M14_TANK_OPTS.slice();
+    it.app_only = true;
+    if (dep) it.dep = dep.slice();
+    else delete it.dep;
+    delete it.aliasOf;
+    if (!it.note) it.note = 'App 自己問。跟 M14 同一段、同一顯示條件。';
+    return it;
+  });
+  if (!host) return;
+  const at = host.items.findIndex(it => it && it.cell === 'M14' && !it.aliasOf);
+  if (at < 0) return;
+  host.items.splice(at + 1, 0, ...rows);
+}
+function qSelHtml(r, it) {
+  const v = r.q[it.cell], b = 'q.' + it.cell, open = qSelOpen === it.cell;
+  const known = !has(v) || (Array.isArray(it.opts) && it.opts.indexOf(v) >= 0);
+  const val = has(v) ? esc(v) : '— 請揀 —';
+  const opts = (it.opts || []).map(x => `<button type="button" class="qsel-opt${v === x ? ' on' : ''}" role="option" aria-selected="${v === x ? 'true' : 'false'}" data-act="ans" data-bind="${b}" data-v="${esc(x)}">${esc(x)}</button>`).join('');
+  const extra = has(v) && !known ? `<button type="button" class="qsel-opt on" role="option" aria-selected="true" data-act="ans" data-bind="${b}" data-v="${esc(v)}">${esc(v)}</button>` : '';
+  const clear = has(v) ? `<button type="button" class="qsel-clear" data-act="ans" data-bind="${b}" data-v="">取消</button>` : '';
+  return `<div class="qsel${has(v) ? ' filled' : ''}${open ? ' open' : ''}"><button type="button" class="qsel-btn" data-act="qsel" data-cell="${esc(it.cell)}" aria-haspopup="listbox" aria-expanded="${open ? 'true' : 'false'}" aria-label="${esc(it.label || '')}"><span class="qsel-val">${val}</span><span class="qsel-caret" aria-hidden="true">▾</span></button>${open ? `<div class="qsel-menu" role="listbox">${opts}${extra}${clear}</div>` : ''}</div>`;
+}
 function coreDataApply() { /* v0.6.15：appDataApply 叫 */
-  QS = DATA.questionnaire || []; FORMS = DATA.forms || {}; coreFormsFix(); qAa38Ensure(); qAa40Sf(); qTankEnsure(); coreQby();
+  QS = DATA.questionnaire || []; FORMS = DATA.forms || {}; coreFormsFix(); qAa38Ensure(); qAa40Sf(); qTankEnsure(); qM14TankEnsure(); coreQby();
   DEFAULT_ESTATE = DATA.estates.find(e => e.code === 'ChingHo') || DATA.estates[0]; FLOOR_Q = null;
 }
 const hasCJK = t => /[\u3400-\u9fff\uf900-\ufaff]/.test(t || '');
@@ -1532,6 +1617,7 @@ function qVisible(r, it, sec) {
       if (Number.isNaN(n) || !(n > Number(it.dep[2]))) return false;
     } else if (r.q[it.dep[0]] !== it.dep[1]) return false;
   }
+  if (!qM14TankOpen(r, it.cell)) return false; /* v0.6.568：第 2 格起要上一格或後面有缸先顯示 */
   if ((NOTANK_Q.includes(it.cell) || it.cell in NOTANK_IMP) && noSprTank(r)) return false; // v0.4.1：冇花灑水缸 → 花灑泵題目隱藏（JSON 記 NA）
   return true;
 }
@@ -2139,7 +2225,7 @@ function stepList(r) {
 function prog(r, k) {
   if (k === 'basic') return { done: (has(r.block.zh) || has(r.block.en) ? 1 : 0) + (has(r.date) ? 1 : 0) + (ITYPE[r.itype] ? 1 : 0), total: 3 };
   if (k === 'CL-A') return null; /* v0.6.239：唯讀總表，唔計師傅填寫進度 */
-  if (k === 'q') { let d = 0, t = 0; const M = optMap(r), seen = new Set(); QS.forEach(s => s.items.forEach(it => { if (qShown(r, it, s)) { if (seen.has(it.cell)) return; seen.add(it.cell); if (!qFilled(it, r.q[it.cell]) && M.has('q.' + it.cell)) return; t++; if (qFilled(it, r.q[it.cell])) d++; } })); return { done: d, total: t }; } /* v0.6.526：F23 喺 F15 同 AA38 各顯示一次，進度只計一條；v0.6.527：AA40 舊水／電／泵當未答；v0.6.547：AA7–AA16 唔計進度；v0.6.553：H2_PB_FROM／TO 唔計進度 */
+  if (k === 'q') { let d = 0, t = 0; const M = optMap(r), seen = new Set(); QS.forEach(s => s.items.forEach(it => { if (qShown(r, it, s)) { if (seen.has(it.cell)) return; seen.add(it.cell); if (!qM14TankCounts(r, it)) return; if (!qFilled(it, r.q[it.cell]) && M.has('q.' + it.cell)) return; t++; if (qFilled(it, r.q[it.cell])) d++; } })); return { done: d, total: t }; } /* v0.6.526：F23 喺 F15 同 AA38 各顯示一次，進度只計一條；v0.6.527：AA40 舊水／電／泵當未答；v0.6.547：AA7–AA16 唔計進度；v0.6.553：H2_PB_FROM／TO 唔計進度；v0.6.568：M14 第2–4個空缸下拉唔計未填 */
   if (FORMS[k]) { let d = 0, t = 0, err = 0; FORMS[k].items.forEach(it => { const m = itemMode(r, it); if (m === 'input') { if (!it.optional) { t++; if (has(inVal(r, k, it))) d++; } return; } if (m !== 'ask' && !(m === 'autona' && itemAutoEditable(it, r))) return; t++; const a = itemVal(r, k, it); if (a.v) { d++; if (a.v === 'X' && !has((a.note || '').trim())) err++; } }); return { done: d, total: t, err }; }
   if (isC2(k)) { const rows = c2Set(k)(r); return { done: rows.filter(x => c2RowDone(r, x)).length, total: rows.length }; }
   if (k === 'TR-H2') return h2Need(r);
@@ -2156,7 +2242,7 @@ function pageMissing(r, k) { // → [{code, sel}]
     if (!has(r.date)) out.push({ code: '檢查日期', sel: '[data-bind="date"]' });
     if (!ITYPE[r.itype]) out.push({ code: '年檢／半年檢', sel: '#itype' });
   } else if (k === 'q') {
-    const M = optMap(r), seenQ = new Set(); QS.forEach(s => s.items.forEach(it => { if (qShown(r, it, s) && !qFilled(it, r.q[it.cell]) && !M.has('q.' + it.cell)) { if (seenQ.has(it.cell)) return; seenQ.add(it.cell); out.push({ code: it.cell, sel: '#q-' + qElId(it) }); } })); /* v0.6.526：同一條 F23 唔當兩條未填；v0.6.527：AA40 舊水／電／泵當未答；v0.6.547：AA7–AA16 唔當未填；v0.6.553：H2_PB_FROM／TO 唔當未填 */
+    const M = optMap(r), seenQ = new Set(); QS.forEach(s => s.items.forEach(it => { if (qShown(r, it, s) && qM14TankCounts(r, it) && !qFilled(it, r.q[it.cell]) && !M.has('q.' + it.cell)) { if (seenQ.has(it.cell)) return; seenQ.add(it.cell); out.push({ code: it.cell, sel: '#q-' + qElId(it) }); } })); /* v0.6.526：同一條 F23 唔當兩條未填；v0.6.527：AA40 舊水／電／泵當未答；v0.6.547：AA7–AA16 唔當未填；v0.6.553：H2_PB_FROM／TO 唔當未填；v0.6.568：M14 第2–4個空缸下拉唔當未填 */
   } else if (FORMS[k]) {
     FORMS[k].items.forEach(it => { const m = itemMode(r, it); if (m === 'input') { if (!it.optional && !has(inVal(r, k, it))) out.push({ code: it.id, sel: '#it-' + (k + '.' + it.id).replace(/\./g, '-') }); return; }
       if (m !== 'ask' && !(m === 'autona' && itemAutoEditable(it, r))) return; const key = k + '.' + it.id, a = itemVal(r, k, it);
@@ -2981,6 +3067,7 @@ function qInput(r, it) {
   if (it.type === 'count') return `<div class="stepper"><button data-act="inc" data-bind="${b}" data-d="-1" aria-label="減">−</button><input class="inp ${has(v) ? 'filled' : ''}" inputmode="numeric" data-bind="${b}" data-kind="int" value="${has(v) ? esc(v) : ''}" placeholder="數量"><button data-act="inc" data-bind="${b}" data-d="1" aria-label="加">＋</button></div>`;
   if (it.type === 'bar') return numField(b, v, 'bar', '', true);
   if (it.type === 'floor') return floorField(b, v, '', '只打數字／字母，例如 5、G、R → 5/F、G/F、R/F', 'pure');
+  if (it.type === 'sel' && Array.isArray(it.opts)) return qSelHtml(r, it); /* v0.6.568：M14 缸種下拉 */
   return `<input class="inp ${has(v) ? 'filled' : ''}" data-bind="${b}" value="${esc(v || '')}" placeholder="例：G/F、5/F、R/F">`;
 }
 /* v0.6.355：問卷題目次序（撳住／≡ 拉上拉下）——存 Store.prefs.qOrder；鬆手自動 saveSoon，唔使另撳儲存 */
@@ -3000,6 +3087,10 @@ function qGlueUnder(items, parentCell, extraCells) {
   }
   if (parentCell === 'F24') { /* v0.6.566：有冇水種缸、有冇老鼠尾制、有冇波曲、有冇防漩渦、有冇低水位水銀掣交panel */
     const rank = { TANK_PRIMER: 0, TANK_TAIL: 1, TANK_BOW: 2, TANK_VORTEX: 3, TANK_LL_PANEL: 4 };
+    kids = kids.slice().sort((a, b) => (rank[a.cell] != null ? rank[a.cell] : 9) - (rank[b.cell] != null ? rank[b.cell] : 9));
+  }
+  if (parentCell === 'M14') { /* v0.6.568：缸種下拉固定 M14_TANK_1…4 */
+    const rank = { M14_TANK_1: 0, M14_TANK_2: 1, M14_TANK_3: 2, M14_TANK_4: 3 };
     kids = kids.slice().sort((a, b) => (rank[a.cell] != null ? rank[a.cell] : 9) - (rank[b.cell] != null ? rank[b.cell] : 9));
   }
   if (!kids.length) return items;
@@ -3034,6 +3125,7 @@ function qSortItems(items) {
   list = qGlueUnder(list, 'F6'); /* v0.6.476：F6 下 H2_PB_FROM／TO 膠喺 F6 下 */
   list = qGlueUnder(list, 'AA38'); /* v0.6.526：AA38 下 AA_FIRE_CABLE／AA_REPEATER／F23 膠住 */
   list = qGlueUnder(list, 'F24'); /* v0.6.566：有冇水缸下面五條膠住 */
+  list = qGlueUnder(list, 'M14', M14_TANK_CELLS); /* v0.6.568：缸種下拉膠喺 M14 下 */
   list = qGlueUnder(list, 'F9', ['F10']); /* v0.6.408／409／420：F9 子題（FD_*／F10／FD_FIRELINK／FD_FLASH／FA_CUT_LIFT_VAC 等）膠喺 F9 下；F10 sticky */
   return qTankTail(list);
 }
@@ -3157,7 +3249,7 @@ function qReorderOnDown(ev) {
   if (_qDrag) return;
   const t = ev.target;
   if (!t || !t.closest) return;
-  if (t.closest('button.seg, .seg button, input, textarea, select, a, [data-act="ans"], [data-act="inc"]')) return;
+  if (t.closest('button.seg, .seg button, input, textarea, select, a, .qsel, [data-act="ans"], [data-act="qsel"], [data-act="inc"]')) return;
   const handle = t.closest('.qdrag');
   const ql = t.closest('.ql[data-qlong]');
   const row = t.closest('.q[data-qcell]');
@@ -3226,9 +3318,10 @@ function stepQ(r) {
   return QS.map(s => {
     const items = qSortItems(s.items.filter(it => qShown(r, it, s))), OM = optMap(r); /* v0.6.547：AA7–AA16 唔畫；v0.6.553：H2_PB_FROM／TO 唔畫 */
     const gateNo = s.gate && r.q[s.gate] === '冇';
-    const p = items.filter(it => qFilled(it, r.q[it.cell])).length, need = items.filter(it => qFilled(it, r.q[it.cell]) || !OM.has('q.' + it.cell)).length;
+    const tankOn = it => qM14TankCounts(r, it);
+    const p = items.filter(it => tankOn(it) && qFilled(it, r.q[it.cell])).length, need = items.filter(it => tankOn(it) && (qFilled(it, r.q[it.cell]) || !OM.has('q.' + it.cell))).length;
     return `<div class="card" id="sec-${s.key}"><h3>${esc(s.title)} <span class="mut">${p}/${need}</span></h3>
-      ${items.map(it => `<div class="q ${qFilled(it, r.q[it.cell]) || OM.has('q.' + it.cell) ? '' : 'unans'}" id="q-${qElId(it)}" data-qcell="${esc(it.cell)}"${qLiveAttrs(it.cell)}><div class="qhead"><button type="button" class="qdrag" data-qdrag="${esc(it.cell)}" aria-label="拉上拉下調次序" title="撳住拉上拉下調次序">≡</button><div class="ql" data-qlong="1">${esc(it.label)}<span class="c">${it.cell}</span></div></div>${qNoteHtml(it)}${/^AA1[1-6]$/.test(it.cell) ? `<div class="opth" data-optfor="q.${it.cell}"></div>` : ''}${qInput(r, it)}${it.cell === 'SPR_MULTI_SYS' && typeof sprSysFloorHtml === 'function' ? sprSysFloorHtml(r) : ''}${(it.cell === 'FD_FACP_QTY' || it.cell === 'FD_REP_QTY' || it.cell === 'FD_BATT_QTY' || it.cell === 'FA_FACP_QTY' || it.cell === 'FA_BATT_QTY') && typeof fdsPanelQtyHtml === 'function' ? fdsPanelQtyHtml(r, it.cell === 'FA_FACP_QTY' ? 'FD_FACP_QTY' : it.cell === 'FA_BATT_QTY' ? 'FD_BATT_QTY' : it.cell) : ''}</div>${it.cell === 'F18' && r.q.F18 === '有' ? `<div class="q" id="q-fe"><div class="ql">滅火筒數量（唔使填）<span class="c">F19</span></div>${feCard(r, true)}</div>` : ''}`).join('')}
+      ${items.map(it => `<div class="q ${qFilled(it, r.q[it.cell]) || OM.has('q.' + it.cell) || !tankOn(it) ? '' : 'unans'}" id="q-${qElId(it)}" data-qcell="${esc(it.cell)}"${qLiveAttrs(it.cell)}><div class="qhead"><button type="button" class="qdrag" data-qdrag="${esc(it.cell)}" aria-label="拉上拉下調次序" title="撳住拉上拉下調次序">≡</button><div class="ql" data-qlong="1">${esc(it.label)}<span class="c">${it.cell}</span></div></div>${qNoteHtml(it)}${/^AA1[1-6]$/.test(it.cell) ? `<div class="opth" data-optfor="q.${it.cell}"></div>` : ''}${qInput(r, it)}${it.cell === 'SPR_MULTI_SYS' && typeof sprSysFloorHtml === 'function' ? sprSysFloorHtml(r) : ''}${(it.cell === 'FD_FACP_QTY' || it.cell === 'FD_REP_QTY' || it.cell === 'FD_BATT_QTY' || it.cell === 'FA_FACP_QTY' || it.cell === 'FA_BATT_QTY') && typeof fdsPanelQtyHtml === 'function' ? fdsPanelQtyHtml(r, it.cell === 'FA_FACP_QTY' ? 'FD_FACP_QTY' : it.cell === 'FA_BATT_QTY' ? 'FD_BATT_QTY' : it.cell) : ''}</div>${it.cell === 'F18' && r.q.F18 === '有' ? `<div class="q" id="q-fe"><div class="ql">滅火筒數量（唔使填）<span class="c">F19</span></div>${feCard(r, true)}</div>` : ''}`).join('')}
       ${gateNo ? `<div class="skipnote">已答「冇」，呢部分其餘 ${s.items.length - 1} 條問題略過。</div>` : ''}</div>`;
   }).join('');
 }
@@ -19758,7 +19851,13 @@ function newRecord(copy, pick) {
   go(`#/r/${r.id}/basic`);
 }
 document.addEventListener('click', async e => {
-  const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
+  const inQsel = !!(e.target.closest && e.target.closest('.qsel'));
+  const selWas = qSelOpen;
+  if (qSelOpen && !inQsel) qSelOpen = '';
+  const el = e.target.closest('[data-act]'); if (!el || el.disabled) {
+    if (selWas && !qSelOpen && cur.view === 'rec' && cur.step === 'q') render();
+    return;
+  }
   if ($('#modal').contains(el) && !['help', 'import', 'settings', 'lookup', 'copyfrom', 'copyclose', 'cpcopy', 'cppdf', 'cpback', 'cptab', 'cpupfrom', 'cpupold', 'cpupcopy', 'cpupedit', 'cpuppdf', 'cpupreload', 'ecall', 'echist', 'wo', 'clock', 'fire', 'sched', 'pend', 'bldg'].includes(el.dataset.act)) return;
   const act = el.dataset.act, r = cur.view === 'rec' ? Store.get(cur.id) : null;
   if (el.tagName === 'A') e.preventDefault();
@@ -19836,7 +19935,10 @@ document.addEventListener('click', async e => {
         cb = { open: null, all: false }; Store.touch(r); render(); if (!r.block.preset && !nameOf(r.block)) { cb = { open: 'block', all: true }; cbPaint(r); } return; }
       const ed = estateDef(r), b = ed && ed.blocks.find(x => x.code === el.dataset.code); if (!b) return;
       r.block = Object.assign({ preset: true }, b); cb = { open: null, all: false }; Store.touch(r); return render(); }
-    case 'ans': { const was = getP(r, el.dataset.bind), v = was === el.dataset.v ? '' : el.dataset.v; setP(r, el.dataset.bind, v);
+    case 'qsel': { const cell = el.dataset.cell || ''; qSelOpen = qSelOpen === cell ? '' : cell; return render(); }
+    case 'ans': { const was = getP(r, el.dataset.bind); let v = was === el.dataset.v ? '' : el.dataset.v;
+      if (/^q\.M14_TANK_[1-4]$/.test(el.dataset.bind || '')) { qSelOpen = ''; if (v && M14_TANK_OPTS.indexOf(v) < 0) v = (was && M14_TANK_OPTS.indexOf(was) >= 0) ? was : ''; }
+      setP(r, el.dataset.bind, v);
       /* v0.6.462：TR-C2 剔 Pass → 空白 Earth loop 填 0.18–0.29（兩位）；DC／已有數唔改 */
       { const bm = /^(c2\.[^.]+)\.res$/.exec(el.dataset.bind || '');
         if (bm && v === 'Pass') { const d = getP(r, bm[1]) || (setP(r, bm[1], {}), getP(r, bm[1])); c2OhmEnsure(d); } }
