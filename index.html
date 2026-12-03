@@ -713,7 +713,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.545';
+const APP_VERSION = '0.6.546';
+/* v0.6.546：問卷唔再顯示內部對應／版本提示（題下灰字）。v0.6.xxx 開頭或者寫住點樣對去表一／表二／消防處／房署／CL／附錄嘅說明唔顯示，例如 AA8「表二流量跟呢格」、AA13–AA16「表二花灑泵壓力 ←呢格；流量跟 AA8」，同其他題下面同一類映射句。題目、有／冇、OH 掣、bar 輸入留低。填表、表二寫數、教圖唔郁。0.6.543–0.6.545 已收起嘅說明唔帶返。真題備註（有花灑泵先填泵編號、最多 4 個、是＝天台缸／否＝地缸）留低。GAS 唔郁。 */
 /* v0.6.545：問卷收起 App 自己寫嘅說明。頂部使用說明（跟問卷／撳題目跟頁／拖 ≡ 調次序）唔顯示。一般系統「是否不適用」卡（是／不適用，用來開預設是／預設不適用）唔顯示。App 自己加嘅題（app_only）同複本（alias）下面嗰段「App 自己問…」「先喺呢度顯示…」說明唔顯示；題目同答案掣留低。冇花灑水缸嗰句「已隱藏…條題目」說明唔顯示，隱藏本身留低。預設是／預設不適用模式變數留低、預設關；右欄 0.6.543 已冇呢兩個掣，問卷入面亦冇開關，所以畫面上開唔到。0.6.543–0.6.544 已收起嘅「已對」「教過…」「有→開·…」「原 Excel…」唔帶返。右欄工具列、黃教條「清除呢組教過」／「完成」、PDF 再撳取消留低。GAS 唔郁。 */
 /* v0.6.544：問卷唔再顯示系統閘提示（有→開·火警鐘／偵測／栓轆／水缸／供水道／花灑，同冇→關／唔→隱呢類短句）同題下「原 Excel…」對應說明。題目同有／冇掣照舊要答；答有仍然開對應表同閘。教圖、右欄教條「清除呢組教過」、PDF 再撳取消、一般系統「是否不適用」、右欄工具列（0.6.543 已收起預設是／預設不適用）留低。GAS 唔郁。 */
 /* v0.6.543：問卷唔再顯示已教對應。答案掣唔再標「已對」，題目下面唔再列「教過…→剔位」。題目本身（例如有冇花灑泵）仍然要答；閘「有→開」留低。教圖照舊自動填表同 PDF。右欄 PDF 工具列收起「預設不適用」「預設是」（跟問卷、偵測、火警鐘、栓轆、水缸、供水道、花灑、單一、要齊2、要齊3留低）。一般系統「是否不適用」嘅是／不適用掣唔郁，問卷入面仍然開得呢兩個模式；其他步驟冇呢兩個掣就開唔到，模式預設關。右欄教條「清除呢組教過」同 PDF 再撳同一格取消（0.6.432–0.6.435）留低。GAS 唔郁。 */
@@ -3426,7 +3427,8 @@ function qFsdMapBuild() {
 }
 const qFsdMap = () => Q_FSD_MAP || (Q_FSD_MAP = qFsdMapBuild());
 /* v0.6.544：題下系統閘短句同「原 Excel」對應說明唔顯示。閘、開表、教圖唔經呢度。
-   v0.6.545：再收「App 自己問…」同複本「先喺呢度顯示…同一個答案」呢類 App 自己寫嘅說明。 */
+   v0.6.545：再收「App 自己問…」同複本「先喺呢度顯示…同一個答案」呢類 App 自己寫嘅說明。
+   v0.6.546：再收內部對應／版本提示（v0.6.xxx、表二跟呢格／←呢格、消防處／房署／CL／附錄映射）。只係唔畫出嚟；note 原文同填表邏輯留低。 */
 function qChromeNote(note) {
   const t = String(note == null ? '' : note).replace(/\s+/g, ' ').trim();
   if (!t) return false;
@@ -3434,10 +3436,21 @@ function qChromeNote(note) {
   if (/^(?:有|冇|唔)\s*→\s*(?:開|關|隱)\s*·/.test(t) && t.length < 160 && !/[。！？]/.test(t)) return true;
   if (/^App\s*自己問/.test(t)) return true;
   if (/先喺呢度顯示/.test(t) && /同一個答案/.test(t)) return true;
+  if (qMapHintNote(t)) return true;
+  return false;
+}
+/* v0.6.546：題下灰字係寫俾自己睇「呢格點對去表二／核對表」嘅版本提示，唔係師傅要睇嘅填法。 */
+function qMapHintNote(t) {
+  if (/v\s*0\.6\.\d+/.test(t)) return true;
+  if (/[←]呢格|跟呢格/.test(t)) return true;
+  if (/表[一二]/.test(t) && /(?:跟|←|→|套用)/.test(t)) return true;
+  if (/(?:消防處|房署)/.test(t) && /(?:→|預設|不適用|剔)/.test(t)) return true;
+  if (/(?:CL-[A-Z]|Checklist|附錄\s*[IVX\d])/.test(t) && /(?:→|預設|不適用|同步)/.test(t)) return true;
   return false;
 }
 function qNoteHtml(it) {
-  /* v0.6.545：App 自己加嘅題（app_only）同複本（aliasOf）嘅 note 係 App 寫嚟解釋自己，唔顯示。題目同答案留低。真題備註（例如有花灑泵先填泵編號）繼續經 qChromeNote 過濾之後顯示。 */
+  /* v0.6.545：App 自己加嘅題（app_only）同複本（aliasOf）嘅 note 係 App 寫嚟解釋自己，唔顯示。題目同答案留低。真題備註（例如有花灑泵先填泵編號）繼續經 qChromeNote 過濾之後顯示。
+     v0.6.546：內部對應／版本提示（qMapHintNote）同樣唔顯示；note 原文唔刪，表二填數唔經呢度。 */
   if (!it || it.note == null || it.note === '' || it.app_only || it.aliasOf || qChromeNote(it.note)) return '';
   return `<div class="note">${esc(it.note)}</div>`;
 }
