@@ -714,7 +714,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.549';
+const APP_VERSION = '0.6.550';
+/* v0.6.550：表頭 FS251 改同完成年檢日期、地址同一支頭欄手寫。火警偵測／火警鐘／花灑原本已坐喺自己嗰行，只改筆跡。栓轆同水缸三行點線低過偵測大約一行，日期同地址跟返各自點線（FS251 線、日期線、地址線）。基本頁留空就唔寫。剔號色、教對應虛線框、GAS 唔郁。 */
 /* v0.6.549：消防處年檢核對表頭欄「FS251編號」跟基本頁已填嘅 FS251（block.fs251）。火警偵測、火警鐘、栓轆、水缸、花灑同供水紙本回退都寫同一份。基本頁留空就唔寫。火警偵測 FS251 點線中心 ≈110.25，baseline 105.5（同日期嘅差距），數字坐喺點線上；其他表頭欄位置唔郁。年檢核對表嘅剔號一律黑色（是／否／不適用都係）；教對應虛線框色留低。唔改 GAS。 */
 /* v0.6.548：查閱已上傳紀錄可以刪其中一份。撳「刪除」先問主管密碼（MANAGER_PIN，唔係師傅 PIN）；密碼唔啱唔刪，密碼唔會儲存。只刪揀中嗰一份。伺服器要 v1.85 action delete_upload，先會喺 Drive「消防檢查App提交」把嗰個資料夾移去垃圾桶。FAN 要重新部署 Apps Script（未部署會話未更新，唔會刪）。 */
 /* v0.6.547：問卷唔顯示「有冇OH錶」（AA7）到「2泵Low flow」（AA16）成段，連中間嘅花洒OH幾、冇泵／1泵／2泵 Low／High flow。題目同已填答案留喺紀錄，表二流量／壓力照舊跟 AA8、AA11–AA16。前後題（街喉直接供水、花洒valve係幾樓）留低。0.6.546 收起嘅灰字對應提示留低。GAS 唔郁。 */
@@ -9400,24 +9401,25 @@ function fsdOvFillHeader(ctx, key, cExp, o, scale, Wpt) {
       xHwTextHdr(ctx, String(t), xPt * scale, yPt * scale, sz * (mul || 1.35), xHwSeed('hdr:' + key + ':' + xPt + ':' + yPt), (maxWpt || 400) * scale, wob == null ? 0.5 : wob);
     } else put(t, xPt, yPt);
   };
+  /* v0.6.550：FS251 用同日期一樣嘅 putHw（1.35／wob 0.5）。baseline = 該表自己嘅點線中心 − 5.25
+     （偵測日期線 128.75／baseline 123.5，FAN 確認坐喺線上）。x 唔郁。
+     點線中心：fds 110.6／128.8／146.6；fa 104.5／122.6／140.6；fhhr 118.6／136.9／155.0；tank 117.1／135.3／152.9；spr 121.4。 */
   if (key === 'spr') {
     /* 花灑 blank 第1頁量度（baseline = 點線 −4.5）。參考編號點線喺右上 y≈85.2、x476→554.5（可寫 78pt）；日期線 y≈140；地址線 y≈158；FS251 線 y≈122。
-       v0.6.534：「RC1/0044 RC2/0037」喺 1.35 倍約 101pt，會截成 RC1/0044 RC2/。改 1.0 倍約 75pt（尾約 x550），成句坐喺點線上，唔衝出右邊空白或其他頭欄。x／y／maxW 唔郁。 */
+       v0.6.534：「RC1/0044 RC2/0037」喺 1.35 倍約 101pt，會截成 RC1/0044 RC2/。改 1.0 倍約 75pt（尾約 x550），成句坐喺點線上，唔衝出右邊空白或其他頭欄。參考編號 x／y／maxW 唔郁。 */
     putHw(href, 476, 80.7, 78, 1.0, 0.5);
-    put(fs251, 100, 117.5);
+    putHw(fs251, 100, 117.5, 400, 1.35, 0.5);
     putHw(dateStr, 198, 135.7, 340, 1.35, 0.5);
     putHw(addr, 156, 153.3, 385, 1.35, 0.5);
   } else if (key === 'fds' || key === 'fa' || key === 'fhhr' || key === 'tank') {
-    /* FA 地址第一橫線 ≈140.5pt；FS251／日期用 baseline = 線 −4.5 → 地址用 136
-       v0.6.411：偵測 fds 完成年檢日期橫線 ≈128pt（blank 量度）→ baseline 123.5；fa／其餘日期線≈122 維持 118；地址／參考編號唔郁 */
-    const addrY = key === 'fa' ? 136 : 148;
-    const dateY = key === 'fds' ? 123.5 : 118;
-    /* 偵測 blank：FS251 點線中心 ≈110.25。日期線 128.25／baseline 123.5，同一差距 → 105.5。fa／栓轆／水缸維持 100。 */
-    const fs251Y = key === 'fds' ? 105.5 : 100;
+    const hdrY = key === 'fhhr' ? { fs251: 113.4, date: 131.6, addr: 149.8 }
+      : key === 'tank' ? { fs251: 111.9, date: 130, addr: 147.6 }
+      : key === 'fa' ? { fs251: 100, date: 118, addr: 136 }
+      : { fs251: 105.5, date: 123.5, addr: 148 };
     putHw(href, 455, 74, 130, 1.35, 0.5); /* 參考編號：同中文模式 */
-    put(fs251, 130, fs251Y);
-    putHw(dateStr, 150, dateY, 200, 1.35, 0.5);
-    putHw(addr, 125, addrY, 430, 1.35, 0.5);
+    putHw(fs251, 130, hdrY.fs251, 380, 1.35, 0.5);
+    putHw(dateStr, 150, hdrY.date, 200, 1.35, 0.5);
+    putHw(addr, 125, hdrY.addr, 430, 1.35, 0.5);
   }
   ctx.restore();
 }
