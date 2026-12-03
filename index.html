@@ -131,6 +131,7 @@ h3 .revtag{display:inline;font-size:13px}
 .hist .histrow:active,.lkrow:active,.cpcard.cpup:active{background:#eef2ff}
 .histrow::after,.lkrow::after,.cpcard.cpup::after{content:'›';position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:30px;line-height:1;color:#94a3b8;font-weight:400}
 .lkrow{position:relative;padding-right:34px}.cpcard.cpup{padding-right:34px}.cpcard.cpup .badge{right:30px}
+.lkitem{position:relative;margin:10px 0}.lkitem>.rec{margin:0;padding-bottom:54px}.lkitem .lkdel{position:absolute;left:12px;bottom:10px;z-index:2}
 .histedit{color:#1d4ed8;font-weight:700}
 .cpbig.edit{background:#b45309}
 .ehf>input{display:block;width:100%;box-sizing:border-box;margin:4px 0}.ehl{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:15px;font-weight:700}.ehl input{width:100%}
@@ -713,7 +714,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.547';
+const APP_VERSION = '0.6.548';
+/* v0.6.548：查閱已上傳紀錄可以刪其中一份。撳「刪除」先問主管密碼（MANAGER_PIN，唔係師傅 PIN）；密碼唔啱唔刪，密碼唔會儲存。只刪揀中嗰一份。伺服器要 v1.85 action delete_upload，先會喺 Drive「消防檢查App提交」把嗰個資料夾移去垃圾桶。FAN 要重新部署 Apps Script（未部署會話未更新，唔會刪）。 */
 /* v0.6.547：問卷唔顯示「有冇OH錶」（AA7）到「2泵Low flow」（AA16）成段，連中間嘅花洒OH幾、冇泵／1泵／2泵 Low／High flow。題目同已填答案留喺紀錄，表二流量／壓力照舊跟 AA8、AA11–AA16。前後題（街喉直接供水、花洒valve係幾樓）留低。0.6.546 收起嘅灰字對應提示留低。GAS 唔郁。 */
 /* v0.6.546：問卷唔再顯示內部對應／版本提示（題下灰字）。v0.6.xxx 開頭或者寫住點樣對去表一／表二／消防處／房署／CL／附錄嘅說明唔顯示，例如 AA8「表二流量跟呢格」、AA13–AA16「表二花灑泵壓力 ←呢格；流量跟 AA8」，同其他題下面同一類映射句。題目、有／冇、OH 掣、bar 輸入留低。填表、表二寫數、教圖唔郁。0.6.543–0.6.545 已收起嘅說明唔帶返。真題備註（有花灑泵先填泵編號、最多 4 個、是＝天台缸／否＝地缸）留低。GAS 唔郁。 */
 /* v0.6.545：問卷收起 App 自己寫嘅說明。頂部使用說明（跟問卷／撳題目跟頁／拖 ≡ 調次序）唔顯示。一般系統「是否不適用」卡（是／不適用，用來開預設是／預設不適用）唔顯示。App 自己加嘅題（app_only）同複本（alias）下面嗰段「App 自己問…」「先喺呢度顯示…」說明唔顯示；題目同答案掣留低。冇花灑水缸嗰句「已隱藏…條題目」說明唔顯示，隱藏本身留低。預設是／預設不適用模式變數留低、預設關；右欄 0.6.543 已冇呢兩個掣，問卷入面亦冇開關，所以畫面上開唔到。0.6.543–0.6.544 已收起嘅「已對」「教過…」「有→開·…」「原 Excel…」唔帶返。右欄工具列、黃教條「清除呢組教過」／「完成」、PDF 再撳取消留低。GAS 唔郁。 */
@@ -5553,12 +5555,87 @@ function lkListHtml() {
   const L = lkFiltered();
   const nOld = LK.items.filter(x => x.superseded_by).length, oldBtn = nOld ? `<button class="btn xs" style="float:right;margin-top:-6px" data-act="lkold">${LK.f.old ? '收埋舊版' : `顯示舊版（${nOld}）`}</button>` : '';
   if (!L.length) return `<div class="card mut">${LK.items.length ? '冇符合篩選嘅紀錄' : 'Drive 收件箱未有紀錄'}</div>`;
-  return `<div class="mut" style="margin:6px 2px">${oldBtn}共 ${L.length} 份${LK.f.old ? '（包括舊版）' : nOld ? '（最新版）' : ''}</div>` + L.map(x => `<button class="rec lkrow ${x.superseded_by ? 'lkoldrow' : ''}" data-act="lkopen" data-id="${esc(x.id)}">
+  return `<div class="mut" style="margin:6px 2px">${oldBtn}共 ${L.length} 份${LK.f.old ? '（包括舊版）' : nOld ? '（最新版）' : ''}</div>` + L.map(x => `<div class="lkitem"><button class="rec lkrow ${x.superseded_by ? 'lkoldrow' : ''}" data-act="lkopen" data-id="${esc(x.id)}">
     <div class="t"><span>${esc(x.block)}</span>${x.superseded_by ? '<span class="badge draft">舊版</span>' : '<span class="badge done">已上傳</span>'}</div>${(x.revisions || 1) > 1 ? `<div class="revtag">第 ${x.revision || 1} 版（共 ${x.revisions} 版）</div>` : ''}
     <div class="mut">${esc(x.estate)} · 檢查日期 ${esc(x.date)}${x.technician ? ' · ' + esc(x.technician) : ''}</div>
-    <div class="mut">上傳 ${esc(x.uploaded_hkt)} HKT · ${x.photos || 0} 張相${x.superseded_by ? '' : ' · <span class="histedit">撳入去睇／✏️ 修改</span>'}</div></button>`).join('');
+    <div class="mut">上傳 ${esc(x.uploaded_hkt)} HKT · ${x.photos || 0} 張相${x.superseded_by ? '' : ' · <span class="histedit">撳入去睇／✏️ 修改</span>'}</div></button>
+    <button type="button" class="btn xs danger lkdel" data-act="lkdel" data-id="${esc(x.id)}" aria-label="刪除 ${esc(x.block || '呢份紀錄')}">刪除</button></div>`).join('');
 }
 function lkPaint() { const el = $('#lklist'); if (el) el.innerHTML = lkListHtml(); }
+/* v0.6.548：刪已上傳紀錄。密碼喺撳「刪除」之後先問，用現有主管密碼（MANAGER_PIN）；師傅 PIN 刪唔到。錯密碼唔刪，只刪揀中嗰一個資料夾。 */
+function lkFind(id) {
+  if (!id) return null;
+  return (LK.items || []).find(x => x.id === id) || (LK.detail && LK.detail.item && LK.detail.item.id === id ? LK.detail.item : null) || null;
+}
+function lkDropLocal(id) {
+  const it = lkFind(id);
+  if (Array.isArray(LK.items)) {
+    LK.items = LK.items.filter(x => x.id !== id);
+    const rid = it && it.record_id;
+    if (rid) { const n = LK.items.filter(x => x.record_id === rid).length; LK.items.forEach(x => { if (x.record_id === rid) x.revisions = n || 1; }); }
+    cpSaveList(LK.items, LK.ver);
+  }
+  if (LK.detail && LK.detail.item && LK.detail.item.id === id) LK.detail = null;
+  const hist = Store.prefs.history || [];
+  const next = hist.filter(h => {
+    if (!h) return false;
+    if (h.folder && h.folder === id) return false;
+    if (it && it.file && h.file === it.file && (!h.folder || h.folder === id)) return false;
+    return true;
+  });
+  if (next.length !== hist.length) { Store.prefs.history = next; Store.flush(); }
+}
+const LK_DEL_ERR = {
+  bad_manager_pin: '主管密碼唔啱',
+  manager_locked: '主管密碼錯太多次，鎖咗 15 分鐘',
+  manager_pin_not_set: '公司未設定主管密碼（MANAGER_PIN）',
+  bad_action: '公司伺服器未更新到 v1.85（未有刪除紀錄）。請公司重新部署 Apps Script，未部署唔會刪。',
+  not_found: '公司 Drive 搵唔到呢份（可能已經刪咗）',
+  bad_id: '紀錄編號唔啱'
+};
+function lkDelMsg(html) { const er = $('#lkdelerr'); if (er) er.innerHTML = html || ''; }
+async function lkDelete(id) {
+  if (LK.delBusy) return;
+  const it = lkFind(id);
+  if (!it) return toast('搵唔到呢份紀錄');
+  const m = $('#modal');
+  m.innerHTML = `<div class="box" id="lkdelbox"><h3>刪除上傳紀錄</h3>
+    <div>刪除「${esc(it.block || '呢份紀錄')}」${it.date ? '（' + esc(it.date) + '）' : ''}。只會刪呢一份，其他紀錄唔會一齊刪。</div>
+    <div class="mut" style="margin-top:6px">請輸入<b>主管密碼</b>（MANAGER_PIN，唔係師傅 PIN）。密碼唔會儲存。</div>
+    <div id="lkdelerr"></div>
+    <input id="lkdelpin" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="主管密碼" aria-label="主管密碼" style="width:100%;font-size:18px;margin-top:8px">
+    <div class="acts"><button class="btn" data-s="no" type="button">取消</button><button class="btn danger" data-s="yes" type="button">刪除</button></div></div>`;
+  m.classList.add('show');
+  setTimeout(() => { const i = $('#lkdelpin'); if (i) i.focus(); }, 50);
+  const close = () => { m.classList.remove('show'); m.onclick = null; m.onkeydown = null; };
+  const gone = () => { lkDropLocal(id); close(); if (cur.view === 'lookup' && cur.id === id) location.hash = '#/records'; else if (cur.view === 'lookup') render(); };
+  m.onkeydown = e => { if (e.key === 'Enter' && e.target && e.target.id === 'lkdelpin') { e.preventDefault(); const b = m.querySelector('[data-s=yes]'); if (b) b.click(); } };
+  m.onclick = async e => {
+    const b = e.target.closest('[data-s]');
+    if (!b) { if (e.target === m && !LK.delBusy) close(); return; }
+    if (LK.delBusy) return;
+    if (b.dataset.s === 'no') return close();
+    const input = $('#lkdelpin');
+    let pin = (input && input.value || '').trim();
+    if (!pin) return lkDelMsg('<div class="errbox">請輸入主管密碼</div>');
+    if (input) input.value = '';
+    const req = { action: 'delete_upload', id: id, manager_pin: pin };
+    pin = '';
+    LK.delBusy = true;
+    lkDelMsg('<div class="mut">檢查緊主管密碼…</div>');
+    let o = null, net = null;
+    try { o = await gasCall(req, 60000); }
+    catch (err) { net = err; }
+    finally { req.manager_pin = ''; LK.delBusy = false; }
+    if (cur.view !== 'lookup' || !$('#lkdelbox')) return;
+    if (o && o.ok && o.trashed && String(o.id || '') === String(id)) { gone(); toast('已刪除呢份紀錄'); lkLoad(); return; }
+    const code = (o && o.error) || (net && net.code) || 'bad_reply';
+    if (code === 'not_found') { gone(); toast('公司 Drive 已經冇呢份紀錄', 3500); return; }
+    const remain = o && o.remaining != null ? `（再錯 ${Number(o.remaining)} 次會鎖 15 分鐘）` : '';
+    lkDelMsg(`<div class="errbox">${esc((LK_DEL_ERR[code] || upErrText(code) || (net && net.message) || '刪除失敗') + remain)}</div>`);
+    if (input) input.focus();
+  };
+}
 function lkPickers() { /* v0.6.14 FAN：屋邨→座／樓名下拉（TNS 次序）；「其他（自己打）…」先出文字格（部分字都搵到） */
   const f = LK.f, its = LK.items || [], E = pkSort([...new Set(its.map(x => cpZh(x.estate)).filter(Boolean))], 'estate');
   const B = E.includes(f.estate) ? pkSort([...new Set(its.filter(x => cpZh(x.estate) === f.estate).map(x => cpZh(x.block)).filter(Boolean))], 'block', f.estate) : [];
@@ -5569,7 +5646,7 @@ function lkPkPaint() { const k = $('#lkpk'); if (k) k.innerHTML = lkPickers(); }
 PKH.lk_est = (v, how) => { LK.f.estate = v; if (how === 'type' || how === 'done') return lkPaint(); /* 打完字唔重畫下拉（唔好搶住下一下撳） */ LK.f.block = ''; delete PK.open.lk_blk; if (how !== 'other') lkPkPaint(); else { lkPkPaint(); const i = $('input[data-pko=lk_est]'); if (i) i.focus(); } lkPaint(); };
 PKH.lk_blk = (v, how) => { LK.f.block = v; if (how === 'type' || how === 'done') return lkPaint(); lkPkPaint(); if (how === 'other') { const i = $('input[data-pko=lk_blk]'); if (i) i.focus(); } lkPaint(); };
 function viewLookup() {
-  const c = upCfg(), top = t => `<div class="top"><div class="bar"><button data-act="${cur.id ? 'lkback' : 'home'}" aria-label="返回">‹ ${cur.id ? '清單' : '返回'}</button><div class="ttl">${t}<small>公司 Google Drive 收件箱 · 只讀（手機只記清單，內容唔會存）</small></div></div></div>`;
+  const c = upCfg(), top = t => `<div class="top"><div class="bar"><button data-act="${cur.id ? 'lkback' : 'home'}" aria-label="返回">‹ ${cur.id ? '清單' : '返回'}</button><div class="ttl">${t}<small>公司 Google Drive 收件箱 · 刪除要主管密碼（手機只記清單）</small></div></div></div>`;
   if (!c.url || !c.pin) return top('查閱紀錄') + `<main><div class="warnbox">未設定上傳網址／PIN。請喺 ☰ 選單 →「⚙️ 上傳設定」填好先。</div><button class="btn pri" style="width:100%" data-act="settings">⚙️ 上傳設定</button></main>`;
   if (cur.id) return top('紀錄內容') + `<main>${LK.dLoading ? '<div class="card mut">載入緊…</div>' : LK.dErr ? `<div class="errbox">讀取失敗：${esc(LK.dErr)}</div><button class="btn" data-act="lkopen" data-id="${esc(cur.id)}">再試</button>` : LK.detail ? lkDetail(LK.detail) : ''}</main>`;
   const f = LK.f;
@@ -5617,7 +5694,8 @@ function lkDetail(d) {
   const editBox = it.superseded_by ? `<div class="warnbox">呢份係<b>舊版</b>（第 ${rev} 版），已經有新版${it.superseded_hkt ? '（' + esc(it.superseded_hkt) + ' HKT）' : ''}。要改請開最新版。${latest ? `<br><button class="btn sm" style="margin-top:6px" data-act="lkopen" data-id="${esc(latest.id)}">去最新版（第 ${latest.revision || 1} 版）›</button>` : ''}</div>`
     : `<button class="btn pri" style="width:100%;margin:4px 0 8px" data-act="lkedit">✏️ 修改</button><div class="mut" style="margin:-4px 2px 8px">${srvRev(d.version || LK.ver) ? `改完提交會變第 ${rev + 1} 版；而家呢份保留喺 Drive 做舊版。` : '⚠ 公司 Apps Script 仲係舊版（v' + esc(d.version || LK.ver || '1.1') + '）：改完提交會當新紀錄上傳，舊嗰份唔會標記「舊版」，相片攞唔返（會保留檔名紀錄）。請公司重新部署 Apps Script。'}</div>`;
   const verList = sibs.length ? `<div class="card"><h3>版本（共 ${sibs.length + 1} 版）</h3>${[it].concat(sibs).sort((a, b) => (b.revision || 1) - (a.revision || 1)).map(x => x.id === it.id ? `<div class="mut">▶ 第 ${x.revision || 1} 版 · ${esc(x.uploaded_hkt || '')} HKT（而家睇緊）</div>` : `<a class="jump" href="#" data-act="lkopen" data-id="${esc(x.id)}">第 ${x.revision || 1} 版 · ${esc(x.uploaded_hkt || '')} HKT${x.superseded_by ? '（舊版）' : '（最新）'} ›</a>`).join('<br>')}</div>` : '';
-  return `${editBox}<button class="btn" style="width:100%;margin:0 0 8px" data-act="lkpdf">📄 查看 PDF（成套 check list）</button>${srvRev(d.version || LK.ver) ? '' : '<div class="mut" style="margin:-4px 2px 8px">公司 Apps Script 舊版：PDF 冇相片（只列檔名）。</div>'}<div class="card"><h3>${esc(it.block || (o.block || {}).zh || '')}${rev > 1 || it.superseded_by ? ` <span class="revtag">第 ${rev} 版</span>` : ''}</h3>${lkKv([['屋邨', it.estate || ''], ['檢查日期', o.inspection_date || it.date || ''], ['師傅', o.technician || '—'], ['上傳時間', (it.uploaded_hkt || '') + ' HKT'], ['檔名', it.file || ''], ['App 版本', o.app_version || ''], ['相片', photos.length + ' 張（喺 Drive 同一資料夾）']].concat(o.revises ? [['修改自', `第 ${(o.revision_of || {}).revision || rev - 1} 版（${(o.revision_of || {}).uploaded_hkt || ''} HKT）`]] : []))}</div>${verList}
+  const delBtn = it.id ? `<button class="btn danger" style="width:100%;margin:0 0 8px" data-act="lkdel" data-id="${esc(it.id)}">🗑 刪除呢份紀錄</button><div class="mut" style="margin:-4px 2px 8px">要主管密碼（MANAGER_PIN，唔係師傅 PIN）。只刪呢一份，公司 Drive「消防檢查App提交」入面嗰個資料夾會移去垃圾桶。</div>` : '';
+  return `${editBox}${delBtn}<button class="btn" style="width:100%;margin:0 0 8px" data-act="lkpdf">📄 查看 PDF（成套 check list）</button>${srvRev(d.version || LK.ver) ? '' : '<div class="mut" style="margin:-4px 2px 8px">公司 Apps Script 舊版：PDF 冇相片（只列檔名）。</div>'}<div class="card"><h3>${esc(it.block || (o.block || {}).zh || '')}${rev > 1 || it.superseded_by ? ` <span class="revtag">第 ${rev} 版</span>` : ''}</h3>${lkKv([['屋邨', it.estate || ''], ['檢查日期', o.inspection_date || it.date || ''], ['師傅', o.technician || '—'], ['上傳時間', (it.uploaded_hkt || '') + ' HKT'], ['檔名', it.file || ''], ['App 版本', o.app_version || ''], ['相片', photos.length + ' 張（喺 Drive 同一資料夾）']].concat(o.revises ? [['修改自', `第 ${(o.revision_of || {}).revision || rev - 1} 版（${(o.revision_of || {}).uploaded_hkt || ''} HKT）`]] : []))}</div>${verList}
   ${follow.length ? `<div class="card"><h3>要跟進（X／否）${follow.length} 項</h3>${follow.map(f => `<div class="fol"><b>${esc(f[0])}</b> ${esc(f[1])}${f[2] ? `<div class="why2">${esc(f[2])}</div>` : ''}</div>`).join('')}</div>` : '<div class="okbox">冇 X／否 項目</div>'}
   ${sec('問卷（' + Object.keys(q).length + ' 題）', `<table class="rot">${Object.keys(q).map(c => `<tr><td>${esc(c)}</td><td>${esc(q[c].q || '')}</td><td>${esc(q[c].a)}</td></tr>`).join('')}</table>`)}
   ${forms}
@@ -19365,6 +19443,7 @@ document.addEventListener('click', async e => {
     case 'lkback': return go('#/records');
     case 'lkedit': return lkEdit();
     case 'lkold': LK.f.old = !LK.f.old; return render();
+    case 'lkdel': return lkDelete(el.dataset.id || cur.id);
     case 'import': $('#modal').classList.remove('show'); $('#fImp').click(); return;
     case 'help': $('#modal').classList.remove('show'); return help();
     default: if (act.startsWith('fsd')) return fsdAct(act, el, r);
@@ -19494,7 +19573,7 @@ function help() {
   <li>所有嘢自動儲存喺手機，冇網都用得。</li>
   <li>問卷答「有」嘅系統會多出「消防處·…」頁：消防處年檢核對表（照官方通函），逐項揀 是／否／不適用；「否」要寫備註（位置）。</li>
   <li>最後去「提交」：直接上傳到公司 Google Drive（第一次要喺 ☰「⚙️ 上傳設定」填網址同 PIN）。唔會喺手機存檔。</li>
-  <li>上傳成功後，手機上嗰座嘅資料同相片會刪走，只留一行紀錄；要睇返就用 ☰「🔎 查閱紀錄」。</li>
+  <li>上傳成功後，手機上嗰座嘅資料同相片會刪走，只留一行紀錄；要睇返就用 ☰「🔎 查閱紀錄」。要刪其中一份，撳「刪除」再輸入主管密碼（唔係師傅 PIN）。</li>
   <li>冇網就顯示「未上傳」，有網會自動再試，或者撳「🔄 重新上傳」。</li></ol>`, '知道', null);
 }
 /* JSON（App 提交格式）→ 手機紀錄。opt.keepId：用返原 record_id（✏️ 修改）；opt.photo(p)：攞相（回傳 base64 或 null）；opt.folder：原資料夾 id（攞唔到嘅相留引用） */
