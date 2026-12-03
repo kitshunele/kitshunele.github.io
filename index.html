@@ -714,7 +714,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.552';
+const APP_VERSION = '0.6.553';
+/* v0.6.553：問卷唔顯示「Part B 幾樓由」（H2_PB_FROM）同「Part B 幾樓至」（H2_PB_TO）。題目同已填答案留喺紀錄。TR-H2 Part B 仍然用 H2_PB_FROM／TO 同 h2.pbRanges 展開樓層（高→低，左／中／右各最多 20）；表上面嘅幾樓由／至照舊可以填，同問卷答案對住。前後題（上面答「有」、F7「有冇炮水龍頭？」）留低。唔發明樓層。GAS 唔郁。 */
 /* v0.6.552：問卷位置原字寫上核對表（G/F 唔再只剩 g；空就留空；行數仍然跟數量）。表一「第N頁，共M頁」按該張實際頁數填（單頁表一係 1／1）。承辦商頁腳「公司名稱」跟 TR-H2 信頭「李耀記防火工程有限公司」；消防處註冊編號本庫冇獨立欄，留空（唔用表頭 RC 參考編號）。是／否／不適用剔號一律同一藍色。教對應虛線、表頭 FS251 筆跡、GAS 唔郁。 */
 /* v0.6.551：供水系統年檢（供水道，紙本回退）表頭已填嘅 FS251、完成年檢日期、地址、承辦商參考編號改用同其他核對表一樣嘅頭欄手寫（xHwTextHdr、1.35、wob 0.5）。印刷標籤留低。空就唔寫。行距拉開少少，字坐返自己條點線。剔號、教對應虛線、GAS 唔郁。 */
 /* v0.6.550：表頭 FS251 改同完成年檢日期、地址同一支頭欄手寫。火警偵測／火警鐘／花灑原本已坐喺自己嗰行，只改筆跡。栓轆同水缸三行點線低過偵測大約一行，日期同地址跟返各自點線（FS251 線、日期線、地址線）。基本頁留空就唔寫。剔號色、教對應虛線框、GAS 唔郁。 */
@@ -1482,8 +1483,11 @@ function qVisible(r, it, sec) {
   return true;
 }
 /* v0.6.547：畫面收起 AA7–AA16 成段（問卷原次序，中間有 AA9／AA10 都一齊收）。提交仍然寫已填答案；表二唔經呢度。 */
+/* v0.6.553：畫面收起 H2_PB_FROM／H2_PB_TO（Part B 幾樓由／至）。提交仍然寫已填答案；TR-H2 幾樓由／至同樓層展開唔經呢度。 */
 function qUiHidden(it, sec) {
-  if (!it || it.aliasOf || !sec || !Array.isArray(sec.items)) return false;
+  if (!it) return false;
+  if (it.cell === 'H2_PB_FROM' || it.cell === 'H2_PB_TO') return true;
+  if (it.aliasOf || !sec || !Array.isArray(sec.items)) return false;
   const items = sec.items;
   let a = -1, b = -1;
   for (let i = 0; i < items.length; i++) {
@@ -2082,7 +2086,7 @@ function stepList(r) {
 function prog(r, k) {
   if (k === 'basic') return { done: (has(r.block.zh) || has(r.block.en) ? 1 : 0) + (has(r.date) ? 1 : 0) + (ITYPE[r.itype] ? 1 : 0), total: 3 };
   if (k === 'CL-A') return null; /* v0.6.239：唯讀總表，唔計師傅填寫進度 */
-  if (k === 'q') { let d = 0, t = 0; const M = optMap(r), seen = new Set(); QS.forEach(s => s.items.forEach(it => { if (qShown(r, it, s)) { if (seen.has(it.cell)) return; seen.add(it.cell); if (!qFilled(it, r.q[it.cell]) && M.has('q.' + it.cell)) return; t++; if (qFilled(it, r.q[it.cell])) d++; } })); return { done: d, total: t }; } /* v0.6.526：F23 喺 F15 同 AA38 各顯示一次，進度只計一條；v0.6.527：AA40 舊水／電／泵當未答；v0.6.547：AA7–AA16 唔計進度 */
+  if (k === 'q') { let d = 0, t = 0; const M = optMap(r), seen = new Set(); QS.forEach(s => s.items.forEach(it => { if (qShown(r, it, s)) { if (seen.has(it.cell)) return; seen.add(it.cell); if (!qFilled(it, r.q[it.cell]) && M.has('q.' + it.cell)) return; t++; if (qFilled(it, r.q[it.cell])) d++; } })); return { done: d, total: t }; } /* v0.6.526：F23 喺 F15 同 AA38 各顯示一次，進度只計一條；v0.6.527：AA40 舊水／電／泵當未答；v0.6.547：AA7–AA16 唔計進度；v0.6.553：H2_PB_FROM／TO 唔計進度 */
   if (FORMS[k]) { let d = 0, t = 0, err = 0; FORMS[k].items.forEach(it => { const m = itemMode(r, it); if (m === 'input') { if (!it.optional) { t++; if (has(inVal(r, k, it))) d++; } return; } if (m !== 'ask' && !(m === 'autona' && itemAutoEditable(it, r))) return; t++; const a = itemVal(r, k, it); if (a.v) { d++; if (a.v === 'X' && !has((a.note || '').trim())) err++; } }); return { done: d, total: t, err }; }
   if (isC2(k)) { const rows = c2Set(k)(r); return { done: rows.filter(x => c2RowDone(r, x)).length, total: rows.length }; }
   if (k === 'TR-H2') return h2Need(r);
@@ -2099,7 +2103,7 @@ function pageMissing(r, k) { // → [{code, sel}]
     if (!has(r.date)) out.push({ code: '檢查日期', sel: '[data-bind="date"]' });
     if (!ITYPE[r.itype]) out.push({ code: '年檢／半年檢', sel: '#itype' });
   } else if (k === 'q') {
-    const M = optMap(r), seenQ = new Set(); QS.forEach(s => s.items.forEach(it => { if (qShown(r, it, s) && !qFilled(it, r.q[it.cell]) && !M.has('q.' + it.cell)) { if (seenQ.has(it.cell)) return; seenQ.add(it.cell); out.push({ code: it.cell, sel: '#q-' + qElId(it) }); } })); /* v0.6.526：同一條 F23 唔當兩條未填；v0.6.527：AA40 舊水／電／泵當未答；v0.6.547：AA7–AA16 唔當未填 */
+    const M = optMap(r), seenQ = new Set(); QS.forEach(s => s.items.forEach(it => { if (qShown(r, it, s) && !qFilled(it, r.q[it.cell]) && !M.has('q.' + it.cell)) { if (seenQ.has(it.cell)) return; seenQ.add(it.cell); out.push({ code: it.cell, sel: '#q-' + qElId(it) }); } })); /* v0.6.526：同一條 F23 唔當兩條未填；v0.6.527：AA40 舊水／電／泵當未答；v0.6.547：AA7–AA16 唔當未填；v0.6.553：H2_PB_FROM／TO 唔當未填 */
   } else if (FORMS[k]) {
     FORMS[k].items.forEach(it => { const m = itemMode(r, it); if (m === 'input') { if (!it.optional && !has(inVal(r, k, it))) out.push({ code: it.id, sel: '#it-' + (k + '.' + it.id).replace(/\./g, '-') }); return; }
       if (m !== 'ask' && !(m === 'autona' && itemAutoEditable(it, r))) return; const key = k + '.' + it.id, a = itemVal(r, k, it);
@@ -3139,7 +3143,7 @@ function stepQ(r) {
   };
   /* v0.6.545：唔再掛頂部使用說明，亦唔再掛一般系統「是否不適用」#qynna。模式函數留低。冇花灑水缸嘅隱藏說明都唔顯示。 */
   return QS.map(s => {
-    const items = qSortItems(s.items.filter(it => qShown(r, it, s))), OM = optMap(r); /* v0.6.547：AA7–AA16 唔畫 */
+    const items = qSortItems(s.items.filter(it => qShown(r, it, s))), OM = optMap(r); /* v0.6.547：AA7–AA16 唔畫；v0.6.553：H2_PB_FROM／TO 唔畫 */
     const gateNo = s.gate && r.q[s.gate] === '冇';
     const p = items.filter(it => qFilled(it, r.q[it.cell])).length, need = items.filter(it => qFilled(it, r.q[it.cell]) || !OM.has('q.' + it.cell)).length;
     return `<div class="card" id="sec-${s.key}"><h3>${esc(s.title)} <span class="mut">${p}/${need}</span></h3>
