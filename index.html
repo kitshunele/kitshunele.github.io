@@ -714,7 +714,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.554';
+const APP_VERSION = '0.6.556';
+/* v0.6.556：偵測表一同火警鐘表一係同一支位置筆。問卷樓層 G／g／G/F 畫之前先補成 G/F（同離開欄位嘅規則），成句先畫喺乾淨圖再貼上，斜線同 F 唔會整段唔見。空行仍然唔畫。0.6.555 留畀供水道另一份改動。GAS 唔郁。 */
 /* v0.6.554：位置成句寫晒（G/F 唔再量完第一個字就停；字寬喺乾淨 canvas 量，太長先縮、唔截尾）。頁腳全名寫余偉祥，消防處／註冊編號抄表頭參考編號（空就留空，唔發明號碼），公司名稱留喺公司名稱位；日期、簽署、印章唔填。第N頁／共M頁同全名、註冊編號、公司名稱用同樓名／位置嗰支筆，數字坐喺印刷底線。GAS 唔郁。 */
 /* v0.6.553：問卷唔顯示「Part B 幾樓由」（H2_PB_FROM）同「Part B 幾樓至」（H2_PB_TO）。題目同已填答案留喺紀錄。TR-H2 Part B 仍然用 H2_PB_FROM／TO 同 h2.pbRanges 展開樓層（高→低，左／中／右各最多 20）；表上面嘅幾樓由／至照舊可以填，同問卷答案對住。前後題（上面答「有」、F7「有冇炮水龍頭？」）留低。唔發明樓層。GAS 唔郁。 */
 /* v0.6.552：問卷位置原字寫上核對表（G/F 唔再只剩 g；空就留空；行數仍然跟數量）。表一「第N頁，共M頁」按該張實際頁數填（單頁表一係 1／1）。承辦商頁腳「公司名稱」跟 TR-H2 信頭「李耀記防火工程有限公司」；消防處註冊編號本庫冇獨立欄，留空（唔用表頭 RC 參考編號）。是／否／不適用剔號一律同一藍色。教對應虛線、表頭 FS251 筆跡、GAS 唔郁。 */
@@ -6131,7 +6132,8 @@ function xHwInkState(ctx) {
 }
 function xHwText(ctx, text, x0, y0, size, seed, maxW, wob) {
   /* v0.6.402：全部手寫字（含數字／拉丁）一律 ChenYuluoyanHW——同中文模式；剔號仍 xHwTick
-     v0.6.554：原字成句寫晒（G/F、12/F、大楷唔改細階）。太長先縮，唔截走第一個字後面。 */
+     v0.6.554：原字成句寫晒（G/F、12/F、大楷唔改細階）。太長先縮，唔截走第一個字後面。
+     v0.6.556：成句先畫喺乾淨圖（身份變換），再一次貼上目標。斜、轉唔再逐字打喺 PDF 畫布，G/F 唔會只剩一個 g。 */
   const raw = String(text == null ? '' : text);
   if (!raw) return x0;
   let sz = size;
@@ -6141,22 +6143,45 @@ function xHwText(ctx, text, x0, y0, size, seed, maxW, wob) {
   }
   const wobK = (wob == null || wob <= 0) ? 1 : wob;
   const rnd = xHwRng(seed), slant = Math.tan((7 + rnd() * 6) * Math.PI / 180), drift = (0.03 + rnd() * 0.04) * wobK;
-  let cx = x0, iCh = 0;
+  const glyphs = [];
+  let cx = 0, iCh = 0, minDy = 0, maxDy = 0;
   for (const ch of raw) {
     if (ch === ' ') { cx += sz * (0.25 + rnd() * 0.2); continue; }
     const s0 = sz * 1.12; /* 同 CJK 倍率；唔再分 ReenieBeanie／Patrick／Caveat */
     const s = s0 * (0.86 + rnd() * 0.28);
     const adv0 = xHwAdv(null, ch, s);
     const wave = Math.sin(iCh * (0.55 + rnd() * 0.25) + seed * 1e-9) * sz * 0.11 * wobK;
-    const dy = (rnd() - 0.55) * sz / (9 / wobK) - (cx - x0) * drift + wave;
+    const dy = (rnd() - 0.55) * sz / (9 / wobK) - cx * drift + wave;
     const rot = ((rnd() - 0.5) * 16 * wobK - drift * 40) * Math.PI / 180;
-    ctx.save(); ctx.translate(cx + (rnd() - 0.5) * 0.6 * wobK, y0 + dy); ctx.transform(1, 0, -slant, 1, 0, 0); ctx.rotate(rot);
-    ctx.font = s + 'px "' + XF_HW_CJK + '"'; ctx.fillStyle = xHwInk(rnd); xHwInkState(ctx); ctx.fillText(ch, 0, 0);
-    ctx.restore();
+    const ink = xHwInk(rnd);
+    glyphs.push({ ch, x: cx, dy, s, rot, ink });
+    if (dy < minDy) minDy = dy;
+    if (dy > maxDy) maxDy = dy;
     cx += adv0 * (0.9 + rnd() * 0.12) + sz * 0.05;
     iCh++;
   }
-  return cx;
+  if (!glyphs.length) return x0 + cx;
+  const pad = Math.ceil(sz * 1.6);
+  const off = document.createElement('canvas');
+  off.width = Math.max(1, Math.ceil(cx + pad * 2));
+  off.height = Math.max(1, Math.ceil(sz * 3.2 + (maxDy - minDy) + pad * 2));
+  const octx = off.getContext('2d');
+  const baseY = pad + sz * 1.35 - minDy;
+  glyphs.forEach(g => {
+    octx.save();
+    octx.translate(pad + g.x, baseY + g.dy);
+    octx.transform(1, 0, -slant, 1, 0, 0);
+    octx.rotate(g.rot);
+    octx.font = g.s + 'px "' + XF_HW_CJK + '"';
+    octx.fillStyle = g.ink;
+    xHwInkState(octx);
+    octx.fillText(g.ch, 0, 0);
+    octx.restore();
+  });
+  ctx.save();
+  ctx.drawImage(off, x0 - pad, y0 - baseY);
+  ctx.restore();
+  return x0 + cx;
 }
 function xHwTextFit(ctx, text, x0, y0, size, seed, maxW, wob) {
   /* 位置／樓層／頁碼／頁腳：原字全部寫出（含／同大楷）。空、淨空白唔畫。太長先縮，唔截走尾。 */
@@ -9715,6 +9740,13 @@ const FSD_T1_OV = {
     rows: [194.17, 212.17, 230.5, 249.0, 267.5, 285.84, 304.17, 322.67, 341.17, 359.5, 377.84, 396.34]
   }
 };
+function fsdFloorInk(s) {
+  /* 問卷樓層欄離開先補 /F。即時 PDF 可能仍然存住 G／g。畫之前用同一條規則，純樓層先補，有其他字（G/F 泵房）唔改。 */
+  const raw = String(s == null ? '' : s);
+  if (!raw.trim() || typeof normFloor !== 'function') return raw;
+  const n = normFloor(raw);
+  return (n == null || n === '') ? raw : String(n);
+}
 function fsdOvFillT1(ctx, key, cExp, o, scale) {
   const pi = (FSD_T1_OV.page || {})[key];
   if (pi == null) return;
@@ -9782,9 +9814,9 @@ function fsdOvFillT1(ctx, key, cExp, o, scale) {
     const x = f[id];
     if (!x || typeof x !== 'object') return;
     const y = base[id];
-    /* v0.6.552：位置原字（G/F 唔截、唔改細階）。空就唔畫。 */
+    /* v0.6.556：偵測／火警鐘表一共用呢度。G／g／G/F 都寫成問卷樓層原意（G/F）。空就唔畫。 */
     if (has(x.loc)) {
-      const loc = String(x.loc);
+      const loc = fsdFloorInk(x.loc);
       if (typeof XHW_OK !== 'undefined' && XHW_OK) xHwTextFit(ctx, loc, cols.loc.x * scale, y * scale, sz * 1.35, xHwSeed('t1:' + key + ':loc:' + id), cols.loc.maxW * scale, 0.55);
       else put(loc, cols.loc.x, y, cols.loc.maxW);
     }
@@ -9828,9 +9860,9 @@ function fsdOvFillT1(ctx, key, cExp, o, scale) {
         if (typeof XHW_OK !== 'undefined' && XHW_OK) xHwTextFit(ctx, String(txt), xPt * scale, yPt * scale, sz * 1.35, xHwSeed('fhhr:' + tag + ':' + zi), maxWpt * scale, 0.55);
         else put(txt, xPt, yPt, maxWpt);
       };
-      putFit(from, box.from.x, box.from.y, 50, 'from');
-      putFit(to, box.to.x, box.to.y, 50, 'to');
-      putFit(floor, box.floor.x, box.floor.y, 55, 'floor');
+      putFit(fsdFloorInk(from), box.from.x, box.from.y, 50, 'from');
+      putFit(fsdFloorInk(to), box.to.x, box.to.y, 50, 'to');
+      putFit(fsdFloorInk(floor), box.floor.x, box.floor.y, 55, 'floor');
       putC(stair, box.stair.x, box.stair.y, 55); /* v0.6.491：樓梯編號横線上面（y-6 middle） */
       /* v0.6.493：供水來源剔＋符合規定是／否＋讀數／備註 */
       const srcCfg = FSD_T1_OV.fhhrSrc;
@@ -10033,8 +10065,8 @@ function sprOvFillT2Src(ctx, cExp, scale, put) {
   const I = FSD_SPR_T2_ITEM;
   if (itemNo) put(itemNo, I.no, 't2item');
   if (floors) {
-    if (typeof XHW_OK !== 'undefined' && XHW_OK && I.floors) xHwTextFit(ctx, floors, I.floors.x * scale, I.floors.y * scale, (9 * scale) * (typeof FSD_SPR_T2_MUL !== 'undefined' ? FSD_SPR_T2_MUL : 1.35), xHwSeed('spr:t2floors'), (I.floors.maxW || 200) * scale, 0.55);
-    else put(floors, I.floors, 't2floors');
+    if (typeof XHW_OK !== 'undefined' && XHW_OK && I.floors) xHwTextFit(ctx, fsdFloorInk(floors), I.floors.x * scale, I.floors.y * scale, (9 * scale) * (typeof FSD_SPR_T2_MUL !== 'undefined' ? FSD_SPR_T2_MUL : 1.35), xHwSeed('spr:t2floors'), (I.floors.maxW || 200) * scale, 0.55);
+    else put(fsdFloorInk(floors), I.floors, 't2floors');
   }
   if (height) put(height, I.height, 't2ht');
 }
@@ -10075,8 +10107,8 @@ function fsdOvFillSprSched(ctx, cExp, o, scale, pi) {
     put(row.no, { x: G.no.x, y: y, maxW: G.no.maxW }, 'no' + i);
     put(row.type, { x: G.type.x, y: y, maxW: G.type.maxW }, 'ty' + i);
     if (row.floor) {
-      if (typeof XHW_OK !== 'undefined' && XHW_OK) xHwTextFit(ctx, String(row.floor), G.floor.x * scale, y * scale, sz * pageMul, xHwSeed('sprsched:' + pi + ':fl' + i), G.floor.maxW * scale, 0.55);
-      else put(row.floor, { x: G.floor.x, y: y, maxW: G.floor.maxW }, 'fl' + i);
+      if (typeof XHW_OK !== 'undefined' && XHW_OK) xHwTextFit(ctx, fsdFloorInk(row.floor), G.floor.x * scale, y * scale, sz * pageMul, xHwSeed('sprsched:' + pi + ':fl' + i), G.floor.maxW * scale, 0.55);
+      else put(fsdFloorInk(row.floor), { x: G.floor.x, y: y, maxW: G.floor.maxW }, 'fl' + i);
     }
     if (row.cover) put(row.cover, { x: G.cover.x, y: y, maxW: G.cover.maxW }, 'cv' + i);
   });
@@ -10180,8 +10212,10 @@ async function xFsdOverlayPages(key, cExp, o, sink) {
     const cv = document.createElement('canvas');
     cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
     const ctx = cv.getContext('2d');
+    ctx.save();
     await page.render({ canvasContext: ctx, viewport: vp, intent: 'display' }).promise;
-    /* 疊字用自己嘅 pt×scale 座標。清走 pdf.js 可能留低嘅縮放，避免第一個字被放大之後截走後面。 */
+    ctx.restore();
+    /* 疊字用自己嘅 pt×scale 座標。restore 清走 pdf.js 留低嘅 clip／縮放，像素留低。 */
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
     ctx.direction = 'ltr';
