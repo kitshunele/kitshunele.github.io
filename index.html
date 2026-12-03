@@ -713,7 +713,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.546';
+const APP_VERSION = '0.6.547';
+/* v0.6.547：問卷唔顯示「有冇OH錶」（AA7）到「2泵Low flow」（AA16）成段，連中間嘅花洒OH幾、冇泵／1泵／2泵 Low／High flow。題目同已填答案留喺紀錄，表二流量／壓力照舊跟 AA8、AA11–AA16。前後題（街喉直接供水、花洒valve係幾樓）留低。0.6.546 收起嘅灰字對應提示留低。GAS 唔郁。 */
 /* v0.6.546：問卷唔再顯示內部對應／版本提示（題下灰字）。v0.6.xxx 開頭或者寫住點樣對去表一／表二／消防處／房署／CL／附錄嘅說明唔顯示，例如 AA8「表二流量跟呢格」、AA13–AA16「表二花灑泵壓力 ←呢格；流量跟 AA8」，同其他題下面同一類映射句。題目、有／冇、OH 掣、bar 輸入留低。填表、表二寫數、教圖唔郁。0.6.543–0.6.545 已收起嘅說明唔帶返。真題備註（有花灑泵先填泵編號、最多 4 個、是＝天台缸／否＝地缸）留低。GAS 唔郁。 */
 /* v0.6.545：問卷收起 App 自己寫嘅說明。頂部使用說明（跟問卷／撳題目跟頁／拖 ≡ 調次序）唔顯示。一般系統「是否不適用」卡（是／不適用，用來開預設是／預設不適用）唔顯示。App 自己加嘅題（app_only）同複本（alias）下面嗰段「App 自己問…」「先喺呢度顯示…」說明唔顯示；題目同答案掣留低。冇花灑水缸嗰句「已隱藏…條題目」說明唔顯示，隱藏本身留低。預設是／預設不適用模式變數留低、預設關；右欄 0.6.543 已冇呢兩個掣，問卷入面亦冇開關，所以畫面上開唔到。0.6.543–0.6.544 已收起嘅「已對」「教過…」「有→開·…」「原 Excel…」唔帶返。右欄工具列、黃教條「清除呢組教過」／「完成」、PDF 再撳取消留低。GAS 唔郁。 */
 /* v0.6.544：問卷唔再顯示系統閘提示（有→開·火警鐘／偵測／栓轆／水缸／供水道／花灑，同冇→關／唔→隱呢類短句）同題下「原 Excel…」對應說明。題目同有／冇掣照舊要答；答有仍然開對應表同閘。教圖、右欄教條「清除呢組教過」、PDF 再撳取消、一般系統「是否不適用」、右欄工具列（0.6.543 已收起預設是／預設不適用）留低。GAS 唔郁。 */
@@ -1474,6 +1475,21 @@ function qVisible(r, it, sec) {
   if ((NOTANK_Q.includes(it.cell) || it.cell in NOTANK_IMP) && noSprTank(r)) return false; // v0.4.1：冇花灑水缸 → 花灑泵題目隱藏（JSON 記 NA）
   return true;
 }
+/* v0.6.547：畫面收起 AA7–AA16 成段（問卷原次序，中間有 AA9／AA10 都一齊收）。提交仍然寫已填答案；表二唔經呢度。 */
+function qUiHidden(it, sec) {
+  if (!it || it.aliasOf || !sec || !Array.isArray(sec.items)) return false;
+  const items = sec.items;
+  let a = -1, b = -1;
+  for (let i = 0; i < items.length; i++) {
+    const c = items[i] && items[i].cell;
+    if (a < 0 && c === 'AA7' && !items[i].aliasOf) a = i;
+    if (c === 'AA16' && !items[i].aliasOf) b = i;
+  }
+  if (a < 0 || b < a) return it.cell === 'AA7' || it.cell === 'AA8' || /^AA1[1-6]$/.test(it.cell);
+  const i = items.indexOf(it);
+  return i >= a && i <= b;
+}
+function qShown(r, it, sec) { return qVisible(r, it, sec) && !qUiHidden(it, sec); }
 function formVisible(r, key) { const f = FORMS[key]; if (!f) return false; if (f.itype && f.itype !== (isHalf(r) ? 'half' : 'annual')) return false; return (!f.show_if || isYes(r, f.show_if)) && (f.need || []).every(c => isYes(r, c)); } /* v0.6.540：C1S need＝AA20（有花灑泵先出 C1／TR-C2 花灑泵）；v0.5.0 舊 need 係 SPR_TANK */
 const formOffNA = (r, key) => { const f = FORMS[key]; if (!f || formVisible(r, key) || (f.itype && f.itype !== (isHalf(r) ? 'half' : 'annual'))) return false; if (key === 'C1S' && qA(r, 'AA20') === '冇') return true; /* v0.6.540：冇花灑泵（含冇缸當冇）→ 成份 NA */ return [f.show_if].concat(f.need || []).filter(Boolean).some(c => r.q[c] === '冇') ; }; /* 問卷明確答「冇」→ importer 成份表寫 NA */
 function itemMode(r, it) {
@@ -2060,7 +2076,7 @@ function stepList(r) {
 function prog(r, k) {
   if (k === 'basic') return { done: (has(r.block.zh) || has(r.block.en) ? 1 : 0) + (has(r.date) ? 1 : 0) + (ITYPE[r.itype] ? 1 : 0), total: 3 };
   if (k === 'CL-A') return null; /* v0.6.239：唯讀總表，唔計師傅填寫進度 */
-  if (k === 'q') { let d = 0, t = 0; const M = optMap(r), seen = new Set(); QS.forEach(s => s.items.forEach(it => { if (qVisible(r, it, s)) { if (seen.has(it.cell)) return; seen.add(it.cell); if (!qFilled(it, r.q[it.cell]) && M.has('q.' + it.cell)) return; t++; if (qFilled(it, r.q[it.cell])) d++; } })); return { done: d, total: t }; } /* v0.6.526：F23 喺 F15 同 AA38 各顯示一次，進度只計一條；v0.6.527：AA40 舊水／電／泵當未答 */
+  if (k === 'q') { let d = 0, t = 0; const M = optMap(r), seen = new Set(); QS.forEach(s => s.items.forEach(it => { if (qShown(r, it, s)) { if (seen.has(it.cell)) return; seen.add(it.cell); if (!qFilled(it, r.q[it.cell]) && M.has('q.' + it.cell)) return; t++; if (qFilled(it, r.q[it.cell])) d++; } })); return { done: d, total: t }; } /* v0.6.526：F23 喺 F15 同 AA38 各顯示一次，進度只計一條；v0.6.527：AA40 舊水／電／泵當未答；v0.6.547：AA7–AA16 唔計進度 */
   if (FORMS[k]) { let d = 0, t = 0, err = 0; FORMS[k].items.forEach(it => { const m = itemMode(r, it); if (m === 'input') { if (!it.optional) { t++; if (has(inVal(r, k, it))) d++; } return; } if (m !== 'ask' && !(m === 'autona' && itemAutoEditable(it, r))) return; t++; const a = itemVal(r, k, it); if (a.v) { d++; if (a.v === 'X' && !has((a.note || '').trim())) err++; } }); return { done: d, total: t, err }; }
   if (isC2(k)) { const rows = c2Set(k)(r); return { done: rows.filter(x => c2RowDone(r, x)).length, total: rows.length }; }
   if (k === 'TR-H2') return h2Need(r);
@@ -2077,7 +2093,7 @@ function pageMissing(r, k) { // → [{code, sel}]
     if (!has(r.date)) out.push({ code: '檢查日期', sel: '[data-bind="date"]' });
     if (!ITYPE[r.itype]) out.push({ code: '年檢／半年檢', sel: '#itype' });
   } else if (k === 'q') {
-    const M = optMap(r), seenQ = new Set(); QS.forEach(s => s.items.forEach(it => { if (qVisible(r, it, s) && !qFilled(it, r.q[it.cell]) && !M.has('q.' + it.cell)) { if (seenQ.has(it.cell)) return; seenQ.add(it.cell); out.push({ code: it.cell, sel: '#q-' + qElId(it) }); } })); /* v0.6.526：同一條 F23 唔當兩條未填；v0.6.527：AA40 舊水／電／泵當未答 */
+    const M = optMap(r), seenQ = new Set(); QS.forEach(s => s.items.forEach(it => { if (qShown(r, it, s) && !qFilled(it, r.q[it.cell]) && !M.has('q.' + it.cell)) { if (seenQ.has(it.cell)) return; seenQ.add(it.cell); out.push({ code: it.cell, sel: '#q-' + qElId(it) }); } })); /* v0.6.526：同一條 F23 唔當兩條未填；v0.6.527：AA40 舊水／電／泵當未答；v0.6.547：AA7–AA16 唔當未填 */
   } else if (FORMS[k]) {
     FORMS[k].items.forEach(it => { const m = itemMode(r, it); if (m === 'input') { if (!it.optional && !has(inVal(r, k, it))) out.push({ code: it.id, sel: '#it-' + (k + '.' + it.id).replace(/\./g, '-') }); return; }
       if (m !== 'ask' && !(m === 'autona' && itemAutoEditable(it, r))) return; const key = k + '.' + it.id, a = itemVal(r, k, it);
@@ -3117,7 +3133,7 @@ function stepQ(r) {
   };
   /* v0.6.545：唔再掛頂部使用說明，亦唔再掛一般系統「是否不適用」#qynna。模式函數留低。冇花灑水缸嘅隱藏說明都唔顯示。 */
   return QS.map(s => {
-    const items = qSortItems(s.items.filter(it => qVisible(r, it, s))), OM = optMap(r);
+    const items = qSortItems(s.items.filter(it => qShown(r, it, s))), OM = optMap(r); /* v0.6.547：AA7–AA16 唔畫 */
     const gateNo = s.gate && r.q[s.gate] === '冇';
     const p = items.filter(it => qFilled(it, r.q[it.cell])).length, need = items.filter(it => qFilled(it, r.q[it.cell]) || !OM.has('q.' + it.cell)).length;
     return `<div class="card" id="sec-${s.key}"><h3>${esc(s.title)} <span class="mut">${p}/${need}</span></h3>
