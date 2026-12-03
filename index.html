@@ -714,7 +714,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.561';
+const APP_VERSION = '0.6.562';
+/* v0.6.562：供水系統年檢核對表 表一。M10「1號上水泵行緊泵有幾多Bar?」有實數先寫第 1 行：水泵編號「1號」、出水壓力用嗰個 Bar；M11 同樣寫第 2 行「2號」。未答（輸入框 placeholder 0.0、空白、null）唔當讀數，編號同壓力留空；師傅打咗 0 先寫 0。上水泵樓層只得一條 M13「上水泵係幾樓？」，有先用 fsdFloorInk 寫上正在填嘅泵行（G／g／12/f → G/F／12/F；已係 G/F 唔改；G/F 泵房唔改）；M13 空就樓層格留空。唔填水缸、備註，唔發明泵數。已入行嘅水缸／備註留低。最多 9 行。T19、AA25、AA26、AA33、AH10、F25、GAS 唔郁。 */
 /* v0.6.561：一般系統最尾係有冇水缸。F24 移到呢段最後（有 F31「有冇 Drencher?」就排喺佢後面），畫面字係「有冇水缸」，仍然係消防水缸年檢核對表嘅閘。F24＝有先顯示下面四條（dep F24＝有、app_only）：有冇老鼠尾制（TANK_TAIL）對消防處·水缸 2.e 閥門狀態監察掣，有→是、冇→不適用，拆走 2.e 靜態 def_v；有冇波曲（TANK_BOW）只存答案；有冇防漩渦（TANK_VORTEX）對 2.j 防止旋渦器或隔網，有→是、冇→不適用，拆走 2.j 靜態 def_v；水缸有冇浮波？（TANK_FLOAT）仍然對 2.g，同樣有→是、冇→不適用。未答留空。T19、AA25、AA26、AA33、AH10、F25、GAS 唔郁。 */
 /* v0.6.560：頁腳全名、消防處／註冊編號、公司名稱寫喺底線同右邊印刷標籤中間，唔再貼左。包括官方供水 6/6。值同之前：全名余偉祥；註冊編號抄表頭參考編號，空就留空；公司名稱李耀記防火工程有限公司。日期、簽署、印章唔填。GAS 唔郁。 */
 /* v0.6.559：供水系統年檢改用消防處通函第 7/2021 號附件原 PDF（核對表 1/6–6/6 加表一，唔包括通函正文）。是／否／不適用疊剔對準印刷 [ ]，藍色 #1565c0，再撳取消。表頭 FS251、完成年檢日期、地址、承辦商參考編號坐返官方點線（空就唔寫）。頁腳跟其他官方表（全名、註冊編號抄表頭參考編號、公司名稱）；日期、簽署、印章留空。官方頁已印 1/6–6/6，唔再加「第N頁，共M頁」。表一只填已有屋邨／大廈名同表一已入嘅行；樓層欄跟 0.6.556 先補 G/F。教對應、GAS、其他核對表唔郁。 */
@@ -10268,15 +10269,17 @@ function fsdOvFillSprSched(ctx, cExp, o, scale, pi) {
 }
 
 /* v0.6.559：供水表一（官方 PDF 第 7 頁＝maps page 6，橫向）。
-   地址←屋邨、大廈名←座，同其他表一。有先寫。資料行只畫 fsd.ws.t.rows 已有內容
-   （師傅填，或撳「抄問卷」先至有 M10／M11／M13／M14），唔發明泵、樓層、壓力。印刷只有 9 行。
-   y＝行底橫線 −4（同頁腳，字坐喺線上）。 */
+   地址←屋邨、大廈名←座，同其他表一。有先寫。
+   v0.6.562：上水泵行只跟問卷實數。M10→第 1 行「1號」＋出水壓力；M11→第 2 行「2號」＋出水壓力。
+   未答（placeholder 0.0 唔入紀錄）唔寫編號同壓力；打咗 0 先寫 0。樓層只得 M13「上水泵係幾樓？」，
+   有先寫上正在填嘅泵行（fsdFloorInk）；空就留空。唔填水缸／備註，唔發明泵。已入嘅水缸／備註留低。印刷只有 9 行。
+   y＝行底橫線 −4（同頁腳，字坐喺線上）。編號欄闊到「1號」／「2號」（下一欄由 x108 起）。 */
 const FSD_WS_T1 = {
   addr: { x: 154, y: 125.5, maxW: 500 },
   bldg: { x: 154, y: 142.8, maxW: 560 },
   rows: [232.5, 265.4, 298.4, 331.4, 364.4, 397.4, 430.4, 463.4, 496.4],
   cols: {
-    no: { x: 74, maxW: 26 },
+    no: { x: 74, maxW: 32 },
     pfloor: { x: 108, maxW: 112 },
     tank: { x: 232, maxW: 124 },
     tfloor: { x: 368, maxW: 130 },
@@ -10284,6 +10287,70 @@ const FSD_WS_T1 = {
     note: { x: 614, maxW: 134 }
   }
 };
+/* 問卷 bar：空白／null／未答 → null。畫面 0.0 係 placeholder，唔會入紀錄。師傅打咗嘅數字（包括 0）先算有讀數。 */
+function fsdWsUpfeedBar(v) {
+  if (typeof v === 'number' && isFinite(v)) return Math.round(v * 10) / 10;
+  if (v == null) return null;
+  const s = String(v).trim();
+  if (!s) return null;
+  const n = (typeof parse1 === 'function') ? parse1(s) : NaN;
+  if (n == null || Number.isNaN(n)) return null;
+  return n;
+}
+function fsdWsBarInk(n) {
+  if (n === 0) return '0';
+  return (typeof show1 === 'function') ? show1(n) : String(n);
+}
+function fsdWsQ(o, cell) {
+  const src = o && o.questionnaire;
+  if (src && Object.prototype.hasOwnProperty.call(src, cell)) {
+    const x = src[cell];
+    if (x && typeof x === 'object') return ('a' in x) ? x.a : undefined;
+    return x;
+  }
+  if (o && o.q && Object.prototype.hasOwnProperty.call(o.q, cell)) return o.q[cell];
+  return undefined;
+}
+function fsdWsPumpSlot(no) {
+  const s = String(no == null ? '' : no).replace(/\s/g, '').replace(/號$/, '');
+  if (s === '1') return 0;
+  if (s === '2') return 1;
+  return -1;
+}
+/* 第 1 行＝上水泵 1（M10），第 2 行＝上水泵 2（M11）。有實數先寫編號、壓力；M13 有先寫樓層。
+   未答就唔寫呢三格（已入嘅「1」／壓力／樓層都收埋）。水缸、水缸樓層、備註只留已入嘅，唔發明。 */
+function fsdWsT1DisplayRows(cExp, o) {
+  const src = ((((cExp || {}).tables || {}).rows) || []);
+  const cap = (FSD_WS_T1.rows || []).length || 9;
+  const rows = [];
+  for (let i = 0; i < src.length && rows.length < cap; i++) rows.push(Object.assign({}, src[i] || {}));
+  const bars = [fsdWsUpfeedBar(fsdWsQ(o, 'M10')), fsdWsUpfeedBar(fsdWsQ(o, 'M11'))];
+  const floorRaw = fsdWsQ(o, 'M13');
+  const floorOn = has(floorRaw) && String(floorRaw).trim() !== '';
+  for (let i = 0; i < 2; i++) {
+    const bar = bars[i];
+    if (bar == null) {
+      const row = rows[i];
+      if (!row) continue;
+      const pi = fsdWsPumpSlot(row.no);
+      if (pi === i || !has(row.no)) {
+        delete row.no;
+        delete row.bar;
+        delete row.pfloor;
+      }
+      continue;
+    }
+    while (rows.length <= i && rows.length < cap) rows.push({});
+    if (i >= rows.length || i >= cap) continue;
+    const row = rows[i] || (rows[i] = {});
+    row.no = (i + 1) + '號';
+    row.bar = fsdWsBarInk(bar);
+    if (floorOn) row.pfloor = floorRaw;
+    else delete row.pfloor;
+  }
+  while (rows.length && !['no', 'pfloor', 'tank', 'tfloor', 'bar', 'note'].some(f => has((rows[rows.length - 1] || {})[f]))) rows.pop();
+  return rows.slice(0, cap);
+}
 function fsdOvFillWsT1(ctx, cExp, o, scale) {
   const G = FSD_WS_T1;
   const est = (o && o.estate) || {}, blk = (o && o.block) || {};
@@ -10299,7 +10366,7 @@ function fsdOvFillWsT1(ctx, cExp, o, scale) {
   };
   put(addr, G.addr, 'addr');
   put(bldg, G.bldg, 'bldg');
-  const rows = (((cExp || {}).tables || {}).rows) || [];
+  const rows = fsdWsT1DisplayRows(cExp, o);
   const n = Math.min(rows.length, G.rows.length);
   for (let i = 0; i < n; i++) {
     const row = rows[i] || {};
