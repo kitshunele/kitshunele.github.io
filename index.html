@@ -714,7 +714,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.563';
+const APP_VERSION = '0.6.566';
+/* v0.6.566：一般系統「有冇水缸」（F24）下面最後一條改為「有冇低水位水銀掣交panel」（TANK_LL_PANEL）。F24＝有先顯示（dep [F24, 有]、app_only），排喺有冇防漩渦後面。下載之後先排。F25「有冇低水位水銀掣?」留喺原位，標籤唔改。消防處·水缸 2.h、2.i 跟 TANK_LL_PANEL：有→是、冇→不適用、未答留空；師傅自己剔過嘅留低。2.g 如果 q_def 仲係 TANK_FLOAT，下載後拆走，2.g 唔再跟問卷。水缸表印刷第 3/4 頁家居用水行（tickmap 3.g）是／否／不適用由欄頭拉返該行方括號，不適用入返「不適用」格。2.h／2.i 已坐喺自己嘅括號，唔移。T19、AA25、AA26、AA33、AH10、F24、F25、TANK_PRIMER、1.b／1.c／3.f、GAS 唔郁。唔上傳 app_data。 */
 /* v0.6.563：一般系統「有冇水缸」（F24）下面加「有冇水種缸」（TANK_PRIMER）。F24＝有先顯示（dep [F24, 有]、app_only），排喺有冇老鼠尾制、有冇波曲、有冇防漩渦、水缸有冇浮波？前面。下載之後先排。消防處·水缸 1.b、1.c、3.f 嘅 q_def 由 F24 改跟 TANK_PRIMER：有→是、冇→不適用、未答留空；師傅自己剔過嘅留低。F24 仍然係消防水缸年檢核對表嘅閘，亦照舊顯示後面四條。T19、AA25、AA26、AA33、AH10、F25、GAS 唔郁。唔上傳 app_data。 */
 /* v0.6.562：供水系統年檢核對表 表一。M10「1號上水泵行緊泵有幾多Bar?」有實數先寫第 1 行：水泵編號「1號」、出水壓力用嗰個 Bar；M11 同樣寫第 2 行「2號」。未答（輸入框 placeholder 0.0、空白、null）唔當讀數，編號同壓力留空；師傅打咗 0 先寫 0。上水泵樓層只得一條 M13「上水泵係幾樓？」，有先用 fsdFloorInk 寫上正在填嘅泵行（G／g／12/f → G/F／12/F；已係 G/F 唔改；G/F 泵房唔改）；M13 空就樓層格留空。唔填水缸、備註，唔發明泵數。已入行嘅水缸／備註留低。最多 9 行。T19、AA25、AA26、AA33、AH10、F25、GAS 唔郁。 */
 /* v0.6.561：一般系統最尾係有冇水缸。F24 移到呢段最後（有 F31「有冇 Drencher?」就排喺佢後面），畫面字係「有冇水缸」，仍然係消防水缸年檢核對表嘅閘。F24＝有先顯示下面四條（dep F24＝有、app_only）：有冇老鼠尾制（TANK_TAIL）對消防處·水缸 2.e 閥門狀態監察掣，有→是、冇→不適用，拆走 2.e 靜態 def_v；有冇波曲（TANK_BOW）只存答案；有冇防漩渦（TANK_VORTEX）對 2.j 防止旋渦器或隔網，有→是、冇→不適用，拆走 2.j 靜態 def_v；水缸有冇浮波？（TANK_FLOAT）仍然對 2.g，同樣有→是、冇→不適用。未答留空。T19、AA25、AA26、AA33、AH10、F25、GAS 唔郁。 */
@@ -1259,7 +1260,7 @@ function qAa40Sf() {
     });
   });
 }
-/* v0.6.563：F24「有冇水缸」同五條水缸子題固定喺一般系統最尾。有冇水種缸排第一。下載之後先排，唔改 GAS。 */
+/* v0.6.566：F24「有冇水缸」同五條水缸子題固定喺一般系統最尾。有冇水種缸排第一，最後係「有冇低水位水銀掣交panel」。下載之後先排，唔改 GAS。 */
 function qTankTake(cell) {
   let found = null;
   (QS || []).forEach(s => {
@@ -1296,14 +1297,11 @@ function qTankEnsure() {
   const tail = qTankYn('TANK_TAIL', '有冇老鼠尾制', 'App 自己問。有水缸（F24＝有）先顯示。有 → 消防處·水缸 2.e 閥門狀態監察掣「是」；冇 → 不適用。未答留空。');
   const bow = qTankYn('TANK_BOW', '有冇波曲', 'App 自己問。有水缸（F24＝有）先顯示。只存答案。');
   const vor = qTankYn('TANK_VORTEX', '有冇防漩渦', 'App 自己問。有水缸（F24＝有）先顯示。有 → 消防處·水缸 2.j 防止旋渦器或隔網「是」；冇 → 不適用。未答留空。');
-  const flt = qTankTake('TANK_FLOAT') || { cell: 'TANK_FLOAT' };
-  flt.label = '水缸有冇浮波？';
-  flt.type = 'yn';
-  flt.dep = ['F24', '有'];
-  flt.app_only = true;
+  qTankTake('TANK_FLOAT'); /* v0.6.566：唔再顯示「水缸有冇浮波？」。答案如果舊草稿有，留喺 TANK_FLOAT，唔搬去新格。 */
+  const ll = qTankYn('TANK_LL_PANEL', '有冇低水位水銀掣交panel', 'App 自己問。有水缸（F24＝有）先顯示。有 → 消防處·水缸 2.h、2.i「是」；冇 → 不適用。未答留空。');
   const block = [];
   if (f24) block.push(f24);
-  block.push(primer, tail, bow, vor, flt);
+  block.push(primer, tail, bow, vor, ll);
   gen.items.push.apply(gen.items, block);
 }
 function coreDataApply() { /* v0.6.15：appDataApply 叫 */
@@ -2999,8 +2997,8 @@ function qGlueUnder(items, parentCell, extraCells) {
     const rank = { AA_FIRE_CABLE: 0, AA_REPEATER: 1, F23: 2 };
     kids = kids.slice().sort((a, b) => (rank[a.cell] != null ? rank[a.cell] : 9) - (rank[b.cell] != null ? rank[b.cell] : 9));
   }
-  if (parentCell === 'F24') { /* v0.6.563：有冇水種缸、有冇老鼠尾制、有冇波曲、有冇防漩渦、水缸有冇浮波？ */
-    const rank = { TANK_PRIMER: 0, TANK_TAIL: 1, TANK_BOW: 2, TANK_VORTEX: 3, TANK_FLOAT: 4 };
+  if (parentCell === 'F24') { /* v0.6.566：有冇水種缸、有冇老鼠尾制、有冇波曲、有冇防漩渦、有冇低水位水銀掣交panel */
+    const rank = { TANK_PRIMER: 0, TANK_TAIL: 1, TANK_BOW: 2, TANK_VORTEX: 3, TANK_LL_PANEL: 4 };
     kids = kids.slice().sort((a, b) => (rank[a.cell] != null ? rank[a.cell] : 9) - (rank[b.cell] != null ? rank[b.cell] : 9));
   }
   if (!kids.length) return items;
@@ -3034,14 +3032,14 @@ function qSortItems(items) {
   list = qGlueUnder(list, 'T6'); /* v0.6.467：T6 下 FS_HYDRANT「有冇龍頭」膠喺 T6 下 */
   list = qGlueUnder(list, 'F6'); /* v0.6.476：F6 下 H2_PB_FROM／TO 膠喺 F6 下 */
   list = qGlueUnder(list, 'AA38'); /* v0.6.526：AA38 下 AA_FIRE_CABLE／AA_REPEATER／F23 膠住 */
-  list = qGlueUnder(list, 'F24'); /* v0.6.563：有冇水缸下面五條膠住 */
+  list = qGlueUnder(list, 'F24'); /* v0.6.566：有冇水缸下面五條膠住 */
   list = qGlueUnder(list, 'F9', ['F10']); /* v0.6.408／409／420：F9 子題（FD_*／F10／FD_FIRELINK／FD_FLASH／FA_CUT_LIFT_VAC 等）膠喺 F9 下；F10 sticky */
   return qTankTail(list);
 }
-/* v0.6.563：有冇水缸同五條子題固定喺呢段最尾，qOrder 唔拆返中間。有冇水種缸跟住 F24。 */
+/* v0.6.566：有冇水缸同五條子題固定喺呢段最尾，qOrder 唔拆返中間。有冇低水位水銀掣交panel 跟住有冇防漩渦。 */
 function qTankTail(items) {
   if (!items || !items.length) return items;
-  const rank = { F24: 0, TANK_PRIMER: 1, TANK_TAIL: 2, TANK_BOW: 3, TANK_VORTEX: 4, TANK_FLOAT: 5 };
+  const rank = { F24: 0, TANK_PRIMER: 1, TANK_TAIL: 2, TANK_BOW: 3, TANK_VORTEX: 4, TANK_LL_PANEL: 5 };
   let hit = false;
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
@@ -3468,13 +3466,17 @@ function fsdAa40Stop() {
   };
   (FSD || []).forEach(c => { if (c && c.key === 'spr') walk(c.sections); });
 }
-/* v0.6.563：水缸 1.b／1.c／3.f 如果 q_def 仲係 F24，下載後改跟 TANK_PRIMER。2.e／2.j 仍然跟問卷。2.g 仍然係 TANK_FLOAT。 */
+/* v0.6.566：水缸 1.b／1.c／3.f 如果 q_def 仲係 F24，下載後改跟 TANK_PRIMER。2.e／2.j 仍然跟問卷。2.h／2.i 跟 TANK_LL_PANEL。2.g 如果 q_def 仲係 TANK_FLOAT，拆走。 */
 function fsdTankQdef() {
-  const cellOf = { '2.e': 'TANK_TAIL', '2.j': 'TANK_VORTEX' };
+  const cellOf = { '2.e': 'TANK_TAIL', '2.h': 'TANK_LL_PANEL', '2.i': 'TANK_LL_PANEL', '2.j': 'TANK_VORTEX' };
   const walk = secs => {
     (secs || []).forEach(s => {
       (s.items || []).forEach(it => {
         if (!it) return;
+        if (it.k === '2.g' && it.q_def && it.q_def[0] === 'TANK_FLOAT') {
+          delete it.q_def;
+          return;
+        }
         if (cellOf[it.k]) {
           if (it.def_v != null) delete it.def_v;
           it.q_def = [cellOf[it.k], { '有': 'Y', '冇': 'NA' }];
@@ -3491,11 +3493,11 @@ function fsdTankQdef() {
   };
   (FSD || []).forEach(c => { if (c && c.key === 'tank') walk(c.sections); });
 }
-/* v0.6.563：水缸 1.b／1.c／3.f 跟有冇水種缸；2.e／2.g／2.j 照舊。有→是、冇→不適用、未答留空。其他 q_def 仍然唔自動填。 */
+/* v0.6.566：水缸 1.b／1.c／3.f 跟有冇水種缸；2.e／2.h／2.i／2.j 跟各自問卷。有→是、冇→不適用、未答留空。2.g 唔跟。其他 q_def 仍然唔自動填。 */
 function fsdTankYnDef(r, c, it) {
   if (!r || !c || c.key !== 'tank' || !it) return null;
   const primer = it.k === '1.b' || it.k === '1.c' || it.k === '3.f';
-  if (!primer && it.k !== '2.e' && it.k !== '2.g' && it.k !== '2.j') return null;
+  if (!primer && it.k !== '2.e' && it.k !== '2.h' && it.k !== '2.i' && it.k !== '2.j') return null;
   const q = it.q_def;
   if (!q || !q[0] || !q[1]) return null;
   if (primer && q[0] !== 'TANK_PRIMER') return null;
@@ -4286,7 +4288,7 @@ const fsdDefault = (r, c, s, it, M) => {
     if (g === 'no' && hs.no) return { v: hs.no, by: 'default' }; /* v0.6.421：5.l／m ＝0→NA；v0.6.515：4.g ≤1→NA */
     return { v: '', by: '' }; /* ＝0 無 no／未答／非數字：唔剔 */
   }
-  const tankYn = fsdTankYnDef(r, c, it); /* v0.6.563：1.b／1.c／3.f 有冇水種缸；2.e 有冇老鼠尾制、2.g 水缸有冇浮波？、2.j 有冇防漩渦 */
+  const tankYn = fsdTankYnDef(r, c, it); /* v0.6.566：1.b／1.c／3.f 有冇水種缸；2.e 有冇老鼠尾制、2.h／2.i 有冇低水位水銀掣交panel、2.j 有冇防漩渦 */
   if (tankYn) return tankYn;
   return { v: '', by: '' };
 };
