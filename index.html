@@ -714,7 +714,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.548';
+const APP_VERSION = '0.6.549';
+/* v0.6.549：消防處年檢核對表頭欄「FS251編號」跟基本頁已填嘅 FS251（block.fs251）。火警偵測、火警鐘、栓轆、水缸、花灑同供水紙本回退都寫同一份。基本頁留空就唔寫。火警偵測 FS251 點線中心 ≈110.25，baseline 105.5（同日期嘅差距），數字坐喺點線上；其他表頭欄位置唔郁。年檢核對表嘅剔號一律黑色（是／否／不適用都係）；教對應虛線框色留低。唔改 GAS。 */
 /* v0.6.548：查閱已上傳紀錄可以刪其中一份。撳「刪除」先問主管密碼（MANAGER_PIN，唔係師傅 PIN）；密碼唔啱唔刪，密碼唔會儲存。只刪揀中嗰一份。伺服器要 v1.85 action delete_upload，先會喺 Drive「消防檢查App提交」把嗰個資料夾移去垃圾桶。FAN 要重新部署 Apps Script（未部署會話未更新，唔會刪）。 */
 /* v0.6.547：問卷唔顯示「有冇OH錶」（AA7）到「2泵Low flow」（AA16）成段，連中間嘅花洒OH幾、冇泵／1泵／2泵 Low／High flow。題目同已填答案留喺紀錄，表二流量／壓力照舊跟 AA8、AA11–AA16。前後題（街喉直接供水、花洒valve係幾樓）留低。0.6.546 收起嘅灰字對應提示留低。GAS 唔郁。 */
 /* v0.6.546：問卷唔再顯示內部對應／版本提示（題下灰字）。v0.6.xxx 開頭或者寫住點樣對去表一／表二／消防處／房署／CL／附錄嘅說明唔顯示，例如 AA8「表二流量跟呢格」、AA13–AA16「表二花灑泵壓力 ←呢格；流量跟 AA8」，同其他題下面同一類映射句。題目、有／冇、OH 掣、bar 輸入留低。填表、表二寫數、教圖唔郁。0.6.543–0.6.545 已收起嘅說明唔帶返。真題備註（有花灑泵先填泵編號、最多 4 個、是＝天台缸／否＝地缸）留低。GAS 唔郁。 */
@@ -8751,7 +8752,7 @@ function xFsdPaperPages(key, cExp, o, sink) {
   const addr = [blk.zh || blk.en, est.zh || est.en].filter(Boolean).join('，') || '';
   const href = (cExp && cExp.header && cExp.header.contractor_ref) || '';
   const dateStr = o.inspection_date || '';
-  const fs251 = o.fs251 || '';
+  const fs251 = fsdHeaderFs251(o);
 
   let cv, ctx, yPt, pageNo = 0, pages = [], curP = null;
   const font = (szPt, bold) => { ctx.font = `${bold ? 'bold ' : ''}${px(szPt)}px ${XF_FSD_SERIF}`; };
@@ -9097,7 +9098,8 @@ async function fsdLoadBlankPdf(key, rel) {
 function fsdDrawTickOv(ctx, box, scale, seed, inkRgb) {
   /* v0.6.338 Fan：藍 V 再似手寫；v0.6.360：可傳 inkRgb＝問答答案同色
      v0.6.520：box.fit＝筆畫收喺印刷括號入面（花灑 8.a）。預設仍然放大 1.45–2 倍，右臂向上；高行會令括號睇落空白。
-     v0.6.521：fit 加闊。印刷「是」括號內緣約相對錨點 x −6.2…+5.8 pt、y −3.8…+4.3 pt；最壞抖動加線帽都留約 0.7 pt。 */
+     v0.6.521：fit 加闊。印刷「是」括號內緣約相對錨點 x −6.2…+5.8 pt、y −3.8…+4.3 pt；最壞抖動加線帽都留約 0.7 pt。
+     v0.6.549：剔號筆畫一律黑。inkRgb 仍然傳入，但唔再染色；教對應虛線框色唔經呢度。 */
   if (!box) return;
   const rnd = (typeof xHwRng === 'function')
     ? xHwRng(typeof xHwSeed === 'function' ? xHwSeed(String(seed || ('ov:' + box.x + ':' + box.y))) : xHwSeed(String(seed || box.x)))
@@ -9129,20 +9131,8 @@ function fsdDrawTickOv(ctx, box, scale, seed, inkRgb) {
     };
     const c1 = mid(A, Vpt, bendL), c2 = mid(Vpt, E, bendR);
     const wd = Math.max(2.55, s * 0.16);
-    let rC, gC, bC;
-    if (inkRgb && inkRgb.length >= 3) {
-      const inkK = 0.94 + rnd() * 0.08;
-      rC = Math.round(Math.min(255, Math.max(0, inkRgb[0] * inkK)));
-      gC = Math.round(Math.min(255, Math.max(0, inkRgb[1] * inkK)));
-      bC = Math.round(Math.min(255, Math.max(0, inkRgb[2] * inkK)));
-    } else {
-      const inkK = 0.92 + rnd() * 0.16;
-      rC = Math.round(Math.min(255, 21 * inkK));
-      gC = Math.round(Math.min(255, 101 * inkK));
-      bC = Math.round(Math.min(255, 192 * inkK));
-    }
     ctx.save();
-    ctx.strokeStyle = 'rgb(' + rC + ',' + gC + ',' + bC + ')';
+    ctx.strokeStyle = '#000';
     ctx.lineWidth = wd;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.beginPath();
@@ -9170,16 +9160,8 @@ function fsdDrawTickOv(ctx, box, scale, seed, inkRgb) {
     const Vpt = [cx - s * 0.04 + u() * s * 0.014, cy + s * 0.32 + u() * s * 0.014];
     const E = [cx + s * 0.48 + u() * s * 0.014, cy - s * 0.255 + u() * s * 0.014];
     const wd = Math.max(2.7, s * 0.155);
-    let rC, gC, bC;
-    if (inkRgb && inkRgb.length >= 3) {
-      rC = Math.round(Math.min(255, Math.max(0, inkRgb[0])));
-      gC = Math.round(Math.min(255, Math.max(0, inkRgb[1])));
-      bC = Math.round(Math.min(255, Math.max(0, inkRgb[2])));
-    } else {
-      rC = 21; gC = 101; bC = 192;
-    }
     ctx.save();
-    ctx.strokeStyle = 'rgb(' + rC + ',' + gC + ',' + bC + ')';
+    ctx.strokeStyle = '#000';
     ctx.lineWidth = wd;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.beginPath();
@@ -9211,21 +9193,8 @@ function fsdDrawTickOv(ctx, box, scale, seed, inkRgb) {
   };
   const c1 = mid(A, Vpt, bendL), c2 = mid(Vpt, E, bendR);
   const wd = Math.max(1.2, s * (0.055 + rnd() * 0.045));
-  /* 墨色：教對應跟問答答案色；否則藍墨微變 */
-  let rC, gC, bC;
-  if (inkRgb && inkRgb.length >= 3) {
-    const inkK = 0.92 + rnd() * 0.14;
-    rC = Math.round(Math.min(255, Math.max(0, inkRgb[0] * inkK + u() * 10)));
-    gC = Math.round(Math.min(255, Math.max(0, inkRgb[1] * inkK + u() * 10)));
-    bC = Math.round(Math.min(255, Math.max(0, inkRgb[2] * inkK + u() * 10)));
-  } else {
-    const inkK = 0.88 + rnd() * 0.28;
-    rC = Math.round(Math.min(255, 21 * inkK + u() * 12));
-    gC = Math.round(Math.min(255, 101 * inkK + u() * 18));
-    bC = Math.round(Math.min(255, 192 * inkK + u() * 10));
-  }
   ctx.save();
-  ctx.strokeStyle = 'rgb(' + rC + ',' + gC + ',' + bC + ')';
+  ctx.strokeStyle = '#000';
   ctx.lineWidth = wd;
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   /* 偶發起筆短勾 */
@@ -9401,15 +9370,23 @@ function fsdDrawXOv(ctx, box, scale, seed, inkRgb) {
   ctx.restore();
 }
 
+function fsdHeaderFs251(o) {
+  /* 基本頁「FS251 編號」存在 block.fs251。buildExport 只抄去 o.block，唔會放到 o.fs251，所以頭欄之前留空。
+     只抄已填嘅字；空、淨係空白就留空。唔估、唔查。 */
+  const b = (o && o.block) || {};
+  const raw = (b.fs251 != null && String(b.fs251).trim()) || (o && o.fs251 != null && String(o.fs251).trim()) || '';
+  return String(raw).trim();
+}
 function fsdOvFillHeader(ctx, key, cExp, o, scale, Wpt) {
   /* best-effort 頭欄（掃瞄紙無 AcroForm；約位跟 OCR）
      v0.6.386–387：手寫；v0.6.397 wob0.95；
-     v0.6.401：數字／拉丁同中文 ChenYuluoyan；date/addr/ref 一律 wob0.5 sz×1.35 */
+     v0.6.401：數字／拉丁同中文 ChenYuluoyan；date/addr/ref 一律 wob0.5 sz×1.35
+     v0.6.549：FS251 跟基本頁 block.fs251（位置唔郁） */
   const est = o.estate || {}, blk = o.block || {};
   const addr = [blk.zh || blk.en, est.zh || est.en].filter(Boolean).join('，') || '';
   const href = (cExp && cExp.header && cExp.header.contractor_ref) || '';
   const dateStr = o.inspection_date || '';
-  const fs251 = o.fs251 || '';
+  const fs251 = fsdHeaderFs251(o);
   const sz = 10 * scale;
   ctx.save();
   ctx.fillStyle = '#0f172a';
@@ -9435,8 +9412,10 @@ function fsdOvFillHeader(ctx, key, cExp, o, scale, Wpt) {
        v0.6.411：偵測 fds 完成年檢日期橫線 ≈128pt（blank 量度）→ baseline 123.5；fa／其餘日期線≈122 維持 118；地址／參考編號唔郁 */
     const addrY = key === 'fa' ? 136 : 148;
     const dateY = key === 'fds' ? 123.5 : 118;
+    /* 偵測 blank：FS251 點線中心 ≈110.25。日期線 128.25／baseline 123.5，同一差距 → 105.5。fa／栓轆／水缸維持 100。 */
+    const fs251Y = key === 'fds' ? 105.5 : 100;
     putHw(href, 455, 74, 130, 1.35, 0.5); /* 參考編號：同中文模式 */
-    put(fs251, 130, 100);
+    put(fs251, 130, fs251Y);
     putHw(dateStr, 150, dateY, 200, 1.35, 0.5);
     putHw(addr, 125, addrY, 430, 1.35, 0.5);
   }
