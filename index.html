@@ -714,7 +714,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.559';
+const APP_VERSION = '0.6.560';
+/* v0.6.560：頁腳全名、消防處／註冊編號、公司名稱寫喺底線同右邊印刷標籤中間，唔再貼左。包括官方供水 6/6。值同之前：全名余偉祥；註冊編號抄表頭參考編號，空就留空；公司名稱李耀記防火工程有限公司。日期、簽署、印章唔填。GAS 唔郁。 */
 /* v0.6.559：供水系統年檢改用消防處通函第 7/2021 號附件原 PDF（核對表 1/6–6/6 加表一，唔包括通函正文）。是／否／不適用疊剔對準印刷 [ ]，藍色 #1565c0，再撳取消。表頭 FS251、完成年檢日期、地址、承辦商參考編號坐返官方點線（空就唔寫）。頁腳跟其他官方表（全名、註冊編號抄表頭參考編號、公司名稱）；日期、簽署、印章留空。官方頁已印 1/6–6/6，唔再加「第N頁，共M頁」。表一只填已有屋邨／大廈名同表一已入嘅行；樓層欄跟 0.6.556 先補 G/F。教對應、GAS、其他核對表唔郁。 */
 /* v0.6.556：偵測表一同火警鐘表一係同一支位置筆。問卷樓層 G／g／G/F 畫之前先補成 G/F（同離開欄位嘅規則），成句先畫喺乾淨圖再貼上，斜線同 F 唔會整段唔見。空行仍然唔畫。0.6.555 留畀供水道另一份改動。GAS 唔郁。 */
 /* v0.6.554：位置成句寫晒（G/F 唔再量完第一個字就停；字寬喺乾淨 canvas 量，太長先縮、唔截尾）。頁腳全名寫余偉祥，消防處／註冊編號抄表頭參考編號（空就留空，唔發明號碼），公司名稱留喺公司名稱位；日期、簽署、印章唔填。第N頁／共M頁同全名、註冊編號、公司名稱用同樓名／位置嗰支筆，數字坐喺印刷底線。GAS 唔郁。 */
@@ -6190,6 +6191,41 @@ function xHwTextFit(ctx, text, x0, y0, size, seed, maxW, wob) {
   if (!s.trim()) return x0;
   return xHwText(ctx, s, x0, y0, size, seed, maxW > 0 ? maxW : 0, wob);
 }
+function xHwCenter(ctx, text, x0, x1, y, size, seed, wob) {
+  /* 字墨水平中心對正 [x0, x1]（底線起點到右邊印刷標籤）。太長先縮到線入面。baseline 仍然係 y。 */
+  const s = String(text == null ? '' : text).trim();
+  if (!s || !(x1 > x0)) return x0;
+  const span = x1 - x0;
+  const place = (sz) => {
+    const est = xHwEstWidth(s, sz);
+    const pad = Math.ceil(sz * 2.4);
+    const off = document.createElement('canvas');
+    off.width = Math.max(8, Math.ceil(Math.max(est, span) * 1.4 + pad * 2));
+    off.height = Math.max(8, Math.ceil(sz * 4.4));
+    const o = off.getContext('2d');
+    const base = off.height * 0.62;
+    xHwText(o, s, pad, base, sz, seed, 0, wob == null ? 0.55 : wob);
+    const data = o.getImageData(0, 0, off.width, off.height).data;
+    let minX = off.width, maxX = -1;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] < 16) continue;
+      const xx = (i / 4) % off.width;
+      if (xx < minX) minX = xx;
+      if (xx > maxX) maxX = xx;
+    }
+    return { off, base, minX, maxX, inkW: maxX >= minX ? maxX - minX + 1 : 0 };
+  };
+  let sz = size;
+  let g = place(sz);
+  if (g.inkW > span && g.inkW > 0) {
+    sz = sz * (span / g.inkW);
+    g = place(sz);
+  }
+  if (!(g.inkW > 0)) return x0;
+  const left = x0 + (span - g.inkW) / 2;
+  ctx.drawImage(g.off, left - g.minX, y - g.base);
+  return left + g.inkW;
+}
 
 /* v0.6.401／402：FSD 頭欄——ChenYuluoyan；全局 xHwText 亦同（其他頁／checklist）
    v0.6.554：字寬同樣喺未變形之前量。太長先縮，唔再畫完第一個字就停。 */
@@ -9171,9 +9207,9 @@ function xFsdPaperPages(key, cExp, o, sink) {
     yPt += P.bodySz + 16;
     drawDots(P.ML + 40, P.ML + 220, yPt);
     drawDots(P.ML + 260, P.ML + 420, yPt);
-    /* v0.6.554：全名用同位置嗰支筆。唔填簽署。 */
-    if (typeof FSD_SIGN_NAME !== 'undefined' && FSD_SIGN_NAME && typeof XHW_OK !== 'undefined' && XHW_OK) {
-      xHwTextFit(ctx, FSD_SIGN_NAME, px(P.ML + 46), px(yPt), 9 * K * 1.35, xHwSeed('sign-paper:' + key), px(165), 0.55);
+    /* v0.6.558：全名寫喺點線中間。唔填簽署。 */
+    if (typeof FSD_SIGN_NAME !== 'undefined' && FSD_SIGN_NAME && typeof XHW_OK !== 'undefined' && XHW_OK && typeof xHwCenter === 'function') {
+      xHwCenter(ctx, FSD_SIGN_NAME, px(P.ML + 40), px(P.ML + 220), px(yPt), 9 * K * 1.35, xHwSeed('sign-paper:' + key), 0.55);
     }
     textAt('（全名）', P.ML + 100, yPt + P.smallSz + 4, P.smallSz, 0);
     textAt('（簽署）', P.ML + 310, yPt + P.smallSz + 4, P.smallSz, 0);
@@ -9185,12 +9221,12 @@ function xFsdPaperPages(key, cExp, o, sink) {
     yPt += P.bodySz + 16;
     drawDots(P.ML + 40, P.ML + 220, yPt);
     drawDots(P.ML + 260, P.ML + 420, yPt);
-    /* v0.6.554：註冊編號抄表頭參考編號，空就留空。公司名稱跟信頭，坐喺公司名稱點線。唔填印章。 */
-    if (href && typeof XHW_OK !== 'undefined' && XHW_OK) {
-      xHwTextFit(ctx, String(href).trim(), px(P.ML + 46), px(yPt), 9 * K * 1.35, xHwSeed('reg-paper:' + key), px(165), 0.55);
+    /* v0.6.558：註冊編號抄表頭參考編號，空就留空。公司名稱跟信頭。兩欄都寫喺自己條點線中間。唔填印章。 */
+    if (href && typeof XHW_OK !== 'undefined' && XHW_OK && typeof xHwCenter === 'function') {
+      xHwCenter(ctx, String(href).trim(), px(P.ML + 40), px(P.ML + 220), px(yPt), 9 * K * 1.35, xHwSeed('reg-paper:' + key), 0.55);
     }
-    if (typeof FSD_CO_NAME !== 'undefined' && FSD_CO_NAME && typeof XHW_OK !== 'undefined' && XHW_OK) {
-      xHwTextFit(ctx, FSD_CO_NAME, px(P.ML + 264), px(yPt), 9 * K * 1.35, xHwSeed('co-paper:' + key), px(150), 0.55);
+    if (typeof FSD_CO_NAME !== 'undefined' && FSD_CO_NAME && typeof XHW_OK !== 'undefined' && XHW_OK && typeof xHwCenter === 'function') {
+      xHwCenter(ctx, FSD_CO_NAME, px(P.ML + 260), px(P.ML + 420), px(yPt), 9 * K * 1.35, xHwSeed('co-paper:' + key), 0.55);
     }
     textAt('（消防處／註冊編號）', P.ML + 70, yPt + P.smallSz + 4, P.smallSz, 0);
     textAt('（公司名稱）', P.ML + 300, yPt + P.smallSz + 4, P.smallSz, 0);
@@ -10201,16 +10237,16 @@ function fsdOvFillPageNo(ctx, key, pi, scale) {
   putNum(idx + 1, slot.n, 'n');
   putNum(pages.length, slot.m, 'm');
 }
-/* 頁腳。name＝全名底線；reg＝消防處／註冊編號底線；co＝公司名稱底線。y＝底線 −4（同位置字坐線）。
+/* 頁腳。x0／x1＝底線起點到右邊印刷標籤（字寫喺呢段中間）。y＝底線 −4。
    註冊編號抄表頭參考編號，表頭空就唔畫。唔填簽署／日期／公司印章。 */
 const FSD_CO_FOOT = {
-  fa: { pi: 4, name: { x: 46, y: 381.0, maxW: 175 }, reg: { x: 46, y: 472.2, maxW: 175 }, co: { x: 328, y: 472.2, maxW: 150 } },
-  fds: { pi: 17, name: { x: 50, y: 349.5, maxW: 165 }, reg: { x: 50, y: 439.9, maxW: 140 }, co: { x: 358, y: 439.9, maxW: 110 } },
-  fhhr: { pi: 4, name: { x: 50, y: 318.0, maxW: 175 }, reg: { x: 50, y: 408.9, maxW: 165 }, co: { x: 328, y: 408.9, maxW: 150 } },
-  tank: { pi: 2, name: { x: 48, y: 264.0, maxW: 165 }, reg: { x: 48, y: 354.8, maxW: 165 }, co: { x: 322, y: 354.8, maxW: 155 } },
-  spr: { pi: 7, name: { x: 48, y: 191.5, maxW: 160 }, reg: { x: 48, y: 282.5, maxW: 165 }, co: { x: 322, y: 282.5, maxW: 120 } },
-  /* v0.6.559：官方 6/6。全名線 y≈359、註冊編號線 y≈446、公司名稱線 y≈445.3。y＝線 −4。唔填簽署／日期／印章。 */
-  ws: { pi: 5, name: { x: 58, y: 355.0, maxW: 175 }, reg: { x: 58, y: 442.0, maxW: 165 }, co: { x: 324, y: 441.3, maxW: 158 } }
+  fa: { pi: 4, name: { x0: 41, x1: 230, y: 381.0 }, reg: { x0: 40, x1: 228, y: 472.2 }, co: { x0: 323, x1: 478, y: 472.2 } },
+  fds: { pi: 17, name: { x0: 48, x1: 232, y: 349.5 }, reg: { x0: 48, x1: 220, y: 439.9 }, co: { x0: 318, x1: 470, y: 439.9 } },
+  fhhr: { pi: 4, name: { x0: 49, x1: 250, y: 318.0 }, reg: { x0: 49, x1: 230, y: 408.9 }, co: { x0: 323, x1: 480, y: 408.9 } },
+  tank: { pi: 2, name: { x0: 44, x1: 220, y: 264.0 }, reg: { x0: 44, x1: 220, y: 354.8 }, co: { x0: 318, x1: 470, y: 354.8 } },
+  spr: { pi: 7, name: { x0: 48, x1: 225, y: 191.5 }, reg: { x0: 48, x1: 220, y: 282.5 }, co: { x0: 321, x1: 444, y: 282.5 } },
+  /* v0.6.560：官方供水 6/6 同一套中線。x0／x1 跟 0.6.559 量度嘅可寫段（起點到標籤前）。 */
+  ws: { pi: 5, name: { x0: 58, x1: 233, y: 355.0 }, reg: { x0: 58, x1: 223, y: 442.0 }, co: { x0: 324, x1: 482, y: 441.3 } }
 };
 function fsdOvFillContractor(ctx, key, pi, scale, cExp) {
   const box = FSD_CO_FOOT[key];
@@ -10218,8 +10254,8 @@ function fsdOvFillContractor(ctx, key, pi, scale, cExp) {
   const ink = (t, spec, tag) => {
     const s = String(t == null ? '' : t).trim();
     if (!s || !spec) return;
-    if (typeof XHW_OK !== 'undefined' && XHW_OK && typeof xHwTextFit === 'function') {
-      xHwTextFit(ctx, s, spec.x * scale, spec.y * scale, 9 * scale * 1.35, xHwSeed('co:' + key + ':' + tag), spec.maxW * scale, 0.55);
+    if (typeof XHW_OK !== 'undefined' && XHW_OK && typeof xHwCenter === 'function') {
+      xHwCenter(ctx, s, spec.x0 * scale, spec.x1 * scale, spec.y * scale, 9 * scale * 1.35, xHwSeed('co:' + key + ':' + tag), 0.55);
     }
   };
   const href = (cExp && cExp.header && cExp.header.contractor_ref != null) ? String(cExp.header.contractor_ref).trim() : '';
