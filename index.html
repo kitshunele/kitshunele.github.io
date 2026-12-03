@@ -714,7 +714,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.566';
+const APP_VERSION = '0.6.567';
+/* v0.6.567：供水系統年檢核對表表一寫法。水泵編號只寫數字（1、2），唔寫「號」或其他中文。上水泵所在樓層及位置寫喺格正中（水平同垂直），字明顯大過表一其他格，仍然用表一手寫同 fsdFloorInk（純 G／g／g/f／12/f → G/F、12/F；已係 G/F 或帶其他字唔改）。出水壓力只寫整數部分：10、10.0、20、20.0 寫 10、20，唔加 .0；儲存值有小數（例如 6.5）只寫整數部分 6，唔四捨、唔寫小數點。畫面 placeholder 0.0 仍然當未答留空；師傅打咗 0 寫 0。填行規則同 0.6.562：M10／M11 有實數先寫該行；樓層跟 M13，只寫喺有 Bar 嘅行；未答留空；唔填水缸、水缸樓層、備註。T19、AA25、AA26、AA33、AH10、F25、GAS 唔郁。唔上傳 app_data。 */
 /* v0.6.566：一般系統「有冇水缸」（F24）下面最後一條改為「有冇低水位水銀掣交panel」（TANK_LL_PANEL）。F24＝有先顯示（dep [F24, 有]、app_only），排喺有冇防漩渦後面。下載之後先排。F25「有冇低水位水銀掣?」留喺原位，標籤唔改。消防處·水缸 2.h、2.i 跟 TANK_LL_PANEL：有→是、冇→不適用、未答留空；師傅自己剔過嘅留低。2.g 如果 q_def 仲係 TANK_FLOAT，下載後拆走，2.g 唔再跟問卷。水缸表印刷第 3/4 頁家居用水行（tickmap 3.g）是／否／不適用由欄頭拉返該行方括號，不適用入返「不適用」格。2.h／2.i 已坐喺自己嘅括號，唔移。T19、AA25、AA26、AA33、AH10、F24、F25、TANK_PRIMER、1.b／1.c／3.f、GAS 唔郁。唔上傳 app_data。 */
 /* v0.6.563：一般系統「有冇水缸」（F24）下面加「有冇水種缸」（TANK_PRIMER）。F24＝有先顯示（dep [F24, 有]、app_only），排喺有冇老鼠尾制、有冇波曲、有冇防漩渦、水缸有冇浮波？前面。下載之後先排。消防處·水缸 1.b、1.c、3.f 嘅 q_def 由 F24 改跟 TANK_PRIMER：有→是、冇→不適用、未答留空；師傅自己剔過嘅留低。F24 仍然係消防水缸年檢核對表嘅閘，亦照舊顯示後面四條。T19、AA25、AA26、AA33、AH10、F25、GAS 唔郁。唔上傳 app_data。 */
 /* v0.6.562：供水系統年檢核對表 表一。M10「1號上水泵行緊泵有幾多Bar?」有實數先寫第 1 行：水泵編號「1號」、出水壓力用嗰個 Bar；M11 同樣寫第 2 行「2號」。未答（輸入框 placeholder 0.0、空白、null）唔當讀數，編號同壓力留空；師傅打咗 0 先寫 0。上水泵樓層只得一條 M13「上水泵係幾樓？」，有先用 fsdFloorInk 寫上正在填嘅泵行（G／g／12/f → G/F／12/F；已係 G/F 唔改；G/F 泵房唔改）；M13 空就樓層格留空。唔填水缸、備註，唔發明泵數。已入行嘅水缸／備註留低。最多 9 行。T19、AA25、AA26、AA33、AH10、F25、GAS 唔郁。 */
@@ -6343,6 +6344,46 @@ function xHwCenter(ctx, text, x0, x1, y, size, seed, wob) {
   ctx.drawImage(g.off, left - g.minX, y - g.base);
   return left + g.inkW;
 }
+function xHwCenterBox(ctx, text, x0, y0, x1, y1, size, seed, wob) {
+  /* 墨跡中心對正格（x0,y0）–（x1,y1），y 向下，同 pdf.js。筆跡同 xHwText（表一手寫）。太闊或太高先縮，唔截字。 */
+  const s = String(text == null ? '' : text).trim();
+  if (!s || !(x1 > x0) || !(y1 > y0)) return x0;
+  const spanW = x1 - x0, spanH = y1 - y0;
+  const place = (sz) => {
+    const est = xHwEstWidth(s, sz);
+    const pad = Math.ceil(sz * 2.4);
+    const off = document.createElement('canvas');
+    off.width = Math.max(8, Math.ceil(Math.max(est, spanW) * 1.45 + pad * 2));
+    off.height = Math.max(8, Math.ceil(sz * 5.6));
+    const o = off.getContext('2d');
+    const base = off.height * 0.55;
+    xHwText(o, s, pad, base, sz, seed, 0, wob == null ? 0.55 : wob);
+    const data = o.getImageData(0, 0, off.width, off.height).data;
+    let minX = off.width, maxX = -1, minY = off.height, maxY = -1;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] < 16) continue;
+      const p = (i / 4) | 0;
+      const xx = p % off.width;
+      const yy = (p / off.width) | 0;
+      if (xx < minX) minX = xx;
+      if (xx > maxX) maxX = xx;
+      if (yy < minY) minY = yy;
+      if (yy > maxY) maxY = yy;
+    }
+    return { off, minX, maxX, minY, maxY, inkW: maxX >= minX ? maxX - minX + 1 : 0, inkH: maxY >= minY ? maxY - minY + 1 : 0 };
+  };
+  let sz = size;
+  let g = place(sz);
+  for (let k = 0; k < 5 && g.inkW > 0 && g.inkH > 0 && (g.inkW > spanW || g.inkH > spanH); k++) {
+    sz = sz * Math.min(spanW / g.inkW, spanH / g.inkH) * 0.96;
+    g = place(sz);
+  }
+  if (!(g.inkW > 0) || !(g.inkH > 0)) return x0;
+  const left = x0 + (spanW - g.inkW) / 2;
+  const top = y0 + (spanH - g.inkH) / 2;
+  ctx.drawImage(g.off, left - g.minX, top - g.minY);
+  return left + g.inkW;
+}
 
 /* v0.6.401／402：FSD 頭欄——ChenYuluoyan；全局 xHwText 亦同（其他頁／checklist）
    v0.6.554：字寬同樣喺未變形之前量。太長先縮，唔再畫完第一個字就停。 */
@@ -10284,10 +10325,11 @@ function fsdOvFillSprSched(ctx, cExp, o, scale, pi) {
 
 /* v0.6.559：供水表一（官方 PDF 第 7 頁＝maps page 6，橫向）。
    地址←屋邨、大廈名←座，同其他表一。有先寫。
-   v0.6.562：上水泵行只跟問卷實數。M10→第 1 行「1號」＋出水壓力；M11→第 2 行「2號」＋出水壓力。
+   v0.6.562：上水泵行只跟問卷實數。M10→第 1 行編號＋出水壓力；M11→第 2 行。
    未答（placeholder 0.0 唔入紀錄）唔寫編號同壓力；打咗 0 先寫 0。樓層只得 M13「上水泵係幾樓？」，
    有先寫上正在填嘅泵行（fsdFloorInk）；空就留空。唔填水缸／備註，唔發明泵。已入嘅水缸／備註留低。印刷只有 9 行。
-   y＝行底橫線 −4（同頁腳，字坐喺線上）。編號欄闊到「1號」／「2號」（下一欄由 x108 起）。 */
+   y＝行底橫線 −4（同頁腳，字坐喺線上）。編號欄由 x74 到下一欄 x108。
+   v0.6.567：編號只寫 1／2。樓層格字墨中心對正格心，並且大過其他格。壓力只寫整數部分。 */
 const FSD_WS_T1 = {
   addr: { x: 154, y: 125.5, maxW: 500 },
   bldg: { x: 154, y: 142.8, maxW: 560 },
@@ -10299,8 +10341,12 @@ const FSD_WS_T1 = {
     tfloor: { x: 368, maxW: 130 },
     bar: { x: 512, maxW: 88 },
     note: { x: 614, maxW: 134 }
-  }
+  },
+  /* 上水泵樓層格：直欄 x 103.75／226.75；第一行頂 204.25；行底 237 起，之後每行 +33。 */
+  floor: { x0: 103.75, x1: 226.75, top: 204.25, bots: [237, 270, 303, 336, 369, 402, 435, 468, 501] }
 };
+/* 樓層格相對表一其他手寫（1.35）明顯大啲（約 1.9 倍）。仍然係同一支 xHwText。太高先縮入格。 */
+const FSD_WS_T1_FLOOR_MUL = 2.6;
 /* 問卷 bar：空白／null／未答 → null。畫面 0.0 係 placeholder，唔會入紀錄。師傅打咗嘅數字（包括 0）先算有讀數。 */
 function fsdWsUpfeedBar(v) {
   if (typeof v === 'number' && isFinite(v)) return Math.round(v * 10) / 10;
@@ -10312,8 +10358,9 @@ function fsdWsUpfeedBar(v) {
   return n;
 }
 function fsdWsBarInk(n) {
-  if (n === 0) return '0';
-  return (typeof show1 === 'function') ? show1(n) : String(n);
+  /* 只寫整數部分。10／10.0／20／20.0 → 10／20，唔加 .0。6.5 → 6，唔四捨、唔寫小數點。0 → 0。 */
+  if (typeof n !== 'number' || !isFinite(n)) return '';
+  return String(Math.trunc(n));
 }
 function fsdWsQ(o, cell) {
   const src = o && o.questionnaire;
@@ -10332,7 +10379,8 @@ function fsdWsPumpSlot(no) {
   return -1;
 }
 /* 第 1 行＝上水泵 1（M10），第 2 行＝上水泵 2（M11）。有實數先寫編號、壓力；M13 有先寫樓層。
-   未答就唔寫呢三格（已入嘅「1」／壓力／樓層都收埋）。水缸、水缸樓層、備註只留已入嘅，唔發明。 */
+   未答就唔寫呢三格（已入嘅編號／壓力／樓層都收埋）。水缸、水缸樓層、備註只留已入嘅，唔發明。
+   v0.6.567：編號只寫數字。壓力用 fsdWsBarInk（整數部分）。 */
 function fsdWsT1DisplayRows(cExp, o) {
   const src = ((((cExp || {}).tables || {}).rows) || []);
   const cap = (FSD_WS_T1.rows || []).length || 9;
@@ -10357,7 +10405,7 @@ function fsdWsT1DisplayRows(cExp, o) {
     while (rows.length <= i && rows.length < cap) rows.push({});
     if (i >= rows.length || i >= cap) continue;
     const row = rows[i] || (rows[i] = {});
-    row.no = (i + 1) + '號';
+    row.no = String(i + 1);
     row.bar = fsdWsBarInk(bar);
     if (floorOn) row.pfloor = floorRaw;
     else delete row.pfloor;
@@ -10390,6 +10438,18 @@ function fsdOvFillWsT1(ctx, cExp, o, scale) {
       const col = G.cols[f];
       /* 樓層欄跟 0.6.556：純 G／g／G/F 先補成 G/F；「G/F 泵房」唔改。 */
       const raw = (f === 'pfloor' || f === 'tfloor') && typeof fsdFloorInk === 'function' ? fsdFloorInk(row[f]) : row[f];
+      /* v0.6.567：上水泵樓層格居中，並且大過表一其他手寫。水缸樓層仍然坐喺行底。 */
+      if (f === 'pfloor' && G.floor && typeof xHwCenterBox === 'function' && typeof XHW_OK !== 'undefined' && XHW_OK) {
+        const box = G.floor;
+        const bot = box.bots[i];
+        const top = i === 0 ? box.top : box.bots[i - 1];
+        if (bot != null && top != null) {
+          const padX = 2.4, padY = 1.6;
+          const mul = (typeof FSD_WS_T1_FLOOR_MUL !== 'undefined') ? FSD_WS_T1_FLOOR_MUL : 2.6;
+          xHwCenterBox(ctx, raw, (box.x0 + padX) * scale, (top + padY) * scale, (box.x1 - padX) * scale, (bot - padY) * scale, sz * mul, xHwSeed('wst1:pfloor' + i), 0.55);
+          return;
+        }
+      }
       put(raw, { x: col.x, y: y, maxW: col.maxW }, f + i);
     });
   }
