@@ -714,7 +714,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.550';
+const APP_VERSION = '0.6.551';
+/* v0.6.551：供水系統年檢（供水道，紙本回退）表頭已填嘅 FS251、完成年檢日期、地址、承辦商參考編號改用同其他核對表一樣嘅頭欄手寫（xHwTextHdr、1.35、wob 0.5）。印刷標籤留低。空就唔寫。行距拉開少少，字坐返自己條點線。剔號、教對應虛線、GAS 唔郁。 */
 /* v0.6.550：表頭 FS251 改同完成年檢日期、地址同一支頭欄手寫。火警偵測／火警鐘／花灑原本已坐喺自己嗰行，只改筆跡。栓轆同水缸三行點線低過偵測大約一行，日期同地址跟返各自點線（FS251 線、日期線、地址線）。基本頁留空就唔寫。剔號色、教對應虛線框、GAS 唔郁。 */
 /* v0.6.549：消防處年檢核對表頭欄「FS251編號」跟基本頁已填嘅 FS251（block.fs251）。火警偵測、火警鐘、栓轆、水缸、花灑同供水紙本回退都寫同一份。基本頁留空就唔寫。火警偵測 FS251 點線中心 ≈110.25，baseline 105.5（同日期嘅差距），數字坐喺點線上；其他表頭欄位置唔郁。年檢核對表嘅剔號一律黑色（是／否／不適用都係）；教對應虛線框色留低。唔改 GAS。 */
 /* v0.6.548：查閱已上傳紀錄可以刪其中一份。撳「刪除」先問主管密碼（MANAGER_PIN，唔係師傅 PIN）；密碼唔啱唔刪，密碼唔會儲存。只刪揀中嗰一份。伺服器要 v1.85 action delete_upload，先會喺 Drive「消防檢查App提交」把嗰個資料夾移去垃圾桶。FAN 要重新部署 Apps Script（未部署會話未更新，唔會刪）。 */
@@ -8854,26 +8855,47 @@ function xFsdPaperPages(key, cExp, o, sink) {
   yPt += P.titleSz + 8;
   font(P.smallSz, 0);
   const crefLab = '註冊消防裝置承辦商參考編號：';
-  const crefX = P.xYes - 20;
-  textAt(crefLab, crefX, yPt + P.smallSz, P.smallSz, 0);
   const crefLabW = ctx.measureText(crefLab).width / K;
+  /* v0.6.551：供水紙本表頭已填字用同其他核對表嘅 xHwTextHdr（1.35、wob 0.5）。
+     點線 = 標籤 baseline + 1.2；手寫 baseline = 點線 − 5.25（同偵測日期坐線）。空就唔畫。印刷標籤唔改字。 */
+  const hdrInk = (t, xPt, yBasePt, maxWpt) => {
+    if (!t) return;
+    const y = yBasePt + 1.2 - 5.25;
+    if (key === 'ws' && typeof XHW_OK !== 'undefined' && XHW_OK && typeof xHwTextHdr === 'function') {
+      xHwTextHdr(ctx, String(t), px(xPt), px(y), 10 * K * 1.35, xHwSeed('hdr:' + key + ':' + xPt + ':' + yBasePt), px(maxWpt), 0.5);
+    } else if (typeof XHW_OK !== 'undefined' && XHW_OK) {
+      xHwText(ctx, String(t), px(xPt), px(yBasePt), px(P.bodySz), xHwSeed('fld:' + xPt + key), px(maxWpt));
+    } else textAt(String(t), xPt, yBasePt, P.bodySz, 0);
+  };
+  let crefX = P.xYes - 20;
+  if (key === 'ws') {
+    /* 參考編號要同其他表一樣大。右邊淨低約 60pt 會截斷，標籤左移，值保留 130pt（同偵測 maxW）。 */
+    const refMax = 130;
+    crefX = Math.max(P.ML, P.xRight - refMax - 6 - crefLabW);
+  }
+  textAt(crefLab, crefX, yPt + P.smallSz, P.smallSz, 0);
   drawDots(crefX + crefLabW + 2, P.xRight, yPt + P.smallSz);
   if (href) {
-    if (typeof XHW_OK !== 'undefined' && XHW_OK) xHwText(ctx, href, px(crefX + crefLabW + 4), px(yPt + P.smallSz), px(P.smallSz), xHwSeed('cref:' + key), px(80));
-    else textAt(href, crefX + crefLabW + 4, yPt + P.smallSz, P.smallSz, 0);
+    const rx = crefX + crefLabW + 4;
+    const rw = Math.max(40, P.xRight - rx - 2);
+    if (key === 'ws') hdrInk(href, rx, yPt + P.smallSz, rw);
+    else if (typeof XHW_OK !== 'undefined' && XHW_OK) xHwText(ctx, href, px(rx), px(yPt + P.smallSz), px(P.smallSz), xHwSeed('cref:' + key), px(80));
+    else textAt(href, rx, yPt + P.smallSz, P.smallSz, 0);
   }
-  yPt += P.smallSz + 10;
+  yPt += (key === 'ws' ? 20 : P.smallSz + 10);
   const field = (lab, val, full) => {
     font(P.bodySz, 0); ctx.fillStyle = '#111';
     textAt(lab, P.ML, yPt + P.bodySz, P.bodySz, 0);
     const lw = ctx.measureText(lab).width / K;
-    const x1 = full ? P.xRight : Math.min(P.ML + lw + 140, P.xRight);
+    const x1 = (key === 'ws' || full) ? P.xRight : Math.min(P.ML + lw + 140, P.xRight);
     drawDots(P.ML + lw + 2, x1, yPt + P.bodySz);
     if (val) {
-      if (typeof XHW_OK !== 'undefined' && XHW_OK) xHwText(ctx, val, px(P.ML + lw + 4), px(yPt + P.bodySz), px(P.bodySz), xHwSeed('fld:' + lab + key), px(x1 - P.ML - lw - 6));
-      else textAt(val, P.ML + lw + 4, yPt + P.bodySz, P.bodySz, 0);
+      const vx = P.ML + lw + 4;
+      if (key === 'ws') hdrInk(val, vx, yPt + P.bodySz, x1 - vx - 4);
+      else if (typeof XHW_OK !== 'undefined' && XHW_OK) xHwText(ctx, val, px(vx), px(yPt + P.bodySz), px(P.bodySz), xHwSeed('fld:' + lab + key), px(x1 - vx - 2));
+      else textAt(val, vx, yPt + P.bodySz, P.bodySz, 0);
     }
-    yPt += P.bodySz + 6;
+    yPt += key === 'ws' ? 18 : P.bodySz + 6;
   };
   field('FS251編號：', fs251, false);
   field('完成年檢日期：', dateStr, false);
