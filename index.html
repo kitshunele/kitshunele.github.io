@@ -722,7 +722,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.578';
+const APP_VERSION = '0.6.579';
+/* v0.6.579：提交掣撳咗一定有反應。未揀樓名、未填日期、未揀年檢／半年檢仍然要先改好。剔咗「否」未寫備註（同選擇表 X 未寫原因）只係黃色「可以照交」，撳提交會上傳。已經上傳緊再撳會再顯示「上傳緊」。意外錯誤會彈出說明，草稿留喺手機。fetch 逾時唔再只靠 abort。上傳成功後呢座同相片仍然留喺手機，可以改完再提交。 */
 /* v0.6.578：消防處年檢核對表是、否、不適用都用 0.6.577 嗰支手寫斜線（左下至右上、微彎、圓頭、色 #1565c0）。角度、長短、彎度、起止、線粗跟種子，鄰格唔係副本。是／否／不適用三欄（花灑正文同 8.a、水缸、供水、偵測、火警鐘、栓轆，同其他有三欄嘅核對表）三格都畫斜線，唔再用正常剔。「如不適用，跳過此項」段框同樣係斜線。預設可以稍為伸出印刷括號；fit／hw（包括花灑 8.a 是）再長但仍收喺括號入面。單格 mode=y：是仍然係正常剔，不適用仍然係斜線，否仍然係叉。錨點、tickmap、問答、表一／表二、0.6.575 表頭參考編號同頁腳註冊編號、0.6.576 已取消嘅上水泵 T 行、GAS、app_data 唔郁。 */
 /* v0.6.577：消防處年檢核對表不適用斜線（mode=y 單格，包括 fit／hw）再拉長，每格跟種子唔同，手寫微彎。左下至右上一筆、圓頭、色 #1565c0。角度、長短、彎度、起止、線粗都變，鄰格唔係副本。預設可以稍為伸出印刷括號；fit／hw 再長但仍收喺括號入面。是／否，同不適用欄嘅正常剔（xNeatTick／fsdDrawTickOv），唔改返斜劃。段跳過、表一／表二、錨點、tickmap、問答、0.6.570–0.6.572 表一手寫、0.6.576 已取消嘅上水泵 T 行、頁腳、表頭參考編號、GAS、app_data 唔郁。 */
 /* v0.6.576：消防水缸年檢核對表表一取消 M6 自動加行。M6「有冇上水泵?」＝有唔再加用途 T、水缸位置「地下」、系統留空嗰行，亦唔再發明「地下」。取消 M6 都唔留低呢行。師傅自己揀上水缸仍然寫用途 T、系統留空，水缸位置用打咗嘅原字。其他缸種對系統／用途、數量、存水量、石屎缸→RC、纖維缸→GRP、fdsT1Place（屋邨，樓名）照舊。唔填備註。M6 題目字、0.6.570–0.6.575 寫法同頁腳、GAS、app_data 唔郁。 */
@@ -3563,14 +3564,15 @@ function issues(r) {
   if (!has(r.date)) err.push(['未填檢查日期', 'basic']);
   if (!ITYPE[r.itype]) err.push(['未揀「年檢／半年檢」', 'basic']);
   FORM_KEYS.forEach(k => { if (!formVisible(r, k)) return; const p = prog(r, k);
-    FORMS[k].items.forEach(it => { const a = itemVal(r, k, it); if (itemMode(r, it) === 'ask' && a && a.v === 'X' && !has((a.note || '').trim())) err.push([`${FORMS[k].title} ${it.id}：揀咗 X 但未寫原因`, k]); });
+    /* v0.6.579：X 未寫原因同消防處「否」未寫備註一樣，可以照交，唔擋上傳。唔會自動寫原因。 */
+    FORMS[k].items.forEach(it => { const a = itemVal(r, k, it); if (itemMode(r, it) === 'ask' && a && a.v === 'X' && !has((a.note || '').trim())) warn.push([`${FORMS[k].title} ${it.id}：揀咗 X 但未寫原因`, k]); });
     if (p.done < p.total) warn.push([`${FORMS[k].title}：仲有 ${p.total - p.done} 項未揀`, k]); });
   const pq = prog(r, 'q'); if (pq.done < pq.total) warn.push([`問卷仲有 ${pq.total - pq.done} 條未答`, 'q']);
   if (formVisible(r, 'C1U')) { const p = prog(r, 'TR-C2U'); if (p.done < p.total) warn.push([`TR-C2 上水泵：${p.total - p.done} 行讀數未齊`, 'TR-C2U']); }
   if (formVisible(r, 'C1S')) { const p = prog(r, 'TR-C2S'); if (p.done < p.total) warn.push([`TR-C2 花灑泵：${p.total - p.done} 行讀數未齊`, 'TR-C2S']); }
   if (formVisible(r, 'C1')) { const p = prog(r, 'TR-C2'); if (p.done < p.total) warn.push([`TR-C2 消防泵：${p.total - p.done} 行讀數未齊`, 'TR-C2']); }
   FSD.forEach(c => { if (!fsdVisible(r, c)) return; const k = 'FSD-' + c.key, m = fsdMissing(r, c.key), p = fsdProg(r, c.key);
-    m.filter(x => /否 未寫備註/.test(x.code)).forEach(x => err.push([`${c.title} ${x.code.replace('（否 未寫備註）', '')}：揀咗「否」但未寫備註`, k]));
+    m.filter(x => /否 未寫備註/.test(x.code)).forEach(x => warn.push([`${c.title} ${x.code.replace('（否 未寫備註）', '')}：揀咗「否」但未寫備註`, k]));
     const rest = m.length - p.err; if (rest > 0) warn.push([`${c.title}（${c.version}）：仲有 ${rest} 項未填`, k]); });
   if (h2Visible(r)) { const p = prog(r, 'TR-H2'); if (p.done < p.total) warn.push([`${isHalf(r) ? 'TR-G2' : 'TR-H2'}：${p.total - p.done} 格主要讀數未填`, 'TR-H2']); }
   return { err, warn };
@@ -3594,11 +3596,12 @@ function stepSubmit(r) {
   <div class="card"><h3>提交（直接上傳）</h3>
   ${!c.url || !c.pin ? `<div class="warnbox">${c.url ? '未設定 PIN：撳下面「提交」就會叫你輸入（只需要一次）；或者喺 ☰ 選單 →「⚙️ 上傳設定」填。' : '未設定上傳網址：請先喺 ☰ 選單 →「⚙️ 上傳設定」填好。'}<br><button class="btn" style="margin-top:6px" data-act="settings">⚙️ 上傳設定</button></div>` : ''}
   <div class="mut">檔名（提交嗰刻香港時間）：</div><div class="fname">${esc(fileName(r, st === 'pend' ? new Date(r.upload.when) : undefined))}</div>
-  <button class="btn pri" style="width:100%;margin-top:12px;min-height:62px;font-size:20px" data-act="submit" ${err.length ? 'disabled' : ''}>📤 提交（上傳到公司 Drive）</button>
+  ${err.length ? `<div class="errbox" id="submit-hard"><b>要先改好 ${err.length} 項先可以提交。</b>撳下面會列出。未改好嘅資料留喺手機。</div>` : ''}
+  <button class="btn pri" type="button" style="width:100%;margin-top:12px;min-height:62px;font-size:20px" data-act="submit">📤 提交（上傳到公司 Drive）</button>
   ${canEditCancel(r) ? `<button class="btn" style="width:100%;margin-top:10px;min-height:52px;color:#9a3412;border-color:#fdba74" data-act="canceledit">✕ 取消修改（唔上傳，返去已上傳嗰份）</button>` : ''}
   ${st === 'pend' ? `<div class="errbox" style="margin-top:10px"><b>${UP_HARD.includes(r.upload.err) ? '未上傳：' + esc(upErrText(r.upload.err)) : '未上傳，請連網後再按提交'}</b>${r.upload.err && !UP_HARD.includes(r.upload.err) ? `<div class="mut">原因：${esc(upErrText(r.upload.err))}</div>` : ''}${r.upload.lastTry ? `<div class="mut">最後嘗試 ${stamp(r.upload.lastTry)}（第 ${r.upload.tries || 0} 次）· 有網會自動再試</div>` : ''}
     <button class="btn" style="width:100%;margin-top:8px" data-act="retryup">🔄 重新上傳</button></div>` : ''}
-  <div class="mut" style="margin-top:10px">上傳到公司 Google Drive「消防檢查App提交」，相片一齊上傳。唔會喺手機存任何檔案。上傳成功後，呢座喺手機嘅資料同相片會刪走，只留一行紀錄（☰「🔎 查閱紀錄」可以睇返）。</div>
+  <div class="mut" style="margin-top:10px">上傳到公司 Google Drive「消防檢查App提交」，相片一齊上傳。唔會喺手機另存檔案。上傳成功後，呢座同相片仍然留喺手機，可以改完再提交。</div>
   ${st === 'done' ? `<div class="okbox" style="margin-top:10px">✅ 舊版已提交（${stamp(r.submittedAt)}）</div>` : (st === 'draft' && (r.lastUploaded || r.submittedAt)) ? `<div class="warnbox" style="margin-top:10px">之前已提交（${stamp(r.lastUploaded || r.submittedAt)}），之後有修改，請再提交。</div>` : ''}</div>`;
 }
 
@@ -5604,7 +5607,7 @@ function fsdImport(r, o) {
 
 /* ---------- 直接上傳（v0.4.0）：提交 = POST 去公司 Google Drive 收件箱（用戶自己部署嘅 Apps Script）----------
    規則：「直接上傳唔可以儲存喺電話」→ 唔會喺手機寫任何 .json／相片檔；冇分享／下載。
-   上傳成功 → 刪走手機上呢座嘅資料同相片，只留一行紀錄（屋邨／座／日期／上傳時間）。
+   v0.6.579：上傳成功後呢座同相片仍然留喺手機，可以改完再提交。一行上傳紀錄照舊留低。
    冇網／失敗 → 「未上傳」留喺 App，有網自動再試。PIN 只存喺呢部手機，App 冇任何 token。 */
 const UPLOAD_URL_BUILTIN = "https://kitshun-edge.kitshunele.workers.dev/";
 const UP_MAX = 25 * 1024 * 1024;
@@ -5612,7 +5615,7 @@ const UP_HARD = ['stale_revision', 'bad_revises', 'bad_pin', 'server_pin_not_set
 const UP_MSG = { network: '連唔到伺服器（冇網？）', timeout: '上傳逾時', offline: '手機冇網絡', bad_pin: 'PIN 唔啱', server_pin_not_set: 'Apps Script 未設定 TECH_PIN',
   bad_schema: '資料唔齊（屋邨／座／日期）', too_large: '檔案太大（相片太多？上限 25 MB）', bad_json: '資料格式錯', bad_photos: '相片資料錯', no_url: '未設定上傳網址',
   no_pin: '未設定 PIN', stale_revision: '呢份已經有更新版本（有人改過），請喺「查閱紀錄」開最新版再改', bad_revises: 'Drive 搵唔到原本嗰份（可能已刪除），請聯絡公司', bad_reply: '伺服器回覆唔啱（網址啱唔啱？）', rate_limited: 'PIN 錯太多次，請 10 分鐘後再試', need_approval: '呢部手機未批准（資料留喺手機，公司批准之後自動上傳）', server_error: '伺服器出錯', http: '伺服器出錯' };
-let upBusy = false;
+let upBusy = false, upBusyRec = null;
 const UPLOAD_URL_OLD = ["https://script.google.com/macros/s/AKfycbzjpmrwK5WQPXpHwC26KCoITs56oDAyN7f9_qKJx44nsHB_8Hu5pDnquoi_mvnVKb8YnQ/exec", "https://script.google.com/macros/s/AKfycbww4v73DbqtGwKmx8Nbl3tX3lgjqrTuoow8UqSG27yOkdirP38l9N11-JFTisGrpvQ2/exec"]; /* 以前嘅公司網址（src/upload_url_old.txt）：手機設定存咗舊公司網址 → 當冇存，跟內置新網址 */
 function upCfg() { let u = String(Store.prefs.upUrl || '').trim(); if (u && u !== UPLOAD_URL_BUILTIN && UPLOAD_URL_OLD.includes(u)) u = '';
   return { url: String(u || UPLOAD_URL_BUILTIN || '').trim(), pin: String(Store.prefs.upPin || '').trim() }; }
@@ -5628,15 +5631,22 @@ async function gasCall(body, ms, pinTry) { // pinTry：提交頁 PIN 框試緊�
   const isRead = GAS_READS.has(act), tries = 3, retryHttp = isRead ? new Set([404, 408, 429, 502, 503, 504]) : new Set([404, 408, 429]);
   let lastHttp = 0;
   for (let i = 0; i < tries; i++) {
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms || 120000);
+    const limit = ms || 120000, ctl = new AbortController();
+    let timer = 0;
+    /* v0.6.579：iOS 有時 AbortController 唔結束 fetch，上傳會永遠 upBusy。計時到就一定當逾時，唔再只靠 abort。 */
+    const timeoutP = new Promise((_, rej) => { timer = setTimeout(() => { try { ctl.abort(); } catch (e0) {} rej(upErr('timeout')); }, limit); });
     let res;
     try { // text/plain = 「simple request」→ 冇 CORS preflight；Apps Script 會 302 轉去 googleusercontent，fetch 自動跟
-      res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload, redirect: 'follow', cache: 'no-store', credentials: 'omit', signal: ctl.signal });
+      res = await Promise.race([
+        fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload, redirect: 'follow', cache: 'no-store', credentials: 'omit', signal: ctl.signal }),
+        timeoutP
+      ]);
     } catch (e) {
-      clearTimeout(t);
-      if (isRead && i < tries - 1 && e && e.name !== 'AbortError') { await new Promise(r => setTimeout(r, 800 + i * 400)); continue; }
-      throw upErr(e && e.name === 'AbortError' ? 'timeout' : 'network');
-    } finally { clearTimeout(t); }
+      clearTimeout(timer);
+      const timed = !!(e && (e.code === 'timeout' || e.name === 'AbortError'));
+      if (isRead && i < tries - 1 && e && !timed) { await new Promise(r => setTimeout(r, 800 + i * 400)); continue; }
+      throw e && e.code ? e : upErr(timed ? 'timeout' : 'network');
+    } finally { clearTimeout(timer); }
     lastHttp = res.status;
     const txt = await res.text().catch(() => '');
     let o; try { o = JSON.parse(txt); } catch (e) {
@@ -5657,18 +5667,61 @@ function upProgress(r, msg) {
   m.innerHTML = `<div class="box" id="upbox"><h3>上傳緊…</h3><div>${esc(recTitle(r))}（${esc(r.date || '')}）</div><div class="upbar"><i></i></div><div class="mut" id="upmsg">${esc(msg)}</div><div class="mut" style="margin-top:6px">唔好熄 App，上傳完會自動通知你。</div></div>`;
   m.classList.add('show');
 }
+function submitRelease() { upBusy = false; upBusyRec = null; }
+function submitPaint() { /* 等一幀畫出「上傳緊」；rAF 唔嚟（背景分頁）都唔好卡死 */
+  return new Promise(res => {
+    let done = false; const finish = () => { if (!done) { done = true; res(); } };
+    try { requestAnimationFrame(() => requestAnimationFrame(finish)); } catch (e) { finish(); }
+    setTimeout(finish, 120);
+  });
+}
+/* v0.6.579：硬錯誤唔再用 disabled 吞 click。列出要改嘅項目；草稿唔刪。 */
+function submitHard(r) {
+  let err = [];
+  try { err = (issues(r).err) || []; } catch (e) { err = []; }
+  const li = a => `<li>${esc(a[0])}</li>`;
+  return ask('要先改好', `<div class="errbox"><b>要先改好先可以提交：</b><ul class="list">${err.map(li).join('')}</ul></div>呢座嘅資料仍然留喺手機，未上傳。`, '知道', null).then(() => {
+    try { const box = document.querySelector('main .errbox'); if (box && box.scrollIntoView) box.scrollIntoView({ block: 'center' }); } catch (e) {}
+  });
+}
+function submitBoom(r, e) {
+  submitRelease();
+  const msg = (e && (e.message || e.code)) ? String(e.message || e.code) : '未知錯誤';
+  try { const m = $('#modal'); if (m) m.classList.remove('show'); } catch (e2) {}
+  try { return ask('提交未完成', `<div class="errbox"><b>提交唔到：${esc(msg)}</b></div>呢座嘅資料仍然留喺手機，未上傳。可以再撳提交。`, '知道', null); }
+  catch (e3) { toast('提交唔到：' + msg + '。資料仍留喺手機。', 6000); }
+}
 async function doSubmit(r) {
-  if (upBusy) return toast('上傳緊，請等等');
-  if (!upPending(r)) { const when = new Date(); r.upload = { state: 'pending', queuedAt: r.updated, when: when.toISOString(), sid: r.id + '_' + compactTs(when), tries: 0 }; }
-  else r.upload.state = 'pending';
-  Store.flush(); render();
-  const { url, pin } = upCfg();
-  if (!url) { r.upload.err = 'no_url'; Store.flush(); render();
-    if (await ask('未上傳', `<div class="errbox">未上傳：${esc(upErrText(r.upload.err))}。</div>請喺 ☰ 選單 →「⚙️ 上傳設定」填好上傳網址同 PIN，再按提交。<br>呢座嘅資料仍然留喺 App（未上傳）。`, '去設定', '遲啲')) settings();
-    return; }
-  if (!pin) { r.upload.err = 'no_pin'; Store.flush(); render(); return pinPrompt(r); } // v0.4.6：第一次提交 → 即場輸入 PIN
-  if (navigator.onLine === false) { r.upload.err = 'offline'; Store.flush(); render(); return upFailBox(r); }
-  return uploadRec(r, true);
+  if (!r) return submitBoom(null, upErr('bad_json', '搵唔到呢份草稿'));
+  let hard = [];
+  try { hard = (issues(r).err) || []; } catch (e) { return submitBoom(r, e); }
+  if (hard.length) return submitHard(r); /* 黃色「可以照交」唔喺 err，仍然可以交 */
+  if (upBusy) {
+    const show = (upBusyRec && Store.get(upBusyRec.id)) ? upBusyRec : r;
+    try { upProgress(show, '上傳緊，請等等'); } catch (e) { return submitBoom(r, e); }
+    toast('上傳緊，請等等', 4500);
+    return;
+  }
+  try {
+    if (!upPending(r)) { const when = new Date(); r.upload = { state: 'pending', queuedAt: r.updated, when: when.toISOString(), sid: r.id + '_' + compactTs(when), tries: 0 }; }
+    else { r.upload.state = 'pending'; delete r.upload.err; }
+    upBusy = true; upBusyRec = r; /* 先鎖住，等下面讓出畫面時 autoRetry 唔會搶走 */
+    try { upProgress(r, '準備資料…'); } catch (e) {}
+    await submitPaint(); /* 先畫「上傳緊」，再重畫頁；唔好喺 click 入面即刻拆走個掣 */
+    try { Store.flush(); } catch (e) {}
+    let renderErr = null;
+    try { render(); } catch (e) { renderErr = e; }
+    if (r.upload && !(r.updated <= r.upload.queuedAt)) r.upload.queuedAt = r.updated;
+    try { Store.flush(); } catch (e) {}
+    if (renderErr) { try { render(); } catch (e) {} return submitBoom(r, renderErr); }
+    const { url, pin } = upCfg();
+    if (!url) { submitRelease(); r.upload.err = 'no_url'; Store.flush(); try { render(); } catch (e) {}
+      if (await ask('未上傳', `<div class="errbox">未上傳：${esc(upErrText(r.upload.err))}。</div>請喺 ☰ 選單 →「⚙️ 上傳設定」填好上傳網址同 PIN，再按提交。<br>呢座嘅資料仍然留喺 App（未上傳）。`, '去設定', '遲啲')) settings();
+      return; }
+    if (!pin) { submitRelease(); r.upload.err = 'no_pin'; Store.flush(); try { render(); } catch (e) {} return pinPrompt(r); } // v0.4.6：第一次提交 → 即場輸入 PIN
+    if (navigator.onLine === false) { submitRelease(); r.upload.err = 'offline'; Store.flush(); try { render(); } catch (e) {} return upFailBox(r); }
+    return await uploadRec(r, true);
+  } catch (e) { return submitBoom(r, e); }
 }
 function upFailBox(r) {
   const c = r.upload.err, hard = UP_HARD.includes(c);
@@ -5677,8 +5730,10 @@ function upFailBox(r) {
     : `<div class="errbox"><b>未上傳，請連網後再按提交</b></div><div class="mut">原因：${esc(upErrText(c))}</div>呢座嘅資料仍然留喺 App（未上傳）。有網絡時 App 會自動再試。`, '知道', null);
 }
 async function uploadRec(r, ui) {
-  const u = r.upload; if (!u || upBusy) return false;
-  upBusy = true; u.tries = (u.tries || 0) + 1; u.lastTry = new Date().toISOString();
+  const u = r.upload; if (!u || (upBusy && upBusyRec !== r)) return false;
+  const owned = !upBusy;
+  if (owned) { upBusy = true; upBusyRec = r; }
+  u.tries = (u.tries || 0) + 1; u.lastTry = new Date().toISOString();
   let res = null, err = null, name = '';
   try {
     if (ui) upProgress(r, '準備資料…');
@@ -5693,13 +5748,13 @@ async function uploadRec(r, ui) {
     if (ui) { const el = $('#upmsg'); if (el) el.textContent = `上傳緊 ${(size / 1048576).toFixed(1)} MB（${photos.length} 張相）…`; }
     res = await gasCall(body);
   } catch (e) { err = e; }
-  upBusy = false;
+  finally { submitRelease(); }
   if (res && res.ok) { await upDone(r, res, name, ui); return true; }
   u.err = res ? (res.error || 'server_error') : ((err && err.code) || 'network');
   if (u.err === 'server_error' && res && res.detail) u.detail = String(res.detail).slice(0, 120); else delete u.detail;
   u.state = UP_HARD.includes(u.err) ? 'error' : 'pending';
   Store.flush();
-  if (ui) { $('#modal').classList.remove('show'); render(); await upFailBox(r); } else if (cur.view !== 'lookup') render();
+  if (ui) { $('#modal').classList.remove('show'); try { render(); } catch (e) {} await upFailBox(r); } else if (cur.view !== 'lookup') { try { render(); } catch (e) {} }
   return false;
 }
 async function upDone(r, res, name, ui) {
@@ -5714,16 +5769,19 @@ async function upDone(r, res, name, ui) {
   Store.prefs.lastQ = { q: JSON.parse(JSON.stringify(r.q || {})), estate: Object.assign({}, r.estate), title: recTitle(r), technician: r.technician || '', record_id: r.id, file: name, c2extra: (r.c2 || {})._extra ? Object.assign({}, r.c2._extra) : null, at };
   { const lq = Object.assign({ date: r.date || '', itype: r.itype || '' }, Store.prefs.lastQ), k = qhKey(lq);
     Store.prefs.qHist = [lq].concat((Store.prefs.qHist || []).filter(x => qhKey(x) !== k)).slice(0, 40); }
-  const edited = r.updated > r.upload.queuedAt; // 上傳途中又改過 → 保留新改動做草稿
-  if (edited) { r.lastUploaded = at; delete r.upload; }
-  else { for (const p of (r.photos || [])) { try { await PhotoDB.del(p.id); } catch (e) { } thumbs.delete(p.id); }
-    const _uid = r.id; Store.recs = Store.recs.filter(x => x.id !== r.id);
-    try { if (typeof fsddDeleteCloud === 'function') fsddDeleteCloud(_uid); } catch (e) {} }
+  const edited = !!(r.upload && r.updated > r.upload.queuedAt); // 上傳途中又改過 → 新改動未包括喺今次上傳
+  r.lastUploaded = at;
+  if (!edited) r.submittedAt = at; /* 上傳途中改過就唔當今次已涵蓋，徽章維持要再交 */
+  r.submitCount = (r.submitCount || 0) + 1;
+  delete r.upload;
+  /* v0.6.579：唔刪答案同相片，呢座仍然可以開、改、再提交 */
+  try { if (typeof fsddDeleteCloud === 'function') fsddDeleteCloud(r.id); } catch (e) {}
   Store.flush();
+  const keepNote = edited ? '上傳途中你改過資料，新改動仍然留喺手機，要再提交。' : '呢座同相片仍然留喺手機，可以改完再提交。';
   if (ui) { $('#modal').classList.remove('show');
-    if (!edited) go('#/fire'); else render();
-    await ask('已上傳 ✅', `<div class="okbox">「${esc(line.block)}」（${esc(line.date)}）已經上傳到公司 Google Drive。</div><div class="fname">${esc(name)}</div>${edited ? '上傳途中你改過資料，新改動仍然留喺手機，要再提交。' : '手機上呢座嘅資料同相片已經刪走，只留一行上傳紀錄。'}${revNote}`, '知道', null);
-  } else { toast(`已自動上傳：${line.block} ✅`, 3500); if (!edited && cur.view === 'rec' && cur.id === r.id) go('#/fire'); else render(); }
+    try { render(); } catch (e) {}
+    await ask('已上傳 ✅', `<div class="okbox">「${esc(line.block)}」（${esc(line.date)}）已經上傳到公司 Google Drive。</div><div class="fname">${esc(name)}</div>${keepNote}${revNote}`, '知道', null);
+  } else { toast(`已自動上傳：${line.block} ✅`, 3500); try { render(); } catch (e) {} }
 }
 async function autoRetry(force) { // force：啱啱有網／改咗設定 → 唔等 20 秒
   if (upBusy || navigator.onLine === false) return; const { url, pin } = upCfg(); if (!url || !pin) return;
@@ -20245,10 +20303,13 @@ function newRecord(copy, pick) {
   go(`#/r/${r.id}/basic`);
 }
 document.addEventListener('click', async e => {
-  const inQsel = !!(e.target.closest && e.target.closest('.qsel'));
+  const tgt = (e.target && e.target.closest) ? e.target : (e.target && e.target.parentElement);
+  const inQsel = !!(tgt && tgt.closest && tgt.closest('.qsel'));
   const selWas = qSelOpen;
   if (qSelOpen && !inQsel) qSelOpen = '';
-  const el = e.target.closest('[data-act]'); if (!el || el.disabled) {
+  const el = tgt && tgt.closest ? tgt.closest('[data-act]') : null;
+  /* v0.6.579：disabled 掣喺 iOS 唔會送 click。提交掣本身唔再 disabled；如果仍然 disabled 都要有反應。 */
+  if (!el || (el.disabled && el.dataset.act !== 'submit')) {
     if (selWas && !qSelOpen && cur.view === 'rec' && cur.step === 'q') render();
     return;
   }
@@ -20433,7 +20494,7 @@ document.addEventListener('click', async e => {
     case 'delrec': { if (!(await ask('刪除呢個紀錄？', `「${esc(recTitle(r))}」嘅所有資料同相片會喺呢部手機刪走，冇得救返。`, '刪除', '取消'))) return;
       for (const p of (r.photos || [])) await PhotoDB.del(p.id); const _did = r.id; Store.recs = Store.recs.filter(x => x.id !== r.id); Store.flush(); try { if (typeof fsddDeleteCloud === 'function') fsddDeleteCloud(_did); } catch (e) {} return go('#/fire'); }
     case 'canceledit': return cancelEdit(r);
-    case 'submit': return doSubmit(r);
+    case 'submit': try { return await doSubmit(r); } catch (e2) { return submitBoom(r, e2); }
     case 'retryup': if (r && r.upload) { r.upload.state = 'pending'; return navigator.onLine === false ? (r.upload.err = 'offline', Store.flush(), render(), upFailBox(r)) : uploadRec(r, true); } return;
     case 'settings': $('#modal').classList.remove('show'); return settings();
     case 'lookup': $('#modal').classList.remove('show'); return go('#/records');
@@ -20623,7 +20684,7 @@ function help() {
   <li>所有嘢自動儲存喺手機，冇網都用得。</li>
   <li>問卷答「有」嘅系統會多出「消防處·…」頁：消防處年檢核對表（照官方通函），逐項揀 是／否／不適用；「否」要寫備註（位置）。</li>
   <li>最後去「提交」：直接上傳到公司 Google Drive（第一次要喺 ☰「⚙️ 上傳設定」填網址同 PIN）。唔會喺手機存檔。</li>
-  <li>上傳成功後，手機上嗰座嘅資料同相片會刪走，只留一行紀錄；要睇返就用 ☰「🔎 查閱紀錄」。要刪其中一份，撳「刪除」再輸入主管密碼（唔係師傅 PIN）。</li>
+  <li>上傳成功後，呢座同相片仍然留喺手機，可以改完再提交。☰「🔎 查閱紀錄」仍然可以睇已上傳嘅一份；要刪其中一份，撳「刪除」再輸入主管密碼（唔係師傅 PIN）。</li>
   <li>冇網就顯示「未上傳」，有網會自動再試，或者撳「🔄 重新上傳」。</li></ol>`, '知道', null);
 }
 /* JSON（App 提交格式）→ 手機紀錄。opt.keepId：用返原 record_id（✏️ 修改）；opt.photo(p)：攞相（回傳 base64 或 null）；opt.folder：原資料夾 id（攞唔到嘅相留引用） */
