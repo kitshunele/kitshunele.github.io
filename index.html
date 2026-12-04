@@ -723,7 +723,7 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
 const APP_VERSION = '0.6.579';
-/* v0.6.579：提交掣撳咗一定有反應。硬錯誤（例如剔咗「否」未寫備註）唔再用 disabled 吞咗 iOS 嘅 click——畫面只見到黃色「可以照交」、紅框又捲咗去頂欄底，撳落去完全冇聲。而家掣保持可撳；有硬錯誤就列出要先改好嘅項目，草稿留喺手機。只有黃色「可以照交」仍然上傳。已經上傳緊再撳會再顯示「上傳緊」畫面。意外錯誤會彈出說明。fetch 逾時唔再只靠 abort（iOS 有時 abort 唔結束請求，upBusy 會卡死）。 */
+/* v0.6.579：提交掣撳咗一定有反應。未揀樓名、未填日期、未揀年檢／半年檢仍然要先改好。剔咗「否」未寫備註（同選擇表 X 未寫原因）只係黃色「可以照交」，撳提交會上傳。已經上傳緊再撳會再顯示「上傳緊」。意外錯誤會彈出說明，草稿留喺手機。fetch 逾時唔再只靠 abort。上傳成功後呢座同相片仍然留喺手機，可以改完再提交。 */
 /* v0.6.578：消防處年檢核對表是、否、不適用都用 0.6.577 嗰支手寫斜線（左下至右上、微彎、圓頭、色 #1565c0）。角度、長短、彎度、起止、線粗跟種子，鄰格唔係副本。是／否／不適用三欄（花灑正文同 8.a、水缸、供水、偵測、火警鐘、栓轆，同其他有三欄嘅核對表）三格都畫斜線，唔再用正常剔。「如不適用，跳過此項」段框同樣係斜線。預設可以稍為伸出印刷括號；fit／hw（包括花灑 8.a 是）再長但仍收喺括號入面。單格 mode=y：是仍然係正常剔，不適用仍然係斜線，否仍然係叉。錨點、tickmap、問答、表一／表二、0.6.575 表頭參考編號同頁腳註冊編號、0.6.576 已取消嘅上水泵 T 行、GAS、app_data 唔郁。 */
 /* v0.6.577：消防處年檢核對表不適用斜線（mode=y 單格，包括 fit／hw）再拉長，每格跟種子唔同，手寫微彎。左下至右上一筆、圓頭、色 #1565c0。角度、長短、彎度、起止、線粗都變，鄰格唔係副本。預設可以稍為伸出印刷括號；fit／hw 再長但仍收喺括號入面。是／否，同不適用欄嘅正常剔（xNeatTick／fsdDrawTickOv），唔改返斜劃。段跳過、表一／表二、錨點、tickmap、問答、0.6.570–0.6.572 表一手寫、0.6.576 已取消嘅上水泵 T 行、頁腳、表頭參考編號、GAS、app_data 唔郁。 */
 /* v0.6.576：消防水缸年檢核對表表一取消 M6 自動加行。M6「有冇上水泵?」＝有唔再加用途 T、水缸位置「地下」、系統留空嗰行，亦唔再發明「地下」。取消 M6 都唔留低呢行。師傅自己揀上水缸仍然寫用途 T、系統留空，水缸位置用打咗嘅原字。其他缸種對系統／用途、數量、存水量、石屎缸→RC、纖維缸→GRP、fdsT1Place（屋邨，樓名）照舊。唔填備註。M6 題目字、0.6.570–0.6.575 寫法同頁腳、GAS、app_data 唔郁。 */
@@ -3564,14 +3564,15 @@ function issues(r) {
   if (!has(r.date)) err.push(['未填檢查日期', 'basic']);
   if (!ITYPE[r.itype]) err.push(['未揀「年檢／半年檢」', 'basic']);
   FORM_KEYS.forEach(k => { if (!formVisible(r, k)) return; const p = prog(r, k);
-    FORMS[k].items.forEach(it => { const a = itemVal(r, k, it); if (itemMode(r, it) === 'ask' && a && a.v === 'X' && !has((a.note || '').trim())) err.push([`${FORMS[k].title} ${it.id}：揀咗 X 但未寫原因`, k]); });
+    /* v0.6.579：X 未寫原因同消防處「否」未寫備註一樣，可以照交，唔擋上傳。唔會自動寫原因。 */
+    FORMS[k].items.forEach(it => { const a = itemVal(r, k, it); if (itemMode(r, it) === 'ask' && a && a.v === 'X' && !has((a.note || '').trim())) warn.push([`${FORMS[k].title} ${it.id}：揀咗 X 但未寫原因`, k]); });
     if (p.done < p.total) warn.push([`${FORMS[k].title}：仲有 ${p.total - p.done} 項未揀`, k]); });
   const pq = prog(r, 'q'); if (pq.done < pq.total) warn.push([`問卷仲有 ${pq.total - pq.done} 條未答`, 'q']);
   if (formVisible(r, 'C1U')) { const p = prog(r, 'TR-C2U'); if (p.done < p.total) warn.push([`TR-C2 上水泵：${p.total - p.done} 行讀數未齊`, 'TR-C2U']); }
   if (formVisible(r, 'C1S')) { const p = prog(r, 'TR-C2S'); if (p.done < p.total) warn.push([`TR-C2 花灑泵：${p.total - p.done} 行讀數未齊`, 'TR-C2S']); }
   if (formVisible(r, 'C1')) { const p = prog(r, 'TR-C2'); if (p.done < p.total) warn.push([`TR-C2 消防泵：${p.total - p.done} 行讀數未齊`, 'TR-C2']); }
   FSD.forEach(c => { if (!fsdVisible(r, c)) return; const k = 'FSD-' + c.key, m = fsdMissing(r, c.key), p = fsdProg(r, c.key);
-    m.filter(x => /否 未寫備註/.test(x.code)).forEach(x => err.push([`${c.title} ${x.code.replace('（否 未寫備註）', '')}：揀咗「否」但未寫備註`, k]));
+    m.filter(x => /否 未寫備註/.test(x.code)).forEach(x => warn.push([`${c.title} ${x.code.replace('（否 未寫備註）', '')}：揀咗「否」但未寫備註`, k]));
     const rest = m.length - p.err; if (rest > 0) warn.push([`${c.title}（${c.version}）：仲有 ${rest} 項未填`, k]); });
   if (h2Visible(r)) { const p = prog(r, 'TR-H2'); if (p.done < p.total) warn.push([`${isHalf(r) ? 'TR-G2' : 'TR-H2'}：${p.total - p.done} 格主要讀數未填`, 'TR-H2']); }
   return { err, warn };
@@ -3600,7 +3601,7 @@ function stepSubmit(r) {
   ${canEditCancel(r) ? `<button class="btn" style="width:100%;margin-top:10px;min-height:52px;color:#9a3412;border-color:#fdba74" data-act="canceledit">✕ 取消修改（唔上傳，返去已上傳嗰份）</button>` : ''}
   ${st === 'pend' ? `<div class="errbox" style="margin-top:10px"><b>${UP_HARD.includes(r.upload.err) ? '未上傳：' + esc(upErrText(r.upload.err)) : '未上傳，請連網後再按提交'}</b>${r.upload.err && !UP_HARD.includes(r.upload.err) ? `<div class="mut">原因：${esc(upErrText(r.upload.err))}</div>` : ''}${r.upload.lastTry ? `<div class="mut">最後嘗試 ${stamp(r.upload.lastTry)}（第 ${r.upload.tries || 0} 次）· 有網會自動再試</div>` : ''}
     <button class="btn" style="width:100%;margin-top:8px" data-act="retryup">🔄 重新上傳</button></div>` : ''}
-  <div class="mut" style="margin-top:10px">上傳到公司 Google Drive「消防檢查App提交」，相片一齊上傳。唔會喺手機存任何檔案。上傳成功後，呢座喺手機嘅資料同相片會刪走，只留一行紀錄（☰「🔎 查閱紀錄」可以睇返）。</div>
+  <div class="mut" style="margin-top:10px">上傳到公司 Google Drive「消防檢查App提交」，相片一齊上傳。唔會喺手機另存檔案。上傳成功後，呢座同相片仍然留喺手機，可以改完再提交。</div>
   ${st === 'done' ? `<div class="okbox" style="margin-top:10px">✅ 舊版已提交（${stamp(r.submittedAt)}）</div>` : (st === 'draft' && (r.lastUploaded || r.submittedAt)) ? `<div class="warnbox" style="margin-top:10px">之前已提交（${stamp(r.lastUploaded || r.submittedAt)}），之後有修改，請再提交。</div>` : ''}</div>`;
 }
 
@@ -5606,7 +5607,7 @@ function fsdImport(r, o) {
 
 /* ---------- 直接上傳（v0.4.0）：提交 = POST 去公司 Google Drive 收件箱（用戶自己部署嘅 Apps Script）----------
    規則：「直接上傳唔可以儲存喺電話」→ 唔會喺手機寫任何 .json／相片檔；冇分享／下載。
-   上傳成功 → 刪走手機上呢座嘅資料同相片，只留一行紀錄（屋邨／座／日期／上傳時間）。
+   v0.6.579：上傳成功後呢座同相片仍然留喺手機，可以改完再提交。一行上傳紀錄照舊留低。
    冇網／失敗 → 「未上傳」留喺 App，有網自動再試。PIN 只存喺呢部手機，App 冇任何 token。 */
 const UPLOAD_URL_BUILTIN = "https://kitshun-edge.kitshunele.workers.dev/";
 const UP_MAX = 25 * 1024 * 1024;
@@ -5768,16 +5769,19 @@ async function upDone(r, res, name, ui) {
   Store.prefs.lastQ = { q: JSON.parse(JSON.stringify(r.q || {})), estate: Object.assign({}, r.estate), title: recTitle(r), technician: r.technician || '', record_id: r.id, file: name, c2extra: (r.c2 || {})._extra ? Object.assign({}, r.c2._extra) : null, at };
   { const lq = Object.assign({ date: r.date || '', itype: r.itype || '' }, Store.prefs.lastQ), k = qhKey(lq);
     Store.prefs.qHist = [lq].concat((Store.prefs.qHist || []).filter(x => qhKey(x) !== k)).slice(0, 40); }
-  const edited = r.updated > r.upload.queuedAt; // 上傳途中又改過 → 保留新改動做草稿
-  if (edited) { r.lastUploaded = at; delete r.upload; }
-  else { for (const p of (r.photos || [])) { try { await PhotoDB.del(p.id); } catch (e) { } thumbs.delete(p.id); }
-    const _uid = r.id; Store.recs = Store.recs.filter(x => x.id !== r.id);
-    try { if (typeof fsddDeleteCloud === 'function') fsddDeleteCloud(_uid); } catch (e) {} }
+  const edited = !!(r.upload && r.updated > r.upload.queuedAt); // 上傳途中又改過 → 新改動未包括喺今次上傳
+  r.lastUploaded = at;
+  if (!edited) r.submittedAt = at; /* 上傳途中改過就唔當今次已涵蓋，徽章維持要再交 */
+  r.submitCount = (r.submitCount || 0) + 1;
+  delete r.upload;
+  /* v0.6.579：唔刪答案同相片，呢座仍然可以開、改、再提交 */
+  try { if (typeof fsddDeleteCloud === 'function') fsddDeleteCloud(r.id); } catch (e) {}
   Store.flush();
+  const keepNote = edited ? '上傳途中你改過資料，新改動仍然留喺手機，要再提交。' : '呢座同相片仍然留喺手機，可以改完再提交。';
   if (ui) { $('#modal').classList.remove('show');
-    if (!edited) go('#/fire'); else render();
-    await ask('已上傳 ✅', `<div class="okbox">「${esc(line.block)}」（${esc(line.date)}）已經上傳到公司 Google Drive。</div><div class="fname">${esc(name)}</div>${edited ? '上傳途中你改過資料，新改動仍然留喺手機，要再提交。' : '手機上呢座嘅資料同相片已經刪走，只留一行上傳紀錄。'}${revNote}`, '知道', null);
-  } else { toast(`已自動上傳：${line.block} ✅`, 3500); if (!edited && cur.view === 'rec' && cur.id === r.id) go('#/fire'); else render(); }
+    try { render(); } catch (e) {}
+    await ask('已上傳 ✅', `<div class="okbox">「${esc(line.block)}」（${esc(line.date)}）已經上傳到公司 Google Drive。</div><div class="fname">${esc(name)}</div>${keepNote}${revNote}`, '知道', null);
+  } else { toast(`已自動上傳：${line.block} ✅`, 3500); try { render(); } catch (e) {} }
 }
 async function autoRetry(force) { // force：啱啱有網／改咗設定 → 唔等 20 秒
   if (upBusy || navigator.onLine === false) return; const { url, pin } = upCfg(); if (!url || !pin) return;
@@ -20680,7 +20684,7 @@ function help() {
   <li>所有嘢自動儲存喺手機，冇網都用得。</li>
   <li>問卷答「有」嘅系統會多出「消防處·…」頁：消防處年檢核對表（照官方通函），逐項揀 是／否／不適用；「否」要寫備註（位置）。</li>
   <li>最後去「提交」：直接上傳到公司 Google Drive（第一次要喺 ☰「⚙️ 上傳設定」填網址同 PIN）。唔會喺手機存檔。</li>
-  <li>上傳成功後，手機上嗰座嘅資料同相片會刪走，只留一行紀錄；要睇返就用 ☰「🔎 查閱紀錄」。要刪其中一份，撳「刪除」再輸入主管密碼（唔係師傅 PIN）。</li>
+  <li>上傳成功後，呢座同相片仍然留喺手機，可以改完再提交。☰「🔎 查閱紀錄」仍然可以睇已上傳嘅一份；要刪其中一份，撳「刪除」再輸入主管密碼（唔係師傅 PIN）。</li>
   <li>冇網就顯示「未上傳」，有網會自動再試，或者撳「🔄 重新上傳」。</li></ol>`, '知道', null);
 }
 /* JSON（App 提交格式）→ 手機紀錄。opt.keepId：用返原 record_id（✏️ 修改）；opt.photo(p)：攞相（回傳 base64 或 null）；opt.folder：原資料夾 id（攞唔到嘅相留引用） */
