@@ -723,7 +723,7 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
 const APP_VERSION = '0.6.572';
-/* v0.6.572：供水系統年檢核對表表一，鄰行同一句唔好似複印。G/F、消防上水缸、第 4 欄（例如天台 消防缸、街龍頭缸）同出水壓力，每格手寫跟自己嘅種子微變斜、筆畫闊窄、字距同格內位置，仍然係表一手寫，墨收喺格入面。出水壓力大細仍然同 G/F 同一個級數。字句唔改：上水泵樓層仍然 fsdFloorInk（g／G → G/F；天台維持天台）；第 3 欄仍然寫「消防上水缸」，居中；第 4 欄仍然係 M14 樓層加已揀嘅缸（消防缸、花灑缸、水簾缸、街龍頭缸、水種缸、上水缸），用「、」接。消防水缸年檢核對表表一、問答字、下拉、GAS 唔郁。唔上傳 app_data。 */
+/* v0.6.572：供水系統年檢核對表表一，鄰行同一句唔好似複印，但仍然係同一支手。G/F、消防上水缸、第 4 欄（例如天台 消防缸、街龍頭缸）同出水壓力都居中喺自己格。只係少少斜、筆畫闊窄、字距跟行變，字高大細唔跳，唔挪左、右、上、下。出水壓力大細仍然同 G/F 同一個級數，墨收喺格入面。字句唔改：上水泵樓層仍然 fsdFloorInk（g／G → G/F；天台維持天台）；第 3 欄仍然寫「消防上水缸」；第 4 欄仍然係 M14 樓層加已揀嘅缸（消防缸、花灑缸、水簾缸、街龍頭缸、水種缸、上水缸），用「、」接。消防水缸年檢核對表表一、問答字、下拉、GAS 唔郁。唔上傳 app_data。 */
 /* v0.6.571：消防水缸年檢核對表 表一（官方 PDF 第 4 頁）跟問卷。M14 第一個缸種下拉標籤係「水缸種類」（第2個缸、第3個缸、第4個缸唔改；M14「打水上去水缸係幾樓？」唔改；標籤唔寫上表）。下拉：消防缸、花灑缸、水簾缸、街龍頭缸、水種缸、上水缸（花灑缸係灑）。已揀嘅 M14_TANK_1…4 逐行寫系統同用途，空嘅、請揀、取消唔開行。系統：消防缸、水種缸 → FH/HR；花灑缸 → SPR；水簾缸 → 水簾；街龍頭缸 → 街龍頭；上水缸留空。用途：花灑缸、消防缸、街龍頭缸、水簾缸 → S；水種缸 → P；上水缸 → T。揀咗缸種先出水缸位置（原字，唔改 G/F）、數量（1–5）、幾大容量、種類（石屎缸→RC、纖維缸→GRP）；清走缸種就收埋並清呢四格。M6「有冇上水泵?」＝有就喺後面加一行，用途 T，水缸位置寫「地下」，系統留空；T 行唔填數量、存水量、種類、備註。每一行「水缸供水的消防裝置所屬建築物／處所」跟 fdsT1Place：屋邨，樓名。唔填備註，唔填 J，題目字唔寫上表。供水表一寫法、剔號、M14 題目、GAS、app_data 唔郁。 */
 /* v0.6.570：供水表一第 4 欄「由上水泵注水的水缸所在樓層及位置」（唔係左邊「由上水泵注水的水缸」）。M10／M11 有實數、本身已經寫緊嘅泵行先填呢格。M14 樓層用 fsdFloorInk（天台維持天台；g／G → G/F），跟住已揀嘅缸（M14_TANK_1…4 原字：消防缸、花灑缸、水簾缸、街龍頭缸；請揀／取消／空格唔計），中間一個空格，缸同缸用「、」。例如「天台 消防缸、花灑缸」。兩行泵同一句。只得樓層就寫樓層，只得缸就寫缸，兩邊都空就留空。太長先換行，或者稍為縮，仍然係表一手寫，收喺呢格入面。出水壓力數字居中，大細同樓層 G/F 一樣，收喺壓力格。寫緊嘅泵行，第 3 欄固定寫「消防上水缸」（唔跟缸種下拉），居中，收喺格入面。上水泵樓層、編號、剔號、頁腳、問答字、下拉選項、GAS 唔郁。唔上傳 app_data。 */
 /* v0.6.569：年檢核對表剔號改左下至右上一筆（手寫微彎斜劃，圓頭），唔再左短右長 V。斜劃再拉長；角度、長短、彎度、起止、線粗跟種子各不相同，鄰格唔係副本。是／否／不適用（ynn 三格）、段跳過、表一／表二、box.fit、box.hw 都同一支筆，色仍然 #1565c0。預設可以稍為伸出印刷括號；fit／hw 再長但仍收喺括號入面。mode=y 嘅否叉（fsdDrawXOv）同不適用斜線方向唔改。錨點、tickmap、問答、表一數字／樓層／壓力、頁腳、樓層墨、M14 缸種、GAS、app_data 唔郁。 */
@@ -6528,7 +6528,7 @@ function xHwCenter(ctx, text, x0, x1, y, size, seed, wob) {
 }
 function xHwCenterBox(ctx, text, x0, y0, x1, y1, size, seed, wob, hand) {
   /* 墨跡中心對正格（x0,y0）–（x1,y1），y 向下，同 pdf.js。筆跡同 xHwText（表一手寫）。太闊或太高先縮，唔截字。
-     v0.6.572：hand 可選。有 hand 先喺格入面挪位，等鄰格唔好似同一張印。冇 hand 仍然居中。 */
+     hand 只改筆跡（斜、筆畫、字距），墨跡仍然居中，唔挪位。 */
   const s = String(text == null ? '' : text).trim();
   if (!s || !(x1 > x0) || !(y1 > y0)) return x0;
   const spanW = x1 - x0, spanH = y1 - y0;
@@ -6563,20 +6563,8 @@ function xHwCenterBox(ctx, text, x0, y0, x1, y1, size, seed, wob, hand) {
     g = place(sz);
   }
   if (!(g.inkW > 0) || !(g.inkH > 0)) return x0;
-  let left = x0 + (spanW - g.inkW) / 2;
-  let top = y0 + (spanH - g.inkH) / 2;
-  if (h) {
-    const slackX = Math.max(0, spanW - g.inkW);
-    const slackY = Math.max(0, spanH - g.inkH);
-    const px = Math.max(-1, Math.min(1, Number(h.placeX) || 0));
-    const py = Math.max(-1, Math.min(1, Number(h.placeY) || 0));
-    left += px * slackX * 0.5;
-    top += py * slackY * 0.5;
-    if (left < x0) left = x0;
-    if (top < y0) top = y0;
-    if (left + g.inkW > x1) left = Math.max(x0, x1 - g.inkW);
-    if (top + g.inkH > y1) top = Math.max(y0, y1 - g.inkH);
-  }
+  const left = x0 + (spanW - g.inkW) / 2;
+  const top = y0 + (spanH - g.inkH) / 2;
   ctx.drawImage(g.off, left - g.minX, top - g.minY);
   return left + g.inkW;
 }
@@ -10676,32 +10664,25 @@ function fsdWsInkLines(lines, size, seedKey, hand) {
   return { off, minX, minY, inkW: maxX >= minX ? maxX - minX + 1 : 0, inkH: maxY >= minY ? maxY - minY + 1 : 0, base: base0, nLines: lines.length };
 }
 function fsdWsT1Hand(tag, rowIndex) {
-  /* 供水系統年檢核對表表一：鄰行、鄰格唔好似同一張印。斜向相反，筆畫闊窄、字距、高低、格內位置跟格變。
-     字高大細只微調，出水壓力仍然同 G/F 同一個級數。種子跟欄同行，刷新唔會跳。 */
-  const slot = tag === 'pfloor' ? 0 : tag === 'tank' ? 1 : tag === 'tfloor' ? 2 : tag === 'bar' ? 3 : 4;
-  const rnd = xHwRng(xHwSeed('wst1hand:' + tag + ':' + rowIndex));
-  const rowFlip = (rowIndex & 1) ? 1 : -1;
-  const slotFlip = ((rowIndex + slot) & 1) ? 1 : -1;
-  /* 同一行嘅字高大細跟行，出水壓力同 G/F 同一個級數。斜、字距、位置跟格，鄰格唔好似複印。 */
+  /* 供水系統年檢核對表表一：同一行係同一支手。下一行寫多次，只係少少斜、筆畫闊窄、字距。
+     字高大細唔跳，出水壓力同 G/F 同一個級數。唔挪位。種子跟行，刷新唔會跳。 */
+  const rnd = xHwRng(xHwSeed('wst1hand:row' + rowIndex));
+  const flip = (rowIndex & 1) ? 1 : -1;
+  const lean = 1.7 + rnd() * 0.35;
+  const stroke = 0.02 + rnd() * 0.008;
+  const gap = 0.022 + rnd() * 0.008;
   return {
-    slantAdd: slotFlip * (3.6 + rnd() * 1.2),
-    sizeMul: 1 + rowFlip * (0.012 + rnd() * 0.012),
-    sx: 1 + rowFlip * (0.035 + rnd() * 0.015),
-    sy: 1 - rowFlip * (0.01 + rnd() * 0.008),
-    space: 1 + slotFlip * (0.04 + rnd() * 0.02),
-    wave: 1 + slotFlip * 0.22,
-    rhythmAmp: 0.028 + rnd() * 0.016,
-    rhythm: 1.05 + rnd() * 0.7,
-    phase: slotFlip * (0.9 + rnd() * 1.6),
-    jx: 0.028,
-    placeX: slotFlip * (0.48 + rnd() * 0.18),
-    placeY: -slotFlip * (0.22 + rnd() * 0.12)
+    slantAdd: flip * lean,
+    sizeMul: 1,
+    sx: 1 + flip * stroke,
+    sy: 1,
+    space: 1 + flip * gap,
+    wave: 1
   };
 }
 function fsdWsT1PutTank(ctx, text, rowIndex, scale) {
-  /* 表一手寫（xHwText、1.35、wob 0.55）。一行放得落就坐喺行底。
-     太長先換行，必要時稍為縮，墨跡收喺「由上水泵注水的水缸所在樓層及位置」格入面。
-     v0.6.572：每行自己嘅 hand，同一句唔好似複印。 */
+  /* 表一手寫（xHwText、1.35、wob 0.55）。墨跡居中喺「由上水泵注水的水缸所在樓層及位置」格。
+     太長先換行，必要時稍為縮。每行少少斜、筆畫、字距，唔挪位。 */
   const s = String(text == null ? '' : text).trim();
   if (!s || typeof xHwTextFit !== 'function' || typeof XHW_OK === 'undefined' || !XHW_OK) return;
   const G = FSD_WS_T1;
@@ -10722,47 +10703,30 @@ function fsdWsT1PutTank(ctx, text, rowIndex, scale) {
   const y1 = (bot - box.padY) * scale;
   const innerW = Math.max(8, x1 - x0);
   const innerH = Math.max(8, y1 - y0);
-  /* 右手邊留少少，字距拉開嗰行先唔會貼住直欄線。 */
-  const side = Math.max(3 * scale, innerW * 0.045);
-  const fitW = Math.max(8, innerW - side);
   const sz0 = 9 * scale * 1.35;
   let size = sz0;
   let g = null;
   for (let k = 0; k < 6; k++) {
-    const lines = fsdWsWrapLines(s, size, fitW * 1.12);
+    const lines = fsdWsWrapLines(s, size, innerW * 1.22);
     g = fsdWsInkLines(lines, size, 'wst1:tank' + rowIndex, hand);
-    if (g.inkW > 0 && g.inkH > 0 && g.inkW <= fitW && g.inkH <= innerH) break;
-    const fitX = g.inkW > 0 && g.inkW > fitW ? fitW / g.inkW : 1;
+    if (g.inkW > 0 && g.inkH > 0 && g.inkW <= innerW && g.inkH <= innerH) break;
+    const fitX = g.inkW > 0 && g.inkW > innerW ? innerW / g.inkW : 1;
     const fitY = g.inkH > 0 && g.inkH > innerH ? innerH / g.inkH : 1;
     size = size * Math.min(fitX, fitY) * 0.97;
     if (!(size > 7 * scale)) break;
   }
   if (!g || !(g.inkW > 0) || !(g.inkH > 0)) return;
-  let src = g.off, minX = g.minX, minY = g.minY, inkW = g.inkW, inkH = g.inkH, base = g.base;
-  if (inkW > fitW || inkH > innerH) {
-    const sc = Math.min(fitW / inkW, innerH / inkH) * 0.98;
+  let src = g.off, minX = g.minX, minY = g.minY, inkW = g.inkW, inkH = g.inkH;
+  if (inkW > innerW || inkH > innerH) {
+    const sc = Math.min(innerW / inkW, innerH / inkH) * 0.98;
     const c2 = document.createElement('canvas');
     c2.width = Math.max(1, Math.ceil(g.off.width * sc));
     c2.height = Math.max(1, Math.ceil(g.off.height * sc));
     c2.getContext('2d').drawImage(g.off, 0, 0, c2.width, c2.height);
     src = c2; minX *= sc; minY *= sc; inkW *= sc; inkH *= sc;
-    if (base != null) base *= sc;
   }
-  const slackX = Math.max(0, fitW - inkW);
-  const px = Math.max(-1, Math.min(1, Number(hand.placeX) || 0));
-  const left = x0 + ((px + 1) / 2) * slackX;
-  let topInk;
-  if ((g.nLines || 1) === 1 && base != null && yLine != null) {
-    topInk = yLine * scale - base + minY;
-    const room = Math.max(0, y1 - inkH - y0);
-    topInk += (Number(hand.placeY) || 0) * room * 0.5;
-  } else {
-    topInk = Math.max(y0, y1 - inkH);
-    const room = Math.max(0, topInk - y0);
-    topInk += (Number(hand.placeY) || 0) * room * 0.5;
-  }
-  if (topInk < y0) topInk = y0;
-  if (topInk + inkH > y1) topInk = Math.max(y0, y1 - inkH);
+  const left = x0 + (innerW - inkW) / 2;
+  const topInk = y0 + (innerH - inkH) / 2;
   ctx.drawImage(src, left - minX, topInk - minY);
 }
 function fsdOvFillWsT1(ctx, cExp, o, scale) {
