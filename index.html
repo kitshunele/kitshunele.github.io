@@ -723,7 +723,7 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
 const APP_VERSION = '0.6.570';
-/* v0.6.570：供水表一第 4 欄「由上水泵注水的水缸所在樓層及位置」（唔係左邊「由上水泵注水的水缸」）。M10／M11 有實數、本身已經寫緊嘅泵行先填呢格。M14 樓層用 fsdFloorInk（天台維持天台；g／G → G/F），跟住已揀嘅缸（M14_TANK_1…4 原字：消防缸、花灑缸、水簾缸、街龍頭缸；請揀／取消／空格唔計），中間一個空格，缸同缸用「、」。例如「天台 消防缸、花灑缸」。兩行泵同一句。只得樓層就寫樓層，只得缸就寫缸，兩邊都空就留空。太長先換行，或者稍為縮，仍然係表一手寫，收喺呢格入面。第 3 欄、上水泵樓層、編號、壓力、剔號、頁腳、問答字、下拉選項、GAS 唔郁。唔上傳 app_data。 */
+/* v0.6.570：供水表一第 4 欄「由上水泵注水的水缸所在樓層及位置」（唔係左邊「由上水泵注水的水缸」）。M10／M11 有實數、本身已經寫緊嘅泵行先填呢格。M14 樓層用 fsdFloorInk（天台維持天台；g／G → G/F），跟住已揀嘅缸（M14_TANK_1…4 原字：消防缸、花灑缸、水簾缸、街龍頭缸；請揀／取消／空格唔計），中間一個空格，缸同缸用「、」。例如「天台 消防缸、花灑缸」。兩行泵同一句。只得樓層就寫樓層，只得缸就寫缸，兩邊都空就留空。太長先換行，或者稍為縮，仍然係表一手寫，收喺呢格入面。出水壓力數字居中，大細同樓層 G/F 一樣，收喺壓力格。第 3 欄、上水泵樓層、編號、剔號、頁腳、問答字、下拉選項、GAS 唔郁。唔上傳 app_data。 */
 /* v0.6.569：年檢核對表剔號改左下至右上一筆（手寫微彎斜劃，圓頭），唔再左短右長 V。斜劃再拉長；角度、長短、彎度、起止、線粗跟種子各不相同，鄰格唔係副本。是／否／不適用（ynn 三格）、段跳過、表一／表二、box.fit、box.hw 都同一支筆，色仍然 #1565c0。預設可以稍為伸出印刷括號；fit／hw 再長但仍收喺括號入面。mode=y 嘅否叉（fsdDrawXOv）同不適用斜線方向唔改。錨點、tickmap、問答、表一數字／樓層／壓力、頁腳、樓層墨、M14 缸種、GAS、app_data 唔郁。 */
 /* v0.6.568：上水泵 M14「打水上去水缸係幾樓？」正下方加缸種下拉（M14_TANK_1…4）。同一段、跟 M14 現有顯示條件。選項：消防缸、花灑缸、水簾缸、街龍頭缸。揀咗先出下一格，最多 4 格；清空只收後面未用嘅空格，唔清已填。再撳已選或揀「取消」可清。M14 仍然係樓層文字，唔覆蓋。唔填供水表一。T19、AA25、AA26、AA33、AH10、F24、F25、TANK_PRIMER、GAS 唔郁。唔上傳 app_data。 */
 /* v0.6.567：供水系統年檢核對表表一寫法。水泵編號只寫數字（1、2），唔寫「號」或其他中文。上水泵所在樓層及位置寫喺格正中（水平同垂直），字明顯大過表一其他格，仍然用表一手寫同 fsdFloorInk（純 G／g／g/f／12/f → G/F、12/F；已係 G/F 或帶其他字唔改）。出水壓力只寫整數部分：10、10.0、20、20.0 寫 10、20，唔加 .0；儲存值有小數（例如 6.5）只寫整數部分 6，唔四捨、唔寫小數點。畫面 placeholder 0.0 仍然當未答留空；師傅打咗 0 寫 0。填行規則同 0.6.562：M10／M11 有實數先寫該行；樓層跟 M13，只寫喺有 Bar 嘅行；未答留空；唔填水缸、水缸樓層、備註。T19、AA25、AA26、AA33、AH10、F25、GAS 唔郁。唔上傳 app_data。 */
@@ -10402,7 +10402,9 @@ const FSD_WS_T1 = {
   floor: { x0: 103.75, x1: 226.75, top: 204.25, bots: [237, 270, 303, 336, 369, 402, 435, 468, 501] },
   /* 第 4 欄「由上水泵注水的水缸所在樓層及位置」：左線 362.88，右線 505.68（出水壓力左線）。
      第 3 欄「由上水泵注水的水缸」係 226.75–362.88，呢度唔寫。行高跟 floor。 */
-  tankBox: { x0: 362.88, x1: 505.68, padX: 5.12, padR: 4.8, padY: 1.8 }
+  tankBox: { x0: 362.88, x1: 505.68, padX: 5.12, padR: 4.8, padY: 1.8 },
+  /* 出水壓力（巴）：左線 505.68，右線 607.44（備註左線）。字居中，大細跟樓層格。 */
+  barBox: { x0: 505.68, x1: 607.44, padX: 3.2, padY: 1.6 }
 };
 /* 樓層格相對表一其他手寫（1.35）明顯大啲（約 1.9 倍）。仍然係同一支 xHwText。太高先縮入格。 */
 const FSD_WS_T1_FLOOR_MUL = 2.6;
@@ -10651,7 +10653,19 @@ function fsdOvFillWsT1(ctx, cExp, o, scale) {
          第 4 欄成句已經喺 fsdWsT1TankInk 補過樓層，唔好再對「、」拆。第 3 欄唔用呢句。 */
       if (f === 'tfloor' && tankInk && String(row.tfloor) === tankInk) { fsdWsT1PutTank(ctx, tankInk, i, scale); return; }
       const raw = (f === 'pfloor' || f === 'tfloor') && typeof fsdFloorInk === 'function' ? fsdFloorInk(row[f]) : row[f];
-      /* v0.6.567：上水泵樓層格居中，並且大過表一其他手寫。水缸樓層仍然坐喺行底。 */
+      /* v0.6.567：上水泵樓層格居中，並且大過表一其他手寫。水缸樓層仍然坐喺行底。
+         出水壓力同一支居中筆、同一個倍數，收喺壓力格，唔Spill去第4欄或備註。 */
+      if (f === 'bar' && G.barBox && G.floor && typeof xHwCenterBox === 'function' && typeof XHW_OK !== 'undefined' && XHW_OK) {
+        const box = G.barBox;
+        const bot = G.floor.bots[i];
+        const top = i === 0 ? G.floor.top : G.floor.bots[i - 1];
+        if (bot != null && top != null) {
+          const padX = box.padX, padY = box.padY;
+          const mul = (typeof FSD_WS_T1_FLOOR_MUL !== 'undefined') ? FSD_WS_T1_FLOOR_MUL : 2.6;
+          xHwCenterBox(ctx, String(raw), (box.x0 + padX) * scale, (top + padY) * scale, (box.x1 - padX) * scale, (bot - padY) * scale, sz * mul, xHwSeed('wst1:bar' + i), 0.55);
+          return;
+        }
+      }
       if (f === 'pfloor' && G.floor && typeof xHwCenterBox === 'function' && typeof XHW_OK !== 'undefined' && XHW_OK) {
         const box = G.floor;
         const bot = box.bots[i];
