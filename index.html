@@ -722,7 +722,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.583';
+const APP_VERSION = '0.6.584';
+/* v0.6.584：竹園北邨、鳳德邨、龍蟠苑（只對屋邨名）。火警警報系統年檢核對表表一項目 1：位置空寫消防泵房，備註空寫消防泵控制。供水系統年檢核對表 2.8 上水泵的操作：全部 2號上水泵選擇題改不適用；1號上水泵唔改。其他屋邨唔寫、唔改。唔改系統控制板 a–e、GAS、唔上傳 app_data。 */
 /* v0.6.583：栓轆表一消防栓區域。同一 Zone 嘅編號 2，由／至跟編號 1（呢個 Zone 自己嘅範圍）。唔同 Zone 各用自己嘅由／至，唔跟上面。上面範圍空，編號 2 都留空。經測試消防栓位置、樓梯編號、供水來源、最低出水位試水樓層仍然獨立。唔改 GAS、唔上傳 app_data。 */
 /* v0.6.582：最低出水位試水樓層冇填，官方 H2 Floor Level 同栓轆表一編號 2 唔可以有字。唔再把 Zone「至」、表一經測試樓、或者最高出水位嘅樓層抄入最低出水位。公式格先蓋空白，冇自己填嘅樓層就唔畫。梯、死磅、行泵、Flow 仍然獨立；placeholder 0.0 當未填，打咗 0 先寫 0。唔改 GAS、唔上傳 app_data。 */
 /* v0.6.581：最低出水位完全獨立。每個 Zone 只寫自己填咗嘅樓層、梯、死磅、行泵、Flow。試水樓層空、而且泵／壓力／流量仍然係 placeholder 0.0，官方 H2 最低出水位同栓轆表一編號 2 留空白，唔跟最高出水位嘅樓層、梯同讀數。師傅自己打咗 0 先寫 0。唔再把最高出水位嘅梯同泵讀數抄去最低。唔改 GAS、唔上傳 app_data。 */
@@ -4494,6 +4495,8 @@ const fsdDefault = (r, c, s, it, M) => {
      v0.6.517：countYes 只在 >0 寫「是」；0／空白唔寫行內不適用 */
   if (it.q_untick && r.q[it.q_untick[0]] === it.q_untick[1])
     return { v: '', by: 'lock' };
+  /* v0.6.584：呢三個屋邨，供水 2號上水泵選擇題固定不適用。1號、其他屋邨跟住下面教對應／空白。全部揀是（bulk）會被呢個不適用蓋過。 */
+  if (faWsPump2Na(r, c, it)) return { v: 'NA', by: 'default' };
   const taught = qTeachForItem(r, c.key, it.k);
   if (taught) return { v: taught, by: 'default' };
   const hs = qHardFsdSpec(c, it);
@@ -4518,6 +4521,8 @@ const fsdEff = (r, c, s, it, M) => {
      v0.6.434：by=technician 即使無 v＝刻意清空，蓋過教／硬碼預設（再撳同值可取消） */
   if (a.by === 'technician') return { v: a.v || '', by: 'technician' };
   if (def.by === 'lock') return def; /* 未覆寫先跟問卷禁剔建議 */
+  /* v0.6.584：呢三個屋邨 2號上水泵選擇題，已存嘅「是」（包括全部揀是）都改不適用。師傅自己剔過嘅留低。 */
+  if (faWsPump2Na(r, c, it)) return { v: 'NA', by: 'default' };
   /* v0.6.521：舊草稿 8.a 若存住 by=default（教／舊預設），刷新跟而家 Q_HARD／教，唔好黏住舊剔。師傅 by=technician 上面已返回。8.b–e 唔用呢條。 */
   if (a.by === 'default' && c && c.key === 'spr' && it && it.k === '8.a') return def;
   /* bulk／legacy（無 by）若同 def_v／q_def 預設唔同 → 跟預設（例如 NA 蓋過舊「是」） */
@@ -5152,6 +5157,26 @@ function fdsT1GateLabel(ynGate) {
 }
 /* v0.6.320 Fan：表一 cover ← 基本 1 屋邨＋樓名（空先填；師傅改過唔蓋） */
 function fdsT1Place(r) { return [nameOf(r && r.estate), nameOf(r && r.block)].filter(Boolean).join('，'); }
+/* v0.6.584：只對屋邨官方中文名（紀錄 estate.zh，預設清單或者自己打嘅中文）。去掉空白後同呢三個名完全一樣先算。唔加別名、唔睇樓名。 */
+const FA_PUMP_ESTATES = ['竹園北邨', '鳳德邨', '龍蟠苑'];
+function faEstateZh(est) {
+  return String((est && est.zh) || '').normalize('NFC').replace(/[\s\u3000]/g, '');
+}
+function faPumpEstate(est) { return FA_PUMP_ESTATES.indexOf(faEstateZh(est)) >= 0; }
+/* v0.6.584：供水系統年檢核對表（官方 PDF）2.8 上水泵的操作。
+   對過紙本：b／d／f／h／j／l／n／r 係「同上，惟適用於2號上水泵（如有）」；
+   o 係後備泵 2號上水泵自動啟動（如適用）；p 係 2號上水泵編配作主水泵（如適用）。
+   a／c／e／g／i／k／m／q 係 1號上水泵，唔改。題目字有「2號上水泵」同樣算。 */
+const FA_WS_PUMP2 = { '2.8.b': 1, '2.8.d': 1, '2.8.f': 1, '2.8.h': 1, '2.8.j': 1, '2.8.l': 1, '2.8.n': 1, '2.8.o': 1, '2.8.p': 1, '2.8.r': 1 };
+function faWsPump2Item(it) {
+  if (!it) return false;
+  const t = String(it.text || it.zh || '').replace(/[\s\u3000]/g, '');
+  if (t.indexOf('2號上水泵') >= 0) return true;
+  return !!FA_WS_PUMP2[it.k];
+}
+function faWsPump2Na(r, c, it) {
+  return !!(c && c.key === 'ws' && faWsPump2Item(it) && faPumpEstate(r && r.estate));
+}
 /* v0.6.392／406：數量 0 → 0 行；未答 → 暫 1；N≥1 → a…N。406：FA_*＋FD_* 一齊睇（F15 只匯出 FA 時 overlay 唔當未答） */
 function fdsT1QtyCells(g, qtyCell) {
   const m = { '1': ['FD_FACP_QTY', 'FA_FACP_QTY'], '2': ['FD_REP_QTY'], '4': ['FD_BATT_QTY', 'FA_BATT_QTY'] };
@@ -5320,7 +5345,8 @@ function fsdTableMissing(r, c, s) {
       if (!n) return;
       for (let j = 0; j < n; j++) {
         const lettr = FDS_T1_LETTERS[j], id = g + '.' + lettr, x = f[id] || {};
-        if (!has(x.loc)) out.push({ code: `表一 ${id} ${lab}位置`, sel: `[data-bind="${bb}.fds.${g}~${lettr}.loc"]` });
+        /* v0.6.584：火警鐘表一項目 1，呢三個屋邨位置會寫消防泵房，唔再當未填。其他屋邨、其他表照舊要填位置。 */
+        if (!has(x.loc) && !(c.key === 'fa' && g === '1' && faPumpEstate(r && r.estate))) out.push({ code: `表一 ${id} ${lab}位置`, sel: `[data-bind="${bb}.fds.${g}~${lettr}.loc"]` });
         if (main && j === 0 && !has(x.main)) out.push({ code: `表一 ${id} 用作主板`, sel: `#ft-${c.key}-${g}-${lettr}-main` });
       }
     });
@@ -10347,14 +10373,22 @@ function fsdOvFillT1(ctx, key, cExp, o, scale) {
     const x = f[id];
     if (!x || typeof x !== 'object') return;
     const y = base[id];
+    /* v0.6.584：火警警報系統年檢核對表（fa）表一項目 1 消防控制和指示板。
+       竹園北邨、鳳德邨、龍蟠苑：位置空寫消防泵房，覆蓋旁邊嘅備註空寫消防泵控制。
+       用表一同一支位置筆同備註筆。師傅填過嘅留低。其他項目、其他屋邨、偵測表一唔寫。 */
+    const pump = key === 'fa' && g === '1' && faPumpEstate(est);
     /* v0.6.556：偵測／火警鐘表一共用呢度。G／g／G/F 都寫成問卷樓層原意（G/F）。空就唔畫。 */
     if (has(x.loc)) {
       const loc = fsdFloorInk(x.loc);
       if (typeof XHW_OK !== 'undefined' && XHW_OK) xHwTextFit(ctx, loc, cols.loc.x * scale, y * scale, sz * 1.35, xHwSeed('t1:' + key + ':loc:' + id), cols.loc.maxW * scale, 0.55);
       else put(loc, cols.loc.x, y, cols.loc.maxW);
+    } else if (pump) {
+      if (typeof XHW_OK !== 'undefined' && XHW_OK) xHwTextFit(ctx, '消防泵房', cols.loc.x * scale, y * scale, sz * 1.35, xHwSeed('t1:' + key + ':loc:' + id), cols.loc.maxW * scale, 0.55);
+      else put('消防泵房', cols.loc.x, y, cols.loc.maxW);
     }
     if (has(x.cover)) put(x.cover, cols.cover.x, y, cols.cover.maxW);
     if (has(x.note)) put(x.note, cols.note.x, y, cols.note.maxW);
+    else if (pump) put('消防泵控制', cols.note.x, y, cols.note.maxW);
     if (g === '1' && has(x.main)) {
       const box = x.main === '是' ? cols.mainYes : (x.main === '否' ? cols.mainNo : null);
       if (box) fsdDrawNaOv(ctx, { x: box.x, y: y - 3, s: box.s }, scale, key + ':t1:' + id + ':main');
