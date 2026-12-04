@@ -722,7 +722,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.581';
+const APP_VERSION = '0.6.582';
+/* v0.6.582：最低出水位試水樓層冇填，官方 H2 Floor Level 同栓轆表一編號 2 唔可以有字。唔再把 Zone「至」、表一經測試樓、或者最高出水位嘅樓層抄入最低出水位。公式格先蓋空白，冇自己填嘅樓層就唔畫。梯、死磅、行泵、Flow 仍然獨立；placeholder 0.0 當未填，打咗 0 先寫 0。唔改 GAS、唔上傳 app_data。 */
 /* v0.6.581：最低出水位完全獨立。每個 Zone 只寫自己填咗嘅樓層、梯、死磅、行泵、Flow。試水樓層空、而且泵／壓力／流量仍然係 placeholder 0.0，官方 H2 最低出水位同栓轆表一編號 2 留空白，唔跟最高出水位嘅樓層、梯同讀數。師傅自己打咗 0 先寫 0。唔再把最高出水位嘅梯同泵讀數抄去最低。唔改 GAS、唔上傳 app_data。 */
 /* v0.6.580：CL-O 手提滅火器具補返 a1。官方 Checklist O 第 1 項係「no. of F.E. checked (include items 2 & 3 below)」，數目，寫入 O!H16。下載嘅項目由 a2 起，畫面冇 a1 填，仲會話全部項目已有答案。下載之後插入 a1（整數、支），未填就唔當齊。有數字先寫入 H16；未填唔蓋公式。a2–a5 照舊。栓轆表一：編號 1 跟最高出水位，編號 2 跟最低出水位；樓梯編號用另一款手寫；供水來源同符合規定用斜線；頁次坐返橫線中間、再大少少。水缸表一：師傅自己揀上水缸，系統寫 Water supply；其他缸種系統唔改；M6 仍然唔加 T 行。所有寫「第 _ 頁，共 _ 頁」嘅官方核對表，頁次都坐返橫線中間、再大少少。是／否欄（包括用作主板）同表上仲用緊剔號嘅格，改用斜線。提交前檢查未填會寫出邊項，唔再只寫仲有幾多項。唔改 GAS、唔上傳 app_data。 */
 /* v0.6.579：提交掣撳咗一定有反應。未揀樓名、未填日期、未揀年檢／半年檢仍然要先改好。剔咗「否」未寫備註（同選擇表 X 未寫原因）只係黃色「可以照交」，撳提交會上傳。已經上傳緊再撳會再顯示「上傳緊」。意外錯誤會彈出說明，草稿留喺手機。fetch 逾時唔再只靠 abort。上傳成功後呢座同相片仍然留喺手機，可以改完再提交。 */
@@ -2185,11 +2186,11 @@ function h2ZoneFloorLink(r, bind, v) {
     const fz = fhhrEnsureZone(r, zi);
     fz.stair = val; fhhrPaintZone(zi, 'stair', val);
   };
-  let m = /^h2\.zones\.(\d+)\.(from|to)$/.exec(bind);
+  let   m = /^h2\.zones\.(\d+)\.(from|to)$/.exec(bind);
   if (m) {
-    const zi = +m[1], side = m[2] === 'from' ? 'top' : 'low';
-    paintFloor(zi, side, v);
-    if (side === 'top') mirrorFhhrFloor(zi, v, false);
+    const zi = +m[1];
+    /* v0.6.582：只有「由」先補最高出水位試水樓層。「至」唔再寫入最低出水位。試水樓層空，Floor Level 就唔可以有字。 */
+    if (m[2] === 'from') { paintFloor(zi, 'top', v); mirrorFhhrFloor(zi, v, false); }
     return;
   }
   m = /^h2\.zones\.(\d+)\.(top|low)\.floor$/.exec(bind);
@@ -2206,11 +2207,10 @@ function h2ZoneFloorLink(r, bind, v) {
   }
   m = /^fsd\.fhhr\.t\.zones\.(\d+)\.(from|to)$/.exec(bind);
   if (m) {
-    const zi = +m[1], side = m[2] === 'from' ? 'top' : 'low';
+    const zi = +m[1];
     const z = h2EnsureZone(r, zi);
-    if (m[2] === 'from') z.from = v; else z.to = v;
-    paintFloor(zi, side, v);
-    if (side === 'top') mirrorFhhrFloor(zi, v, false);
+    if (m[2] === 'from') { z.from = v; paintFloor(zi, 'top', v); mirrorFhhrFloor(zi, v, false); }
+    else z.to = v; /* v0.6.582：表一「至」只記範圍，唔抄去最低出水位試水樓層 */
     return;
   }
   m = /^fsd\.fhhr\.t\.zones\.(\d+)\.stair$/.exec(bind);
@@ -2254,7 +2254,7 @@ function h2ZoneFloorSync(r) { /* 已有由／至但 top／low.floor 空 → 補�
   zones.forEach((z, zi) => {
     z = z || (zones[zi] = {});
     if (has(z.from)) { const d = z.top || (z.top = {}); if (!has(d.floor)) d.floor = z.from; }
-    if (has(z.to)) { const d = z.low || (z.low = {}); if (!has(d.floor)) d.floor = z.to; }
+    /* v0.6.582：唔再把「至」抄入最低出水位試水樓層。嗰格空，官方 Floor Level 就留空。 */
     const topFl = (z.top && z.top.floor) || z.from || '';
     const st = (z.top && z.top.stair) || '';
     if (has(topFl) || has(st)) {
@@ -2268,7 +2268,7 @@ function h2ZoneFloorSync(r) { /* 已有由／至但 top／low.floor 空 → 補�
     fz0 = fz0 || {};
     const z = h2EnsureZone(r, zi);
     if (has(fz0.from)) { if (!has(z.from)) z.from = fz0.from; const d = z.top || (z.top = {}); if (!has(d.floor)) d.floor = fz0.from; }
-    if (has(fz0.to)) { if (!has(z.to)) z.to = fz0.to; const d = z.low || (z.low = {}); if (!has(d.floor)) d.floor = fz0.to; }
+    if (has(fz0.to) && !has(z.to)) z.to = fz0.to; /* v0.6.582：唔再把表一「至」寫入最低出水位試水樓層 */
     if (has(fz0.stair)) {
       const d = z.top || (z.top = {});
       if (!has(d.stair)) d.stair = fz0.stair;
@@ -6265,6 +6265,12 @@ function xFill(o) {
   if (rd.tr_c2_upfeed && (forms.C1U || {}).applicable !== false) { const up = {}; Object.keys(X_C2UA).concat(Object.keys(X_C2UB)).forEach(k => { up[k] = {}; }); Object.assign(up, rd.tr_c2_upfeed); wc2(up, 'C2-1 Upfeed Pump', 'C2-2 Upfeed Pump', X_C2UA, X_C2UB); }
   if (rd.tr_c2_sprinkler || (forms.C1S || {}).off_na) { const sp = {}; Object.keys(X_C2SA).concat(Object.keys(X_C2SB)).forEach(k => { sp[k] = {}; }); Object.assign(sp, rd.tr_c2_sprinkler || {}); wc2(sp, 'C2-1  Sprinkler Pump', 'C2-2  Sprinkler Pump', X_C2SA, X_C2SB); }
   const h2 = rd.tr_h2 || {};
+  /* v0.6.582：五個 Zone 嘅最低出水位 Floor Level 先蓋空白。H2-1!B17 公式係工作表2!B51；舊公式或者 cache 都唔可以再把最高出水位嘅樓層畫出嚟。 */
+  for (let zi0 = 0; zi0 < 5; zi0++) {
+    const lowRef = 'B' + (17 + 8 * zi0);
+    put(XS2, 'B' + (51 + 16 * zi0), null);
+    ['H2-1', 'G2-1(半年檢)'].forEach(sh => put(sh, lowRef, null));
+  }
   /* v0.6.581：每邊出水位只寫自己嘅值。最低冇樓層、又冇打過泵／壓力／流量（placeholder 唔算），成段留空，包括已經抄過嚟嘅梯。打咗 0 先寫 0。直接蓋住 H2-1／G2-1，公式唔可以再跟最高出水位。 */
   (h2.zones || []).slice(0, 5).forEach((z, zi) => { z = z || {}; ['top', 'low'].forEach((side) => {
     const d = z[side] || {};
@@ -6272,7 +6278,9 @@ function xFill(o) {
     const blank = side === 'low' && !info.live;
     const b = 43 + 16 * zi + (side === 'low' ? 8 : 0);
     const c0 = 13 + 8 * zi + (side === 'low' ? 4 : 0);
-    const floor = blank ? null : (info.floor || null);
+    /* v0.6.582：Floor Level 只跟該邊自己嘅試水樓層。最低唔再用「至」、最高樓層、或者表一經測試樓。空就留空。 */
+    const ownFloor = has(d.floor) ? String(d.floor).trim() : '';
+    const floor = ownFloor || null;
     const stair = blank ? null : (info.stair || null);
     const typed = (k) => blank ? null : ((typeof h2TypedNum === 'function') ? h2TypedNum(d[k]) : xNum(d[k]));
     put(XS2, 'B' + b, floor); put(XS2, 'D' + b, stair); put(XS2, 'B' + (b + 1), z.from || null); put(XS2, 'E' + (b + 1), z.to || null);
@@ -6896,6 +6904,9 @@ async function xH2TenderPages(S, B, extra) { /* → [{canvas, land}]；H2-1／H2
     const ov = (B.ovs && B.ovs[S.n]) || {};
     const explicit = Object.prototype.hasOwnProperty.call(ov, ref);
     const v = explicit ? ov[ref] : B.get(S.n, ref);
+    /* v0.6.582：最低出水位 Floor Level（B17／B25／B33／B41／B49）冇自己寫入嘅樓層，就唔用公式。公式會跟最高出水位。 */
+    const lowFloorCell = ref === 'B17' || ref === 'B25' || ref === 'B33' || ref === 'B41' || ref === 'B49';
+    if (lowFloorCell && (!explicit || v == null || String(v).trim() === '')) return;
     /* v0.6.581：公式算出嚟嘅 0 仍然當空白。呢格係我哋自己寫入嘅 0（師傅打咗零）先畫 0。 */
     let t = '';
     if (v == null || v === '') t = '';
@@ -10380,7 +10391,9 @@ function fsdOvFillT1(ctx, key, cExp, o, scale) {
       const outlet = side === 'low' ? low : top;
       const from = split ? (zi === 0 ? (hz.from || fz.from || '') : '') : (hz.from || fz.from || '');
       const to = split ? (zi === 0 ? (hz.to || fz.to || '') : '') : (hz.to || fz.to || '');
-      const floor = split ? (outlet.floor || '') : (top.floor || fz.floor || from || low.floor || '');
+      /* v0.6.582：編號 2 經測試樓只跟最低出水位試水樓層。空就唔畫，唔再用最高樓層或者表一經測試樓。 */
+      const lowRow = (split && side === 'low') || (!split && zi === 1);
+      const floor = lowRow ? (has(low.floor) ? String(low.floor).trim() : '') : (split ? (outlet.floor || '') : (top.floor || fz.floor || from || low.floor || ''));
       const stair = split ? (outlet.stair || '') : (top.stair || low.stair || fz.stair || '');
       /* v0.6.581：最低出水位冇樓層、又冇打過讀數 → 編號 2 唔寫樓、梯、讀數，亦唔抄編號 1。 */
       if (split && side === 'low' && typeof h2OutletData === 'function' && !h2OutletData(low).live) return;
