@@ -722,7 +722,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.569';
+const APP_VERSION = '0.6.570';
+/* v0.6.570：供水表一「由上水泵注水的水缸所在樓層及位置」。M10／M11 有實數、本身已經寫緊嘅泵行先填呢格。M14 樓層用 fsdFloorInk（天台維持天台；g／G → G/F），跟住已揀嘅缸（M14_TANK_1…4，請揀／取消／空格唔計），中間一個空格，缸同缸用「、」。例如「天台 消防缸、花灑缸」。兩行泵同一句。只得樓層就寫樓層，只得缸就寫缸，兩邊都空就留空。太長先換行，或者稍為縮，仍然係表一手寫，收喺印刷格入面。上水泵樓層、編號、壓力、剔號、頁腳、問答字、下拉選項、GAS 唔郁。唔上傳 app_data。 */
 /* v0.6.569：年檢核對表剔號改左下至右上一筆（手寫微彎斜劃，圓頭），唔再左短右長 V。斜劃再拉長；角度、長短、彎度、起止、線粗跟種子各不相同，鄰格唔係副本。是／否／不適用（ynn 三格）、段跳過、表一／表二、box.fit、box.hw 都同一支筆，色仍然 #1565c0。預設可以稍為伸出印刷括號；fit／hw 再長但仍收喺括號入面。mode=y 嘅否叉（fsdDrawXOv）同不適用斜線方向唔改。錨點、tickmap、問答、表一數字／樓層／壓力、頁腳、樓層墨、M14 缸種、GAS、app_data 唔郁。 */
 /* v0.6.568：上水泵 M14「打水上去水缸係幾樓？」正下方加缸種下拉（M14_TANK_1…4）。同一段、跟 M14 現有顯示條件。選項：消防缸、花灑缸、水簾缸、街龍頭缸。揀咗先出下一格，最多 4 格；清空只收後面未用嘅空格，唔清已填。再撳已選或揀「取消」可清。M14 仍然係樓層文字，唔覆蓋。唔填供水表一。T19、AA25、AA26、AA33、AH10、F24、F25、TANK_PRIMER、GAS 唔郁。唔上傳 app_data。 */
 /* v0.6.567：供水系統年檢核對表表一寫法。水泵編號只寫數字（1、2），唔寫「號」或其他中文。上水泵所在樓層及位置寫喺格正中（水平同垂直），字明顯大過表一其他格，仍然用表一手寫同 fsdFloorInk（純 G／g／g/f／12/f → G/F、12/F；已係 G/F 或帶其他字唔改）。出水壓力只寫整數部分：10、10.0、20、20.0 寫 10、20，唔加 .0；儲存值有小數（例如 6.5）只寫整數部分 6，唔四捨、唔寫小數點。畫面 placeholder 0.0 仍然當未答留空；師傅打咗 0 寫 0。填行規則同 0.6.562：M10／M11 有實數先寫該行；樓層跟 M13，只寫喺有 Bar 嘅行；未答留空；唔填水缸、水缸樓層、備註。T19、AA25、AA26、AA33、AH10、F25、GAS 唔郁。唔上傳 app_data。 */
@@ -10380,9 +10381,11 @@ function fsdOvFillSprSched(ctx, cExp, o, scale, pi) {
    地址←屋邨、大廈名←座，同其他表一。有先寫。
    v0.6.562：上水泵行只跟問卷實數。M10→第 1 行編號＋出水壓力；M11→第 2 行。
    未答（placeholder 0.0 唔入紀錄）唔寫編號同壓力；打咗 0 先寫 0。樓層只得 M13「上水泵係幾樓？」，
-   有先寫上正在填嘅泵行（fsdFloorInk）；空就留空。唔填水缸／備註，唔發明泵。已入嘅水缸／備註留低。印刷只有 9 行。
+   有先寫上正在填嘅泵行（fsdFloorInk）；空就留空。唔發明泵。印刷只有 9 行。
    y＝行底橫線 −4（同頁腳，字坐喺線上）。編號欄由 x74 到下一欄 x108。
-   v0.6.567：編號只寫 1／2。樓層格字墨中心對正格心，並且大過其他格。壓力只寫整數部分。 */
+   v0.6.567：編號只寫 1／2。樓層格字墨中心對正格心，並且大過其他格。壓力只寫整數部分。
+   v0.6.570：寫緊嘅泵行，「由上水泵注水的水缸所在樓層及位置」跟 M14 同 M14_TANK_1…4。
+   樓層用 fsdFloorInk，缸種按次序用「、」接。兩邊都空就留空。備註、水缸樓層欄、未寫嘅泵行唔郁。 */
 const FSD_WS_T1 = {
   addr: { x: 154, y: 125.5, maxW: 500 },
   bldg: { x: 154, y: 142.8, maxW: 560 },
@@ -10396,7 +10399,9 @@ const FSD_WS_T1 = {
     note: { x: 614, maxW: 134 }
   },
   /* 上水泵樓層格：直欄 x 103.75／226.75；第一行頂 204.25；行底 237 起，之後每行 +33。 */
-  floor: { x0: 103.75, x1: 226.75, top: 204.25, bots: [237, 270, 303, 336, 369, 402, 435, 468, 501] }
+  floor: { x0: 103.75, x1: 226.75, top: 204.25, bots: [237, 270, 303, 336, 369, 402, 435, 468, 501] },
+  /* 由上水泵注水的水缸所在樓層及位置：左線跟樓層格右線 226.75，右線 362.88。行高跟 floor。 */
+  tankBox: { x0: 226.75, x1: 362.88, padX: 5.25, padR: 4.6, padY: 1.8 }
 };
 /* 樓層格相對表一其他手寫（1.35）明顯大啲（約 1.9 倍）。仍然係同一支 xHwText。太高先縮入格。 */
 const FSD_WS_T1_FLOOR_MUL = 2.6;
@@ -10432,8 +10437,35 @@ function fsdWsPumpSlot(no) {
   return -1;
 }
 /* 第 1 行＝上水泵 1（M10），第 2 行＝上水泵 2（M11）。有實數先寫編號、壓力；M13 有先寫樓層。
-   未答就唔寫呢三格（已入嘅編號／壓力／樓層都收埋）。水缸、水缸樓層、備註只留已入嘅，唔發明。
-   v0.6.567：編號只寫數字。壓力用 fsdWsBarInk（整數部分）。 */
+   未答就唔寫呢三格（已入嘅編號／壓力／樓層都收埋）。備註、水缸樓層只留已入嘅，唔發明。
+   v0.6.567：編號只寫數字。壓力用 fsdWsBarInk（整數部分）。
+   v0.6.570：寫緊嘅泵行，水缸格跟 fsdWsT1TankInk。空就留空，唔留舊水缸字。 */
+function fsdWsTankName(v) {
+  /* 只收四個缸種。請揀、取消、空白、題目字都唔寫。 */
+  if (!has(v)) return '';
+  const s = String(v).trim();
+  if (!s) return '';
+  const opts = (typeof M14_TANK_OPTS !== 'undefined') ? M14_TANK_OPTS : ['消防缸', '花灑缸', '水簾缸', '街龍頭缸'];
+  return opts.indexOf(s) >= 0 ? s : '';
+}
+function fsdWsT1TankInk(o) {
+  /* 樓層在前（fsdFloorInk），已揀嘅缸按 M14_TANK_1…4 次序，用「、」接。空嘅跳過。 */
+  const floorRaw = fsdWsQ(o, 'M14');
+  let floor = '';
+  if (has(floorRaw) && String(floorRaw).trim()) {
+    const inked = (typeof fsdFloorInk === 'function') ? fsdFloorInk(floorRaw) : floorRaw;
+    floor = String(inked == null ? '' : inked).trim();
+  }
+  const cells = (typeof M14_TANK_CELLS !== 'undefined') ? M14_TANK_CELLS : ['M14_TANK_1', 'M14_TANK_2', 'M14_TANK_3', 'M14_TANK_4'];
+  const tanks = [];
+  cells.forEach(cell => {
+    const name = fsdWsTankName(fsdWsQ(o, cell));
+    if (name) tanks.push(name);
+  });
+  const joined = tanks.join('、');
+  if (floor && joined) return floor + ' ' + joined;
+  return floor || joined || '';
+}
 function fsdWsT1DisplayRows(cExp, o) {
   const src = ((((cExp || {}).tables || {}).rows) || []);
   const cap = (FSD_WS_T1.rows || []).length || 9;
@@ -10442,6 +10474,7 @@ function fsdWsT1DisplayRows(cExp, o) {
   const bars = [fsdWsUpfeedBar(fsdWsQ(o, 'M10')), fsdWsUpfeedBar(fsdWsQ(o, 'M11'))];
   const floorRaw = fsdWsQ(o, 'M13');
   const floorOn = has(floorRaw) && String(floorRaw).trim() !== '';
+  const tankInk = fsdWsT1TankInk(o);
   for (let i = 0; i < 2; i++) {
     const bar = bars[i];
     if (bar == null) {
@@ -10462,9 +10495,131 @@ function fsdWsT1DisplayRows(cExp, o) {
     row.bar = fsdWsBarInk(bar);
     if (floorOn) row.pfloor = floorRaw;
     else delete row.pfloor;
+    if (tankInk) row.tank = tankInk;
+    else delete row.tank;
   }
   while (rows.length && !['no', 'pfloor', 'tank', 'tfloor', 'bar', 'note'].some(f => has((rows[rows.length - 1] || {})[f]))) rows.pop();
   return rows.slice(0, cap);
+}
+function fsdWsWrapLines(text, size, maxW) {
+  /* 一行放得落就一行。否則優先拆成兩行，斷喺空格或者「、」後面，唔切開缸名。再長先逐行排。 */
+  const s = String(text || '');
+  if (!s) return [];
+  const width = t => (typeof xHwEstWidth === 'function') ? xHwEstWidth(t, size) : (t.length * size);
+  if (width(s) <= maxW) return [s];
+  let split = -1;
+  for (let j = 1; j < s.length; j++) {
+    const ch = s.charAt(j - 1);
+    if (ch !== '、' && ch !== ' ') continue;
+    const a = s.slice(0, j).replace(/\s+$/, '');
+    const b = s.slice(j).replace(/^\s+/, '');
+    if (a && b && width(a) <= maxW && width(b) <= maxW) split = j;
+  }
+  if (split > 0) return [s.slice(0, split).replace(/\s+$/, ''), s.slice(split).replace(/^\s+/, '')];
+  const lines = [];
+  let rest = s;
+  for (let guard = 0; rest && guard < 8; guard++) {
+    if (width(rest) <= maxW) { lines.push(rest); break; }
+    let fit = 1;
+    for (let j = 1; j <= rest.length; j++) {
+      if (width(rest.slice(0, j)) <= maxW) fit = j;
+      else break;
+    }
+    let cut = fit;
+    for (let j = fit; j > 1; j--) {
+      const ch = rest.charAt(j - 1);
+      if (ch === '、' || ch === ' ') { cut = j; break; }
+    }
+    const line = rest.slice(0, cut).replace(/\s+$/, '');
+    rest = rest.slice(cut).replace(/^\s+/, '');
+    if (line) lines.push(line);
+    else break;
+  }
+  return lines;
+}
+function fsdWsInkLines(lines, size, seedKey) {
+  const gap = size * 1.08;
+  let estW = size;
+  lines.forEach(t => {
+    const w = (typeof xHwEstWidth === 'function') ? xHwEstWidth(t, size) : size;
+    if (w > estW) estW = w;
+  });
+  const pad = Math.ceil(size * 2.6);
+  const off = document.createElement('canvas');
+  off.width = Math.max(8, Math.ceil(estW * 1.45 + pad * 2));
+  off.height = Math.max(8, Math.ceil(pad * 2 + size * 2.4 + gap * Math.max(0, lines.length - 1)));
+  const o = off.getContext('2d');
+  const base0 = pad + size * 1.25;
+  lines.forEach((line, li) => {
+    xHwText(o, line, pad, base0 + li * gap, size, xHwSeed(seedKey + ':L' + li), 0, 0.55);
+  });
+  const data = o.getImageData(0, 0, off.width, off.height).data;
+  let minX = off.width, maxX = -1, minY = off.height, maxY = -1;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 16) continue;
+    const p = (i / 4) | 0;
+    const xx = p % off.width;
+    const yy = (p / off.width) | 0;
+    if (xx < minX) minX = xx;
+    if (xx > maxX) maxX = xx;
+    if (yy < minY) minY = yy;
+    if (yy > maxY) maxY = yy;
+  }
+  return { off, minX, minY, inkW: maxX >= minX ? maxX - minX + 1 : 0, inkH: maxY >= minY ? maxY - minY + 1 : 0 };
+}
+function fsdWsT1PutTank(ctx, text, rowIndex, scale) {
+  /* 表一手寫（xHwText、1.35、wob 0.55）。一行放得落就坐喺行底，同出水壓力一樣。
+     太長先換行，必要時稍為縮，墨跡收喺「由上水泵注水的水缸所在樓層及位置」格入面。 */
+  const s = String(text == null ? '' : text).trim();
+  if (!s || typeof xHwTextFit !== 'function' || typeof XHW_OK === 'undefined' || !XHW_OK) return;
+  const G = FSD_WS_T1;
+  const col = G.cols.tank;
+  const yLine = G.rows[rowIndex];
+  const box = G.tankBox;
+  const floor = G.floor;
+  const top = floor && (rowIndex === 0 ? floor.top : floor.bots[rowIndex - 1]);
+  const bot = floor && floor.bots[rowIndex];
+  if (!box || top == null || bot == null) {
+    xHwTextFit(ctx, s, col.x * scale, yLine * scale, 9 * scale * 1.35, xHwSeed('wst1:tank' + rowIndex), (col.maxW || 124) * scale, 0.55);
+    return;
+  }
+  const x0 = (box.x0 + box.padX) * scale;
+  const x1 = (box.x1 - box.padR) * scale;
+  const y0 = (top + box.padY) * scale;
+  const y1 = (bot - box.padY) * scale;
+  const innerW = Math.max(8, x1 - x0);
+  const innerH = Math.max(8, y1 - y0);
+  const sz0 = 9 * scale * 1.35;
+  const oneW = (typeof xHwEstWidth === 'function') ? xHwEstWidth(s, sz0) : innerW;
+  if (oneW <= innerW * 1.08) {
+    xHwTextFit(ctx, s, x0, yLine * scale, sz0, xHwSeed('wst1:tank' + rowIndex), innerW, 0.55);
+    return;
+  }
+  let size = sz0;
+  let g = null;
+  for (let k = 0; k < 6; k++) {
+    /* 估計字寬比真墨闊，斷行預算放寬少少；真墨仍然要收喺格入面，超出先按比例縮。 */
+    const lines = fsdWsWrapLines(s, size, innerW * 1.18);
+    g = fsdWsInkLines(lines, size, 'wst1:tank' + rowIndex);
+    if (g.inkW > 0 && g.inkH > 0 && g.inkW <= innerW && g.inkH <= innerH) break;
+    const sx = g.inkW > 0 && g.inkW > innerW ? innerW / g.inkW : 1;
+    const sy = g.inkH > 0 && g.inkH > innerH ? innerH / g.inkH : 1;
+    size = size * Math.min(sx, sy) * 0.97;
+    if (!(size > 7 * scale)) break;
+  }
+  if (!g || !(g.inkW > 0) || !(g.inkH > 0)) return;
+  let src = g.off, minX = g.minX, minY = g.minY, inkW = g.inkW, inkH = g.inkH;
+  if (inkW > innerW || inkH > innerH) {
+    const sc = Math.min(innerW / inkW, innerH / inkH) * 0.98;
+    const c2 = document.createElement('canvas');
+    c2.width = Math.max(1, Math.ceil(g.off.width * sc));
+    c2.height = Math.max(1, Math.ceil(g.off.height * sc));
+    c2.getContext('2d').drawImage(g.off, 0, 0, c2.width, c2.height);
+    src = c2; minX *= sc; minY *= sc; inkW *= sc; inkH *= sc;
+  }
+  /* 貼底：最後一行靠近行底橫線，同其他表一格同一邊；頂唔好穿出上一條線。 */
+  const topInk = Math.max(y0, y1 - inkH);
+  ctx.drawImage(src, x0 - minX, topInk - minY);
 }
 function fsdOvFillWsT1(ctx, cExp, o, scale) {
   const G = FSD_WS_T1;
@@ -10489,8 +10644,9 @@ function fsdOvFillWsT1(ctx, cExp, o, scale) {
     ['no', 'pfloor', 'tank', 'tfloor', 'bar', 'note'].forEach(f => {
       if (!has(row[f])) return;
       const col = G.cols[f];
-      /* 樓層欄跟 0.6.556：純 G／g／G/F 先補成 G/F；「G/F 泵房」唔改。 */
+      /* 樓層欄跟 0.6.556：純 G／g／G/F 先補成 G/F；「G/F 泵房」唔改。水缸格嘅樓層已經喺 fsdWsT1TankInk 補過，呢度唔再拆「、」。 */
       const raw = (f === 'pfloor' || f === 'tfloor') && typeof fsdFloorInk === 'function' ? fsdFloorInk(row[f]) : row[f];
+      if (f === 'tank') { fsdWsT1PutTank(ctx, raw, i, scale); return; }
       /* v0.6.567：上水泵樓層格居中，並且大過表一其他手寫。水缸樓層仍然坐喺行底。 */
       if (f === 'pfloor' && G.floor && typeof xHwCenterBox === 'function' && typeof XHW_OK !== 'undefined' && XHW_OK) {
         const box = G.floor;
