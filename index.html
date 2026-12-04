@@ -722,7 +722,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.582';
+const APP_VERSION = '0.6.583';
+/* v0.6.583：栓轆表一消防栓區域。同一 Zone 嘅編號 2，由／至跟編號 1（呢個 Zone 自己嘅範圍）。唔同 Zone 各用自己嘅由／至，唔跟上面。上面範圍空，編號 2 都留空。經測試消防栓位置、樓梯編號、供水來源、最低出水位試水樓層仍然獨立。唔改 GAS、唔上傳 app_data。 */
 /* v0.6.582：最低出水位試水樓層冇填，官方 H2 Floor Level 同栓轆表一編號 2 唔可以有字。唔再把 Zone「至」、表一經測試樓、或者最高出水位嘅樓層抄入最低出水位。公式格先蓋空白，冇自己填嘅樓層就唔畫。梯、死磅、行泵、Flow 仍然獨立；placeholder 0.0 當未填，打咗 0 先寫 0。唔改 GAS、唔上傳 app_data。 */
 /* v0.6.581：最低出水位完全獨立。每個 Zone 只寫自己填咗嘅樓層、梯、死磅、行泵、Flow。試水樓層空、而且泵／壓力／流量仍然係 placeholder 0.0，官方 H2 最低出水位同栓轆表一編號 2 留空白，唔跟最高出水位嘅樓層、梯同讀數。師傅自己打咗 0 先寫 0。唔再把最高出水位嘅梯同泵讀數抄去最低。唔改 GAS、唔上傳 app_data。 */
 /* v0.6.580：CL-O 手提滅火器具補返 a1。官方 Checklist O 第 1 項係「no. of F.E. checked (include items 2 & 3 below)」，數目，寫入 O!H16。下載嘅項目由 a2 起，畫面冇 a1 填，仲會話全部項目已有答案。下載之後插入 a1（整數、支），未填就唔當齊。有數字先寫入 H16；未填唔蓋公式。a2–a5 照舊。栓轆表一：編號 1 跟最高出水位，編號 2 跟最低出水位；樓梯編號用另一款手寫；供水來源同符合規定用斜線；頁次坐返橫線中間、再大少少。水缸表一：師傅自己揀上水缸，系統寫 Water supply；其他缸種系統唔改；M6 仍然唔加 T 行。所有寫「第 _ 頁，共 _ 頁」嘅官方核對表，頁次都坐返橫線中間、再大少少。是／否欄（包括用作主板）同表上仲用緊剔號嘅格，改用斜線。提交前檢查未填會寫出邊項，唔再只寫仲有幾多項。唔改 GAS、唔上傳 app_data。 */
@@ -10389,14 +10390,14 @@ function fsdOvFillT1(ctx, key, cExp, o, scale) {
       const top = hz.top || {};
       const low = hz.low || {};
       const outlet = side === 'low' ? low : top;
-      const from = split ? (zi === 0 ? (hz.from || fz.from || '') : '') : (hz.from || fz.from || '');
-      const to = split ? (zi === 0 ? (hz.to || fz.to || '') : '') : (hz.to || fz.to || '');
+      /* v0.6.583：消防栓區域由／至。同一 Zone（split：編號 1 最高、編號 2 最低都係第一個 Zone）兩邊寫呢個 Zone 嘅由／至。
+         唔同 Zone（編號對住各自 Zone）各寫自己嘅由／至，唔抄上面。範圍空就留空。經測試樓、樓梯、供水來源唔跟。 */
+      const from = hz.from || fz.from || '';
+      const to = hz.to || fz.to || '';
       /* v0.6.582：編號 2 經測試樓只跟最低出水位試水樓層。空就唔畫，唔再用最高樓層或者表一經測試樓。 */
       const lowRow = (split && side === 'low') || (!split && zi === 1);
       const floor = lowRow ? (has(low.floor) ? String(low.floor).trim() : '') : (split ? (outlet.floor || '') : (top.floor || fz.floor || from || low.floor || ''));
       const stair = split ? (outlet.stair || '') : (top.stair || low.stair || fz.stair || '');
-      /* v0.6.581：最低出水位冇樓層、又冇打過讀數 → 編號 2 唔寫樓、梯、讀數，亦唔抄編號 1。 */
-      if (split && side === 'low' && typeof h2OutletData === 'function' && !h2OutletData(low).live) return;
       const putFit = (txt, xPt, yPt, maxWpt, tag) => {
         if (txt == null || String(txt).trim() === '') return;
         if (typeof XHW_OK !== 'undefined' && XHW_OK) xHwTextFit(ctx, String(txt), xPt * scale, yPt * scale, sz * 1.35, xHwSeed('fhhr:' + tag + ':' + zi), maxWpt * scale, 0.55);
@@ -10404,6 +10405,8 @@ function fsdOvFillT1(ctx, key, cExp, o, scale) {
       };
       putFit(fsdFloorInk(from), box.from.x, box.from.y, 50, 'from');
       putFit(fsdFloorInk(to), box.to.x, box.to.y, 50, 'to');
+      /* v0.6.581：最低出水位冇樓層、又冇打過讀數 → 編號 2 唔寫樓、梯、讀數，亦唔抄編號 1。由／至已經畫咗。 */
+      if (split && side === 'low' && typeof h2OutletData === 'function' && !h2OutletData(low).live) return;
       putFit(fsdFloorInk(floor), box.floor.x, box.floor.y, 55, 'floor');
       if (typeof XHW_OK !== 'undefined' && XHW_OK) fhhrStairHand(ctx, stair, box.stair.x, box.stair.y, scale, 'fhhr:stair:' + zi);
       else putC(stair, box.stair.x, box.stair.y, 55);
