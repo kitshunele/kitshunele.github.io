@@ -722,7 +722,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.576';
+const APP_VERSION = '0.6.577';
+/* v0.6.577：消防處年檢核對表不適用斜線（mode=y 單格，包括 fit／hw）再拉長，每格跟種子唔同，手寫微彎。左下至右上一筆、圓頭、色 #1565c0。角度、長短、彎度、起止、線粗都變，鄰格唔係副本。預設可以稍為伸出印刷括號；fit／hw 再長但仍收喺括號入面。是／否，同不適用欄嘅正常剔（xNeatTick／fsdDrawTickOv），唔改返斜劃。段跳過、表一／表二、錨點、tickmap、問答、0.6.570–0.6.572 表一手寫、0.6.576 已取消嘅上水泵 T 行、頁腳、表頭參考編號、GAS、app_data 唔郁。 */
 /* v0.6.576：消防水缸年檢核對表表一取消 M6 自動加行。M6「有冇上水泵?」＝有唔再加用途 T、水缸位置「地下」、系統留空嗰行，亦唔再發明「地下」。取消 M6 都唔留低呢行。師傅自己揀上水缸仍然寫用途 T、系統留空，水缸位置用打咗嘅原字。其他缸種對系統／用途、數量、存水量、石屎缸→RC、纖維缸→GRP、fdsT1Place（屋邨，樓名）照舊。唔填備註。M6 題目字、0.6.570–0.6.575 寫法同頁腳、GAS、app_data 唔郁。 */
 /* v0.6.575：頁腳「消防處／註冊編號」固定寫 RC1/0044 RC2/0037，唔再跟表頭。表頭「註冊消防裝置承辦商參考編號」仍然留空，唔自動寫呢句同舊頓號。公司名稱李耀記防火工程有限公司、全名余偉祥、日期、簽署、印章、0.6.570–0.6.573 剔號同表一手寫、GAS、app_data 唔郁。E call／FS251 網上表唔郁。 */
 /* v0.6.574：年檢核對表頭欄「註冊消防裝置承辦商參考編號」唔再自動寫 RC1/0044 RC2/0037（舊頓號預設同樣當冇填）。官方點線留空。頁腳當時跟表頭，所以一齊留空。v0.6.575 頁腳改返固定編號。 */
@@ -9654,80 +9655,80 @@ function fsdDrawTickOv(ctx, box, scale, seed, inkRgb) {
   const k = box.hw ? 0.58 : (box.fit ? 0.68 : 0.78);
   xNeatTick(ctx, box.x * (scale || 1), box.y * (scale || 1), boxS * k, FSD_TICK_BLUE);
 }
+function fsdStrokeBltr(ctx, cx, cy, s, rnd, spec) {
+  /* v0.6.577：不適用斜線。一筆左下→右上，微彎，圓頭。長短、角度、斜度、彎度、起止、線粗跟種子。色 #1565c0。唔加第二筆。 */
+  const u = () => rnd() - 0.5;
+  const len = spec.len0 + rnd() * spec.len1;
+  const steep = 1 + u() * (spec.steep || 0);
+  const ang = ((rnd() * spec.ang - spec.ang / 2) * Math.PI) / 180;
+  const j = spec.j;
+  const rawA = [(spec.x0 * len + u() * j) * s, (spec.y0 * len * steep + u() * j) * s];
+  const rawE = [(spec.x1 * len + u() * j) * s, (spec.y1 * len * steep + u() * j) * s];
+  const rot = (q) => [cx + q[0] * Math.cos(ang) - q[1] * Math.sin(ang), cy + q[0] * Math.sin(ang) + q[1] * Math.cos(ang)];
+  const A = rot(rawA), E = rot(rawE);
+  const dx = E[0] - A[0], dy = E[1] - A[1], L = Math.hypot(dx, dy) || 1;
+  const bend = u() * 2 * s * (spec.bend0 + rnd() * spec.bend1);
+  const along = spec.a0 + rnd() * spec.a1;
+  const C = [A[0] + dx * along - dy / L * bend, A[1] + dy * along + dx / L * bend];
+  const wd = Math.max(spec.wdMin, (spec.wd0 + rnd() * spec.wd1) * s);
+  ctx.save();
+  ctx.strokeStyle = FSD_TICK_BLUE;
+  ctx.lineWidth = wd;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(A[0], A[1]);
+  ctx.quadraticCurveTo(C[0], C[1], E[0], E[1]);
+  ctx.stroke();
+  ctx.restore();
+}
 function fsdDrawNaOv(ctx, box, scale, seed, inkRgb) {
   /* v0.6.414：mode=y 只有 yes 框時，不適用畫斜線（紙本無獨立 NA 格）
-     v0.6.523：box.fit＝斜線收喺印刷括號入面（花灑 AVIII.k）。其他單格冇 fit，筆畫唔變。 */
+     v0.6.577：斜線再拉長，每格跟種子唔同（手寫微彎）。預設可稍為伸出括號。
+     box.fit／box.hw 再長，但仍然收喺印刷括號入面（花灑 AVIII.k 呢類 fit 斜線）。
+     是／否同 ynn 不適用欄（包括花灑 8.a）唔經呢度，仍然係正常剔。inkRgb 傳入但唔染色，色仍然 #1565c0。 */
   if (!box) return;
   const rnd = (typeof xHwRng === 'function')
     ? xHwRng(typeof xHwSeed === 'function' ? xHwSeed(String(seed || ('ovna:' + box.x + ':' + box.y))) : 1)
     : (() => { let n = 1; return () => { n = (n * 1103515245 + 12345) >>> 0; return (n >>> 8) / 16777216; }; })();
   const u = () => rnd() - 0.5;
-  const boxS = (box.s || 9.5) * scale;
+  const boxS = (box.s || 9.5) * (scale || 1);
   if (box.hw) {
-    /* v0.6.528：不適用斜線跟手寫筆粗幼，收喺括號入面（A13.6）。fit 斜線唔經呢度。 */
-    const cx = box.x * scale + u() * boxS * 0.012;
-    const cy = box.y * scale + u() * boxS * 0.012;
-    const s = boxS * 0.70;
-    const wd = Math.max(2.6, s * 0.16);
-    let rC = 71, gC = 85, bC = 105;
-    if (inkRgb && inkRgb.length >= 3) {
-      rC = Math.round(Math.min(255, Math.max(0, inkRgb[0])));
-      gC = Math.round(Math.min(255, Math.max(0, inkRgb[1])));
-      bC = Math.round(Math.min(255, Math.max(0, inkRgb[2])));
-    }
-    ctx.save();
-    ctx.strokeStyle = 'rgb(' + rC + ',' + gC + ',' + bC + ')';
-    ctx.lineWidth = wd;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(cx - s * 0.52, cy + s * 0.20);
-    ctx.lineTo(cx + s * 0.52, cy - s * 0.36);
-    ctx.stroke();
-    ctx.restore();
+    /* 內緣約 ±5.1×±3.4 pt。最長加線帽、彎、小角度仍然留喺 [ ] 入面。 */
+    const cx = box.x * (scale || 1) + u() * boxS * 0.012;
+    const cy = box.y * (scale || 1) + u() * boxS * 0.01;
+    const s = boxS * 0.92;
+    fsdStrokeBltr(ctx, cx, cy, s, rnd, {
+      len0: 0.86, len1: 0.20, steep: 0.12, ang: 10, j: 0.022,
+      x0: -0.42, y0: 0.20, x1: 0.42, y1: -0.22,
+      bend0: 0.03, bend1: 0.10, a0: 0.26, a1: 0.48,
+      wdMin: 1.55, wd0: 0.075, wd1: 0.06
+    });
     return;
   }
   if (box.fit) {
-    const cx = box.x * scale + u() * boxS * 0.012;
-    const cy = box.y * scale + u() * boxS * 0.012;
-    const s = boxS * 0.90;
-    const wd = Math.max(2.2, s * 0.12);
-    let rC = 71, gC = 85, bC = 105;
-    if (inkRgb && inkRgb.length >= 3) {
-      rC = Math.round(Math.min(255, Math.max(0, inkRgb[0])));
-      gC = Math.round(Math.min(255, Math.max(0, inkRgb[1])));
-      bC = Math.round(Math.min(255, Math.max(0, inkRgb[2])));
-    }
-    ctx.save();
-    ctx.strokeStyle = 'rgb(' + rC + ',' + gC + ',' + bC + ')';
-    ctx.lineWidth = wd;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(cx - s * 0.42, cy + s * 0.16);
-    ctx.lineTo(cx + s * 0.42, cy - s * 0.30);
-    ctx.stroke();
-    ctx.restore();
+    /* 印刷括號內緣約 x −6.2…+5.8 pt、y −3.8…+4.3 pt。再長，最壞仍然喺內緣入面。 */
+    const cx = box.x * (scale || 1) + u() * boxS * 0.012;
+    const cy = box.y * (scale || 1) + u() * boxS * 0.01;
+    const s = boxS * 1.28;
+    fsdStrokeBltr(ctx, cx, cy, s, rnd, {
+      len0: 0.74, len1: 0.36, steep: 0.26, ang: 18, j: 0.028,
+      x0: -0.46, y0: 0.30, x1: 0.44, y1: -0.28,
+      bend0: 0.02, bend1: 0.28, a0: 0.18, a1: 0.62,
+      wdMin: 1.5, wd0: 0.045, wd1: 0.075
+    });
     return;
   }
-  const s = boxS * (1.15 + rnd() * 0.35);
-  const cx = box.x * scale + u() * boxS * 0.25;
-  const cy = box.y * scale + u() * boxS * 0.22;
-  let rC = 71, gC = 85, bC = 105; /* slate #475569 */
-  if (inkRgb && inkRgb.length >= 3) {
-    const inkK = 0.92 + rnd() * 0.12;
-    rC = Math.round(Math.min(255, Math.max(0, inkRgb[0] * inkK)));
-    gC = Math.round(Math.min(255, Math.max(0, inkRgb[1] * inkK)));
-    bC = Math.round(Math.min(255, Math.max(0, inkRgb[2] * inkK)));
-  }
-  const wd = Math.max(1.3, s * (0.07 + rnd() * 0.04));
-  ctx.save();
-  ctx.strokeStyle = 'rgb(' + rC + ',' + gC + ',' + bC + ')';
-  ctx.lineWidth = wd;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(cx - s * 0.55, cy + s * 0.22);
-  ctx.lineTo(cx + s * 0.55, cy - s * 0.42);
-  ctx.stroke();
-  ctx.restore();
+  const sc = scale || 1;
+  const cx = box.x * sc + u() * boxS * 0.16;
+  const cy = box.y * sc + u() * boxS * 0.13;
+  const s = boxS * 1.55;
+  fsdStrokeBltr(ctx, cx, cy, s, rnd, {
+    len0: 0.90, len1: 0.28, steep: 0.34, ang: 26, j: 0.07,
+    x0: -0.50, y0: 0.36, x1: 0.54, y1: -0.48,
+    bend0: 0.06, bend1: 0.28, a0: 0.22, a1: 0.56,
+    wdMin: 1.45, wd0: 0.046, wd1: 0.052
+  });
 }
 function fsdDrawXOv(ctx, box, scale, seed, inkRgb) {
   /* v0.6.414：mode=y 紙本無 no 框時，「否」畫 X 喺 yes 框
