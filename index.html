@@ -722,7 +722,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.571';
+const APP_VERSION = '0.6.572';
+/* v0.6.572：供水系統年檢核對表表一，鄰行同一句唔好似複印，但仍然係同一支手。G/F、消防上水缸、第 4 欄（例如天台 消防缸、街龍頭缸）同出水壓力都居中喺自己格。只係少少斜、筆畫闊窄、字距跟行變，字高大細唔跳，唔挪左、右、上、下。出水壓力大細仍然同 G/F 同一個級數，墨收喺格入面。字句唔改：上水泵樓層仍然 fsdFloorInk（g／G → G/F；天台維持天台）；第 3 欄仍然寫「消防上水缸」；第 4 欄仍然係 M14 樓層加已揀嘅缸（消防缸、花灑缸、水簾缸、街龍頭缸、水種缸、上水缸），用「、」接。消防水缸年檢核對表表一、問答字、下拉、GAS 唔郁。唔上傳 app_data。 */
 /* v0.6.571：消防水缸年檢核對表 表一（官方 PDF 第 4 頁）跟問卷。M14 第一個缸種下拉標籤係「水缸種類」（第2個缸、第3個缸、第4個缸唔改；M14「打水上去水缸係幾樓？」唔改；標籤唔寫上表）。下拉：消防缸、花灑缸、水簾缸、街龍頭缸、水種缸、上水缸（花灑缸係灑）。已揀嘅 M14_TANK_1…4 逐行寫系統同用途，空嘅、請揀、取消唔開行。系統：消防缸、水種缸 → FH/HR；花灑缸 → SPR；水簾缸 → 水簾；街龍頭缸 → 街龍頭；上水缸留空。用途：花灑缸、消防缸、街龍頭缸、水簾缸 → S；水種缸 → P；上水缸 → T。揀咗缸種先出水缸位置（原字，唔改 G/F）、數量（1–5）、幾大容量、種類（石屎缸→RC、纖維缸→GRP）；清走缸種就收埋並清呢四格。M6「有冇上水泵?」＝有就喺後面加一行，用途 T，水缸位置寫「地下」，系統留空；T 行唔填數量、存水量、種類、備註。每一行「水缸供水的消防裝置所屬建築物／處所」跟 fdsT1Place：屋邨，樓名。唔填備註，唔填 J，題目字唔寫上表。供水表一寫法、剔號、M14 題目、GAS、app_data 唔郁。 */
 /* v0.6.570：供水表一第 4 欄「由上水泵注水的水缸所在樓層及位置」（唔係左邊「由上水泵注水的水缸」）。M10／M11 有實數、本身已經寫緊嘅泵行先填呢格。M14 樓層用 fsdFloorInk（天台維持天台；g／G → G/F），跟住已揀嘅缸（M14_TANK_1…4 原字：消防缸、花灑缸、水簾缸、街龍頭缸；請揀／取消／空格唔計），中間一個空格，缸同缸用「、」。例如「天台 消防缸、花灑缸」。兩行泵同一句。只得樓層就寫樓層，只得缸就寫缸，兩邊都空就留空。太長先換行，或者稍為縮，仍然係表一手寫，收喺呢格入面。出水壓力數字居中，大細同樓層 G/F 一樣，收喺壓力格。寫緊嘅泵行，第 3 欄固定寫「消防上水缸」（唔跟缸種下拉），居中，收喺格入面。上水泵樓層、編號、剔號、頁腳、問答字、下拉選項、GAS 唔郁。唔上傳 app_data。 */
 /* v0.6.569：年檢核對表剔號改左下至右上一筆（手寫微彎斜劃，圓頭），唔再左短右長 V。斜劃再拉長；角度、長短、彎度、起止、線粗跟種子各不相同，鄰格唔係副本。是／否／不適用（ynn 三格）、段跳過、表一／表二、box.fit、box.hw 都同一支筆，色仍然 #1565c0。預設可以稍為伸出印刷括號；fit／hw 再長但仍收喺括號入面。mode=y 嘅否叉（fsdDrawXOv）同不適用斜線方向唔改。錨點、tickmap、問答、表一數字／樓層／壓力、頁腳、樓層墨、M14 缸種、GAS、app_data 唔郁。 */
@@ -6422,10 +6423,11 @@ function xHwInkState(ctx) {
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
   if ('fontKerning' in ctx) ctx.fontKerning = 'none';
 }
-function xHwText(ctx, text, x0, y0, size, seed, maxW, wob) {
+function xHwText(ctx, text, x0, y0, size, seed, maxW, wob, hand) {
   /* v0.6.402：全部手寫字（含數字／拉丁）一律 ChenYuluoyanHW——同中文模式；剔號仍 xHwTick
      v0.6.554：原字成句寫晒（G/F、12/F、大楷唔改細階）。太長先縮，唔截走第一個字後面。
-     v0.6.556：成句先畫喺乾淨圖（身份變換），再一次貼上目標。斜、轉唔再逐字打喺 PDF 畫布，G/F 唔會只剩一個 g。 */
+     v0.6.556：成句先畫喺乾淨圖（身份變換），再一次貼上目標。斜、轉唔再逐字打喺 PDF 畫布，G/F 唔會只剩一個 g。
+     v0.6.572：hand 可選。冇 hand 時筆跡同之前一樣。供水系統年檢核對表表一先傳 hand，等鄰格同一句唔好似複印。 */
   const raw = String(text == null ? '' : text);
   if (!raw) return x0;
   let sz = size;
@@ -6434,34 +6436,42 @@ function xHwText(ctx, text, x0, y0, size, seed, maxW, wob) {
     if (need > maxW && need > 0) sz = sz * (maxW / need);
   }
   const wobK = (wob == null || wob <= 0) ? 1 : wob;
-  const rnd = xHwRng(seed), slant = Math.tan((7 + rnd() * 6) * Math.PI / 180), drift = (0.03 + rnd() * 0.04) * wobK;
+  const h = (hand && typeof hand === 'object') ? hand : null;
+  const rnd = xHwRng(seed), slant = Math.tan(((7 + rnd() * 6) + (h ? (Number(h.slantAdd) || 0) : 0)) * Math.PI / 180), drift = (0.03 + rnd() * 0.04) * wobK;
+  const sizeMul = h && h.sizeMul ? h.sizeMul : 1;
+  const spaceK = h && h.space ? h.space : 1;
+  const advK = spaceK * (h && h.sx ? h.sx : 1);
+  const waveK = h && h.wave ? h.wave : 1;
   const glyphs = [];
   let cx = 0, iCh = 0, minDy = 0, maxDy = 0;
   for (const ch of raw) {
-    if (ch === ' ') { cx += sz * (0.25 + rnd() * 0.2); continue; }
+    if (ch === ' ') { cx += sz * (0.25 + rnd() * 0.2) * spaceK; continue; }
     const s0 = sz * 1.12; /* 同 CJK 倍率；唔再分 ReenieBeanie／Patrick／Caveat */
-    const s = s0 * (0.86 + rnd() * 0.28);
+    const s = s0 * (0.86 + rnd() * 0.28) * sizeMul;
     const adv0 = xHwAdv(null, ch, s);
-    const wave = Math.sin(iCh * (0.55 + rnd() * 0.25) + seed * 1e-9) * sz * 0.11 * wobK;
-    const dy = (rnd() - 0.55) * sz / (9 / wobK) - cx * drift + wave;
+    const wave = Math.sin(iCh * (0.55 + rnd() * 0.25) + seed * 1e-9) * sz * 0.11 * wobK * waveK;
+    const rhythm = (h && h.rhythmAmp) ? Math.sin(iCh * (h.rhythm || 1.2) + (h.phase || 0)) * sz * h.rhythmAmp : 0;
+    const dy = (rnd() - 0.55) * sz / (9 / wobK) - cx * drift + wave + rhythm;
     const rot = ((rnd() - 0.5) * 16 * wobK - drift * 40) * Math.PI / 180;
     const ink = xHwInk(rnd);
-    glyphs.push({ ch, x: cx, dy, s, rot, ink });
+    const jx = h ? Math.sin(iCh * 2.1 + (h.phase || 0)) * sz * (h.jx || 0) : 0;
+    glyphs.push({ ch, x: cx + jx, dy, s, rot, ink });
     if (dy < minDy) minDy = dy;
     if (dy > maxDy) maxDy = dy;
-    cx += adv0 * (0.9 + rnd() * 0.12) + sz * 0.05;
+    cx += adv0 * (0.9 + rnd() * 0.12) * advK + sz * 0.05;
     iCh++;
   }
   if (!glyphs.length) return x0 + cx;
-  const pad = Math.ceil(sz * 1.6);
+  const pad = Math.ceil(sz * (h ? 2.4 : 1.6));
   const off = document.createElement('canvas');
   off.width = Math.max(1, Math.ceil(cx + pad * 2));
-  off.height = Math.max(1, Math.ceil(sz * 3.2 + (maxDy - minDy) + pad * 2));
+  off.height = Math.max(1, Math.ceil(sz * (h ? 4.2 : 3.2) + (maxDy - minDy) + pad * 2));
   const octx = off.getContext('2d');
   const baseY = pad + sz * 1.35 - minDy;
   glyphs.forEach(g => {
     octx.save();
     octx.translate(pad + g.x, baseY + g.dy);
+    if (h) octx.scale(h.sx || 1, h.sy || 1);
     octx.transform(1, 0, -slant, 1, 0, 0);
     octx.rotate(g.rot);
     octx.font = g.s + 'px "' + XF_HW_CJK + '"';
@@ -6475,11 +6485,11 @@ function xHwText(ctx, text, x0, y0, size, seed, maxW, wob) {
   ctx.restore();
   return x0 + cx;
 }
-function xHwTextFit(ctx, text, x0, y0, size, seed, maxW, wob) {
+function xHwTextFit(ctx, text, x0, y0, size, seed, maxW, wob, hand) {
   /* 位置／樓層／頁碼／頁腳：原字全部寫出（含／同大楷）。空、淨空白唔畫。太長先縮，唔截走尾。 */
   const s = String(text == null ? '' : text);
   if (!s.trim()) return x0;
-  return xHwText(ctx, s, x0, y0, size, seed, maxW > 0 ? maxW : 0, wob);
+  return xHwText(ctx, s, x0, y0, size, seed, maxW > 0 ? maxW : 0, wob, hand);
 }
 function xHwCenter(ctx, text, x0, x1, y, size, seed, wob) {
   /* 字墨水平中心對正 [x0, x1]（底線起點到右邊印刷標籤）。太長先縮到線入面。baseline 仍然係 y。 */
@@ -6516,20 +6526,22 @@ function xHwCenter(ctx, text, x0, x1, y, size, seed, wob) {
   ctx.drawImage(g.off, left - g.minX, y - g.base);
   return left + g.inkW;
 }
-function xHwCenterBox(ctx, text, x0, y0, x1, y1, size, seed, wob) {
-  /* 墨跡中心對正格（x0,y0）–（x1,y1），y 向下，同 pdf.js。筆跡同 xHwText（表一手寫）。太闊或太高先縮，唔截字。 */
+function xHwCenterBox(ctx, text, x0, y0, x1, y1, size, seed, wob, hand) {
+  /* 墨跡中心對正格（x0,y0）–（x1,y1），y 向下，同 pdf.js。筆跡同 xHwText（表一手寫）。太闊或太高先縮，唔截字。
+     hand 只改筆跡（斜、筆畫、字距），墨跡仍然居中，唔挪位。 */
   const s = String(text == null ? '' : text).trim();
   if (!s || !(x1 > x0) || !(y1 > y0)) return x0;
   const spanW = x1 - x0, spanH = y1 - y0;
+  const h = (hand && typeof hand === 'object') ? hand : null;
   const place = (sz) => {
     const est = xHwEstWidth(s, sz);
-    const pad = Math.ceil(sz * 2.4);
+    const pad = Math.ceil(sz * (h ? 3.2 : 2.4));
     const off = document.createElement('canvas');
-    off.width = Math.max(8, Math.ceil(Math.max(est, spanW) * 1.45 + pad * 2));
-    off.height = Math.max(8, Math.ceil(sz * 5.6));
+    off.width = Math.max(8, Math.ceil(Math.max(est, spanW) * (h ? 1.85 : 1.45) + pad * 2));
+    off.height = Math.max(8, Math.ceil(sz * (h ? 7.2 : 5.6)));
     const o = off.getContext('2d');
     const base = off.height * 0.55;
-    xHwText(o, s, pad, base, sz, seed, 0, wob == null ? 0.55 : wob);
+    xHwText(o, s, pad, base, sz, seed, 0, wob == null ? 0.55 : wob, h);
     const data = o.getImageData(0, 0, off.width, off.height).data;
     let minX = off.width, maxX = -1, minY = off.height, maxY = -1;
     for (let i = 0; i < data.length; i += 4) {
@@ -10620,21 +10632,22 @@ function fsdWsWrapLines(text, size, maxW) {
   }
   return lines;
 }
-function fsdWsInkLines(lines, size, seedKey) {
+function fsdWsInkLines(lines, size, seedKey, hand) {
   const gap = size * 1.08;
+  const h = (hand && typeof hand === 'object') ? hand : null;
   let estW = size;
   lines.forEach(t => {
     const w = (typeof xHwEstWidth === 'function') ? xHwEstWidth(t, size) : size;
     if (w > estW) estW = w;
   });
-  const pad = Math.ceil(size * 2.6);
+  const pad = Math.ceil(size * (h ? 3.1 : 2.6));
   const off = document.createElement('canvas');
-  off.width = Math.max(8, Math.ceil(estW * 1.45 + pad * 2));
-  off.height = Math.max(8, Math.ceil(pad * 2 + size * 2.4 + gap * Math.max(0, lines.length - 1)));
+  off.width = Math.max(8, Math.ceil(estW * (h ? 1.9 : 1.45) + pad * 2));
+  off.height = Math.max(8, Math.ceil(pad * 2 + size * (h ? 3.2 : 2.4) + gap * Math.max(0, lines.length - 1)));
   const o = off.getContext('2d');
   const base0 = pad + size * 1.25;
   lines.forEach((line, li) => {
-    xHwText(o, line, pad, base0 + li * gap, size, xHwSeed(seedKey + ':L' + li), 0, 0.55);
+    xHwText(o, line, pad, base0 + li * gap, size, xHwSeed(seedKey + ':L' + li), 0, 0.55, h);
   });
   const data = o.getImageData(0, 0, off.width, off.height).data;
   let minX = off.width, maxX = -1, minY = off.height, maxY = -1;
@@ -10648,11 +10661,28 @@ function fsdWsInkLines(lines, size, seedKey) {
     if (yy < minY) minY = yy;
     if (yy > maxY) maxY = yy;
   }
-  return { off, minX, minY, inkW: maxX >= minX ? maxX - minX + 1 : 0, inkH: maxY >= minY ? maxY - minY + 1 : 0 };
+  return { off, minX, minY, inkW: maxX >= minX ? maxX - minX + 1 : 0, inkH: maxY >= minY ? maxY - minY + 1 : 0, base: base0, nLines: lines.length };
+}
+function fsdWsT1Hand(tag, rowIndex) {
+  /* 供水系統年檢核對表表一：同一行係同一支手。下一行寫多次，只係少少斜、筆畫闊窄、字距。
+     字高大細唔跳，出水壓力同 G/F 同一個級數。唔挪位。種子跟行，刷新唔會跳。 */
+  const rnd = xHwRng(xHwSeed('wst1hand:row' + rowIndex));
+  const flip = (rowIndex & 1) ? 1 : -1;
+  const lean = 1.7 + rnd() * 0.35;
+  const stroke = 0.02 + rnd() * 0.008;
+  const gap = 0.022 + rnd() * 0.008;
+  return {
+    slantAdd: flip * lean,
+    sizeMul: 1,
+    sx: 1 + flip * stroke,
+    sy: 1,
+    space: 1 + flip * gap,
+    wave: 1
+  };
 }
 function fsdWsT1PutTank(ctx, text, rowIndex, scale) {
-  /* 表一手寫（xHwText、1.35、wob 0.55）。一行放得落就坐喺行底，同出水壓力一樣。
-     太長先換行，必要時稍為縮，墨跡收喺「由上水泵注水的水缸所在樓層及位置」格入面。 */
+  /* 表一手寫（xHwText、1.35、wob 0.55）。墨跡居中喺「由上水泵注水的水缸所在樓層及位置」格。
+     太長先換行，必要時稍為縮。每行少少斜、筆畫、字距，唔挪位。 */
   const s = String(text == null ? '' : text).trim();
   if (!s || typeof xHwTextFit !== 'function' || typeof XHW_OK === 'undefined' || !XHW_OK) return;
   const G = FSD_WS_T1;
@@ -10662,8 +10692,9 @@ function fsdWsT1PutTank(ctx, text, rowIndex, scale) {
   const floor = G.floor;
   const top = floor && (rowIndex === 0 ? floor.top : floor.bots[rowIndex - 1]);
   const bot = floor && floor.bots[rowIndex];
+  const hand = fsdWsT1Hand('tfloor', rowIndex);
   if (!box || top == null || bot == null) {
-    xHwTextFit(ctx, s, col.x * scale, yLine * scale, 9 * scale * 1.35, xHwSeed('wst1:tank' + rowIndex), (col.maxW || 124) * scale, 0.55);
+    xHwTextFit(ctx, s, col.x * scale, yLine * scale, 9 * scale * 1.35, xHwSeed('wst1:tank' + rowIndex), (col.maxW || 124) * scale, 0.55, hand);
     return;
   }
   const x0 = (box.x0 + box.padX) * scale;
@@ -10673,21 +10704,15 @@ function fsdWsT1PutTank(ctx, text, rowIndex, scale) {
   const innerW = Math.max(8, x1 - x0);
   const innerH = Math.max(8, y1 - y0);
   const sz0 = 9 * scale * 1.35;
-  const oneW = (typeof xHwEstWidth === 'function') ? xHwEstWidth(s, sz0) : innerW;
-  if (oneW <= innerW * 1.08) {
-    xHwTextFit(ctx, s, x0, yLine * scale, sz0, xHwSeed('wst1:tank' + rowIndex), innerW, 0.55);
-    return;
-  }
   let size = sz0;
   let g = null;
   for (let k = 0; k < 6; k++) {
-    /* 估計字寬比真墨闊，斷行預算放寬少少；真墨仍然要收喺格入面，超出先按比例縮。 */
-    const lines = fsdWsWrapLines(s, size, innerW * 1.18);
-    g = fsdWsInkLines(lines, size, 'wst1:tank' + rowIndex);
+    const lines = fsdWsWrapLines(s, size, innerW * 1.22);
+    g = fsdWsInkLines(lines, size, 'wst1:tank' + rowIndex, hand);
     if (g.inkW > 0 && g.inkH > 0 && g.inkW <= innerW && g.inkH <= innerH) break;
-    const sx = g.inkW > 0 && g.inkW > innerW ? innerW / g.inkW : 1;
-    const sy = g.inkH > 0 && g.inkH > innerH ? innerH / g.inkH : 1;
-    size = size * Math.min(sx, sy) * 0.97;
+    const fitX = g.inkW > 0 && g.inkW > innerW ? innerW / g.inkW : 1;
+    const fitY = g.inkH > 0 && g.inkH > innerH ? innerH / g.inkH : 1;
+    size = size * Math.min(fitX, fitY) * 0.97;
     if (!(size > 7 * scale)) break;
   }
   if (!g || !(g.inkW > 0) || !(g.inkH > 0)) return;
@@ -10700,9 +10725,9 @@ function fsdWsT1PutTank(ctx, text, rowIndex, scale) {
     c2.getContext('2d').drawImage(g.off, 0, 0, c2.width, c2.height);
     src = c2; minX *= sc; minY *= sc; inkW *= sc; inkH *= sc;
   }
-  /* 貼底：最後一行靠近行底橫線，同其他表一格同一邊；頂唔好穿出上一條線。 */
-  const topInk = Math.max(y0, y1 - inkH);
-  ctx.drawImage(src, x0 - minX, topInk - minY);
+  const left = x0 + (innerW - inkW) / 2;
+  const topInk = y0 + (innerH - inkH) / 2;
+  ctx.drawImage(src, left - minX, topInk - minY);
 }
 function fsdOvFillWsT1(ctx, cExp, o, scale) {
   const G = FSD_WS_T1;
@@ -10735,7 +10760,7 @@ function fsdOvFillWsT1(ctx, cExp, o, scale) {
         const bot = G.floor.bots[i];
         const top = i === 0 ? G.floor.top : G.floor.bots[i - 1];
         if (bot != null && top != null) {
-          xHwCenterBox(ctx, FSD_WS_UPFEED_TANK, (box.x0 + box.padX) * scale, (top + box.padY) * scale, (box.x1 - box.padR) * scale, (bot - box.padY) * scale, sz * 1.35, xHwSeed('wst1:uptank' + i), 0.55);
+          xHwCenterBox(ctx, FSD_WS_UPFEED_TANK, (box.x0 + box.padX) * scale, (top + box.padY) * scale, (box.x1 - box.padR) * scale, (bot - box.padY) * scale, sz * 1.35, xHwSeed('wst1:uptank' + i), 0.55, fsdWsT1Hand('tank', i));
           return;
         }
       }
@@ -10750,7 +10775,7 @@ function fsdOvFillWsT1(ctx, cExp, o, scale) {
         if (bot != null && top != null) {
           const padX = box.padX, padY = box.padY;
           const mul = (typeof FSD_WS_T1_FLOOR_MUL !== 'undefined') ? FSD_WS_T1_FLOOR_MUL : 2.6;
-          xHwCenterBox(ctx, String(raw), (box.x0 + padX) * scale, (top + padY) * scale, (box.x1 - padX) * scale, (bot - padY) * scale, sz * mul, xHwSeed('wst1:bar' + i), 0.55);
+          xHwCenterBox(ctx, String(raw), (box.x0 + padX) * scale, (top + padY) * scale, (box.x1 - padX) * scale, (bot - padY) * scale, sz * mul, xHwSeed('wst1:bar' + i), 0.55, fsdWsT1Hand('bar', i));
           return;
         }
       }
@@ -10761,7 +10786,7 @@ function fsdOvFillWsT1(ctx, cExp, o, scale) {
         if (bot != null && top != null) {
           const padX = 2.4, padY = 1.6;
           const mul = (typeof FSD_WS_T1_FLOOR_MUL !== 'undefined') ? FSD_WS_T1_FLOOR_MUL : 2.6;
-          xHwCenterBox(ctx, raw, (box.x0 + padX) * scale, (top + padY) * scale, (box.x1 - padX) * scale, (bot - padY) * scale, sz * mul, xHwSeed('wst1:pfloor' + i), 0.55);
+          xHwCenterBox(ctx, raw, (box.x0 + padX) * scale, (top + padY) * scale, (box.x1 - padX) * scale, (bot - padY) * scale, sz * mul, xHwSeed('wst1:pfloor' + i), 0.55, fsdWsT1Hand('pfloor', i));
           return;
         }
       }
