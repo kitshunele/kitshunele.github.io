@@ -722,7 +722,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.579';
+const APP_VERSION = '0.6.580';
+/* v0.6.580：CL-O 手提滅火器具補返 a1。官方 Checklist O 第 1 項係「no. of F.E. checked (include items 2 & 3 below)」，數目，寫入 O!H16。下載嘅項目由 a2 起，畫面冇 a1 填，仲會話全部項目已有答案。下載之後插入 a1（整數、支），未填就唔當齊。有數字先寫入 H16；未填唔蓋公式。a2–a5 照舊。栓轆表一：編號 1 跟最高出水位，編號 2 跟最低出水位；樓梯編號用另一款手寫；供水來源同符合規定用斜線；頁次坐返橫線中間、再大少少。水缸表一：師傅自己揀上水缸，系統寫 Water supply；其他缸種系統唔改；M6 仍然唔加 T 行。所有寫「第 _ 頁，共 _ 頁」嘅官方核對表，頁次都坐返橫線中間、再大少少。是／否欄（包括用作主板）同表上仲用緊剔號嘅格，改用斜線。提交前檢查未填會寫出邊項，唔再只寫仲有幾多項。唔改 GAS、唔上傳 app_data。 */
 /* v0.6.579：提交掣撳咗一定有反應。未揀樓名、未填日期、未揀年檢／半年檢仍然要先改好。剔咗「否」未寫備註（同選擇表 X 未寫原因）只係黃色「可以照交」，撳提交會上傳。已經上傳緊再撳會再顯示「上傳緊」。意外錯誤會彈出說明，草稿留喺手機。fetch 逾時唔再只靠 abort。上傳成功後呢座同相片仍然留喺手機，可以改完再提交。 */
 /* v0.6.578：消防處年檢核對表是、否、不適用都用 0.6.577 嗰支手寫斜線（左下至右上、微彎、圓頭、色 #1565c0）。角度、長短、彎度、起止、線粗跟種子，鄰格唔係副本。是／否／不適用三欄（花灑正文同 8.a、水缸、供水、偵測、火警鐘、栓轆，同其他有三欄嘅核對表）三格都畫斜線，唔再用正常剔。「如不適用，跳過此項」段框同樣係斜線。預設可以稍為伸出印刷括號；fit／hw（包括花灑 8.a 是）再長但仍收喺括號入面。單格 mode=y：是仍然係正常剔，不適用仍然係斜線，否仍然係叉。錨點、tickmap、問答、表一／表二、0.6.575 表頭參考編號同頁腳註冊編號、0.6.576 已取消嘅上水泵 T 行、GAS、app_data 唔郁。 */
 /* v0.6.577：消防處年檢核對表不適用斜線（mode=y 單格，包括 fit／hw）再拉長，每格跟種子唔同，手寫微彎。左下至右上一筆、圓頭、色 #1565c0。角度、長短、彎度、起止、線粗都變，鄰格唔係副本。預設可以稍為伸出印刷括號；fit／hw 再長但仍收喺括號入面。是／否，同不適用欄嘅正常剔（xNeatTick／fsdDrawTickOv），唔改返斜劃。段跳過、表一／表二、錨點、tickmap、問答、0.6.570–0.6.572 表一手寫、0.6.576 已取消嘅上水泵 T 行、頁腳、表頭參考編號、GAS、app_data 唔郁。 */
@@ -1083,6 +1084,34 @@ const LS_REC = 'fsapp20259005.records.v1', LS_PREF = 'fsapp20259005.prefs.v1';
 let QS = DATA.questionnaire, FORMS = DATA.forms;
 /* v0.4.7：消防水缸喺天台（現有問卷 T15「消防水缸是否在天台？」＝是）→ C1 消防泵 k「地缸低水位保護 relay」自動 NA（鎖定；importer 寫 NA 入範本 L29） */
 const ROOF_NA = '水缸喺天台，自動 NA';
+/* v0.6.580：官方 Checklist O 第 a 段第 1 項係數目，下載嘅 CL-O 由 a2 起。補 a1，寫 O!H16。 */
+function clOa1Ensure() {
+  const f = FORMS && FORMS['CL-O'];
+  if (!f || !Array.isArray(f.items)) return;
+  if (!f.items.some(it => it && it.id === 'a1')) {
+    const row = {
+      id: 'a1',
+      en: 'Portable Fire Extinguisher (F.E.) 1) no. of F.E. checked (include items 2 & 3 below)',
+      zh: '已檢查嘅滅火筒數目（包括下面第 2 同第 3 項）',
+      sheet: 'O',
+      cell: 'H16',
+      input: 'int',
+      unit: '支',
+      blank_keeps: true
+    };
+    const at = f.items.findIndex(it => it && it.id === 'a2');
+    if (at < 0) f.items.unshift(row);
+    else f.items.splice(at, 0, row);
+  }
+  if (typeof f.hint === 'string') {
+    const mark = '檢查支數（O!H16）', cut = '，唔使填。';
+    const i = f.hint.indexOf(mark);
+    if (i >= 0) {
+      const j = f.hint.indexOf(cut, i);
+      if (j > i) f.hint = f.hint.slice(0, i) + f.hint.slice(j + cut.length);
+    }
+  }
+}
 function coreFormsFix() { /* v0.6.15：下載資料之後再行 */
 ((FORMS.C1 || {}).items || []).forEach(it => { if (it.id === 'k') it.na_if = ['T15', '是']; if (it.id === 'i' || it.id === 'm') it.always_na = true; });
 ((FORMS.C1S || {}).items || []).forEach(it => { if (it.id === 'k') it.na_if = ['AA36', '是']; if (it.id === 'i' || it.id === 'm') it.always_na = true; }); /* v0.5.1：花灑泵 i／m 同消防泵一樣長期 NA、唔顯示，importer 寫 NA */ /* v0.5.0 花灑泵：花灑水缸喺天台（AA36＝是）→ k 地缸低水位 relay 自動 NA（同消防泵一樣）；i／m 跟範本（AA23／√）照問 */
@@ -1090,6 +1119,7 @@ function coreFormsFix() { /* v0.6.15：下載資料之後再行 */
    舊 app_data need 係 SPR_TANK（有缸就出表，唔理有冇泵）。換做 AA20：有先出；冇或未答就唔出。
    冇花灑水缸時 qA 把 AA20 當冇，分頁一樣唔出。半年檢 BS 唔郁。 */
 if (FORMS.C1S) FORMS.C1S.need = ['AA20'];
+clOa1Ensure();
 }
 coreFormsFix();
 /* v0.4.7：C1 消防泵 i（低電流 relay）、m（消音掣）長期 NA → 唔顯示俾師傅、唔計未填；importer 寫 NA（上水泵 C1U 不變） */
@@ -3571,9 +3601,12 @@ function issues(r) {
   if (formVisible(r, 'C1U')) { const p = prog(r, 'TR-C2U'); if (p.done < p.total) warn.push([`TR-C2 上水泵：${p.total - p.done} 行讀數未齊`, 'TR-C2U']); }
   if (formVisible(r, 'C1S')) { const p = prog(r, 'TR-C2S'); if (p.done < p.total) warn.push([`TR-C2 花灑泵：${p.total - p.done} 行讀數未齊`, 'TR-C2S']); }
   if (formVisible(r, 'C1')) { const p = prog(r, 'TR-C2'); if (p.done < p.total) warn.push([`TR-C2 消防泵：${p.total - p.done} 行讀數未齊`, 'TR-C2']); }
-  FSD.forEach(c => { if (!fsdVisible(r, c)) return; const k = 'FSD-' + c.key, m = fsdMissing(r, c.key), p = fsdProg(r, c.key);
-    m.filter(x => /否 未寫備註/.test(x.code)).forEach(x => warn.push([`${c.title} ${x.code.replace('（否 未寫備註）', '')}：揀咗「否」但未寫備註`, k]));
-    const rest = m.length - p.err; if (rest > 0) warn.push([`${c.title}（${c.version}）：仲有 ${rest} 項未填`, k]); });
+  FSD.forEach(c => { if (!fsdVisible(r, c)) return; const k = 'FSD-' + c.key, m = fsdMissing(r, c.key);
+    /* v0.6.579：否未寫備註可以照交。v0.6.580：未填要寫出邊項（同 6 d、A1.3 o），唔再只寫仲有幾多項。去改仍然去呢份表。 */
+    m.forEach(x => {
+      if (/否 未寫備註/.test(x.code)) warn.push([`${c.title} ${x.code.replace('（否 未寫備註）', '')}：揀咗「否」但未寫備註`, k]);
+      else warn.push([`${c.title}（${c.version}）${x.code}：未填`, k]);
+    }); });
   if (h2Visible(r)) { const p = prog(r, 'TR-H2'); if (p.done < p.total) warn.push([`${isHalf(r) ? 'TR-G2' : 'TR-H2'}：${p.total - p.done} 格主要讀數未填`, 'TR-H2']); }
   return { err, warn };
 }
@@ -6190,7 +6223,7 @@ function xFill(o) {
           const hm = /^H(\d+)$/i.exec(ref2);
           if (hm) ref2 = 'I' + hm[1];
         }
-        const v = it.value; if (v !== null && v !== undefined && v !== '') put(sh, ref2, v); else if (!it.optional) put(sh, ref2, null); return; }
+        const v = it.value; if (v !== null && v !== undefined && v !== '') put(sh, ref2, v); else if (!it.optional && !it.blank_keeps) put(sh, ref2, null); return; } /* v0.6.580：CL-O a1 未填留返 O!H16 公式 */
       if ((meas && !it.write) || (it.auto && !it.write) || !res) return;
       if (res === 'X') { anyX = true; (reasons[fk] = reasons[fk] || []).push([iid, it.reason || '']); }
       /* v0.6.456：CL-M i/j 剔 Pass→劃 Fail（正常幼 ~1–2px）；Fail 剔唔劃；# 留；MΩ 只 ✓（t1153u） */
@@ -10116,6 +10149,72 @@ function fsdFloorInk(s) {
   const n = normFloor(raw);
   return (n == null || n === '') ? raw : String(n);
 }
+function fhhrOutletLive(d) {
+  if (!d) return false;
+  const keys = ['floor', 'stair', 'p1_static', 'p1_run', 'p1_flow', 'p2_static', 'p2_run', 'p2_flow', 'tk_static', 'tk_run', 'tk_flow', 'np_bar', 'np_flow'];
+  for (let i = 0; i < keys.length; i++) {
+    const v = d[keys[i]];
+    if (keys[i] === 'floor' || keys[i] === 'stair') { if (has(v)) return true; }
+    else if (typeof h2Reading === 'function' ? h2Reading(v) : has(v)) return true;
+  }
+  return false;
+}
+/* 一個 Zone 有最高同最低兩個出水位。表一只有編號 1、編號 2。編號 1 只跟最高，編號 2 只跟最低，唔再把最低讀數跌返編號 1。 */
+function fhhrSplitOutlets(h2z) {
+  const hz = (h2z || [])[0] || {};
+  return fhhrOutletLive(hz.top) || fhhrOutletLive(hz.low);
+}
+function fhhrSideSrc(outlet, side, t8) {
+  const d = outlet || {};
+  const src = {};
+  const real = (v) => typeof h2Reading === 'function' ? h2Reading(v) : has(v);
+  const row = (sk, p0, p, flowLs) => {
+    if (!(real(p0) || real(p) || real(flowLs))) return;
+    const o = { on: '1' };
+    if (real(p0)) o.p0 = p0;
+    if (real(p)) o.p = p;
+    if (real(flowLs)) o.flow = (typeof fhhrFlowFromLs === 'function') ? fhhrFlowFromLs(flowLs) : flowLs;
+    if (real(o.flow) && real(o.p)) {
+      const fl = Number(o.flow), pr = Number(o.p);
+      if (!Number.isNaN(fl) && !Number.isNaN(pr)) o.ok = (fl / 60 >= 15 && pr >= 3.5) ? '是' : '否';
+    }
+    src[sk] = o;
+  };
+  if (side === 'low' && (real(d.tk_static) || real(d.tk_run) || real(d.tk_flow))) {
+    row('tank', d.tk_static, d.tk_run, d.tk_flow);
+    return src;
+  }
+  if (side === 'top') row('jockey', d.np_bar, '', d.np_flow);
+  if (t8 === '有') {
+    row('bst1', d.p1_static, d.p1_run, d.p1_flow);
+    row('bst2', d.p2_static, d.p2_run, d.p2_flow);
+  } else if (t8 === '冇') {
+    row('fix1', d.p1_static, d.p1_run, d.p1_flow);
+    row('fix2', d.p2_static, d.p2_run, d.p2_flow);
+  }
+  return src;
+}
+function fhhrBarInk(v) {
+  const n = typeof v === 'number' ? v : Number(String(v).trim());
+  if (!isFinite(n)) return String(v);
+  return String(Math.trunc(n));
+}
+function fhhrStairHand(ctx, txt, xPt, yPt, scale, seed) {
+  /* 樓梯編號唔再用宋體數字，改 ReenieBeanie（另一款手寫，同樓層辰宇落雁唔同）。 */
+  const s = String(txt == null ? '' : txt).trim();
+  if (!s) return;
+  const rnd = (typeof xHwRng === 'function' && typeof xHwSeed === 'function') ? xHwRng(xHwSeed(seed)) : (() => 0.4);
+  const sz = 16 * (scale || 1);
+  ctx.save();
+  ctx.translate(xPt * (scale || 1), yPt * (scale || 1));
+  ctx.rotate((rnd() - 0.5) * 0.22);
+  ctx.font = sz + 'px "' + (typeof XF_HW_LAT !== 'undefined' ? XF_HW_LAT : 'cursive') + '"';
+  ctx.fillStyle = (typeof xHwInk === 'function') ? xHwInk(rnd) : '#1e293b';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(s, 0, 0);
+  ctx.restore();
+}
 function fsdOvFillT1(ctx, key, cExp, o, scale) {
   const pi = (FSD_T1_OV.page || {})[key];
   if (pi == null) return;
@@ -10193,7 +10292,7 @@ function fsdOvFillT1(ctx, key, cExp, o, scale) {
     if (has(x.note)) put(x.note, cols.note.x, y, cols.note.maxW);
     if (g === '1' && has(x.main)) {
       const box = x.main === '是' ? cols.mainYes : (x.main === '否' ? cols.mainNo : null);
-      if (box) fsdDrawTickOv(ctx, { x: box.x, y: y - 3, s: box.s }, scale, key + ':t1:' + id + ':main');
+      if (box) fsdDrawNaOv(ctx, { x: box.x, y: y - 3, s: box.s }, scale, key + ':t1:' + id + ':main');
     }
   });
   /* v0.6.489：fhhr 表一 Zone 列——編號 1／2；區域由／至；經測試＿樓←試水樓層；樓梯編號←梯 */
@@ -10214,16 +10313,22 @@ function fsdOvFillT1(ctx, key, cExp, o, scale) {
       if (u) ctx.fillText(u, xPt * scale, yPt * scale);
       ctx.restore();
     };
+    const split = fhhrSplitOutlets(h2z);
+    const t8q = ((o && o.questionnaire) || {}).T8;
+    const t8 = (t8q && typeof t8q === 'object') ? t8q.a : t8q;
     FSD_T1_OV.fhhrZones.forEach((box, zi) => {
       putC(String(zi + 1), box.no.x, box.no.y, 36);
-      const hz = h2z[zi] || {};
-      const fz = ftz[zi] || {};
+      const hz0 = h2z[0] || {};
+      const hz = split ? hz0 : (h2z[zi] || {});
+      const fz = split ? (ftz[0] || {}) : (ftz[zi] || {});
+      const side = split ? (zi === 0 ? 'top' : 'low') : '';
       const top = hz.top || {};
       const low = hz.low || {};
-      const from = hz.from || fz.from || '';
-      const to = hz.to || fz.to || '';
-      const floor = top.floor || fz.floor || from || low.floor || '';
-      const stair = top.stair || low.stair || fz.stair || '';
+      const outlet = side === 'low' ? low : top;
+      const from = split ? (zi === 0 ? (hz.from || fz.from || '') : '') : (hz.from || fz.from || '');
+      const to = split ? (zi === 0 ? (hz.to || fz.to || '') : '') : (hz.to || fz.to || '');
+      const floor = split ? (outlet.floor || '') : (top.floor || fz.floor || from || low.floor || '');
+      const stair = split ? (outlet.stair || '') : (top.stair || low.stair || fz.stair || '');
       const putFit = (txt, xPt, yPt, maxWpt, tag) => {
         if (txt == null || String(txt).trim() === '') return;
         if (typeof XHW_OK !== 'undefined' && XHW_OK) xHwTextFit(ctx, String(txt), xPt * scale, yPt * scale, sz * 1.35, xHwSeed('fhhr:' + tag + ':' + zi), maxWpt * scale, 0.55);
@@ -10232,19 +10337,21 @@ function fsdOvFillT1(ctx, key, cExp, o, scale) {
       putFit(fsdFloorInk(from), box.from.x, box.from.y, 50, 'from');
       putFit(fsdFloorInk(to), box.to.x, box.to.y, 50, 'to');
       putFit(fsdFloorInk(floor), box.floor.x, box.floor.y, 55, 'floor');
-      putC(stair, box.stair.x, box.stair.y, 55); /* v0.6.491：樓梯編號横線上面（y-6 middle） */
+      if (typeof XHW_OK !== 'undefined' && XHW_OK) fhhrStairHand(ctx, stair, box.stair.x, box.stair.y, scale, 'fhhr:stair:' + zi);
+      else putC(stair, box.stair.x, box.stair.y, 55);
       /* v0.6.493：供水來源剔＋符合規定是／否＋讀數／備註 */
       const srcCfg = FSD_T1_OV.fhhrSrc;
       if (srcCfg && Array.isArray(srcCfg.rows)) {
-        const src = (fz && fz.src) || {};
+        const src = split ? fhhrSideSrc(outlet, side, t8) : ((fz && fz.src) || {});
         const keys = srcCfg.keys || ['jockey', 'fix1', 'fix2', 'bst1', 'bst2', 'tank'];
         keys.forEach((sk, ri) => {
           const rowY = srcCfg.rows[zi * 6 + ri];
           if (rowY == null) return;
           const o = src[sk] || {};
           const seed = 'fhhr:z' + zi + ':' + sk;
-          /* v0.6.510：冇非零實測就唔畫供水來源剔。重力睇水缸三格；固定／中途睇該號泵；穩壓睇冇開泵。 */
-          if (typeof h2Reading === 'function') {
+          /* v0.6.510：冇非零實測就唔畫供水來源剔。重力睇水缸三格；固定／中途睇該號泵；穩壓睇冇開泵。
+             v0.6.580：拆開最高／最低之後，讀數已經跟該邊，唔再用另一個 Zone 嘅閘。 */
+          if (!split && typeof h2Reading === 'function') {
             const hz = h2z[zi];
             const low = (hz && hz.low) || {};
             const topH = (hz && hz.top) || {};
@@ -10261,20 +10368,23 @@ function fsdOvFillT1(ctx, key, cExp, o, scale) {
             if (live != null && (hz ? !live : !(h2Reading(o.p0) || h2Reading(o.p) || h2Reading(o.flow)))) return;
           }
           if (o.on) {
-            fsdDrawTickOv(ctx, { x: srcCfg.srcX, y: rowY, s: srcCfg.s || 9.5 }, scale, seed + ':on');
+            /* v0.6.580：呢張表供水來源同符合規定用 0.6.578 斜線，唔再用剔。 */
+            const slash = split || key === 'fhhr';
+            const mark = slash ? fsdDrawNaOv : fsdDrawTickOv;
+            mark(ctx, { x: srcCfg.srcX, y: rowY, s: srcCfg.s || 9.5 }, scale, seed + ':on');
             const ok = o.ok;
             const flowOk = typeof h2Reading === 'function' ? h2Reading(o.flow) : has(o.flow);
             const pOk = typeof h2Reading === 'function' ? h2Reading(o.p) : has(o.p);
             /* v0.6.508：流量或壓力係空白／0 → 唔畫是／否（冇實測） */
             if (flowOk && pOk && (ok === '是' || ok === 'Y' || ok === 'y' || ok === true || ok === '1')) {
-              fsdDrawTickOv(ctx, { x: srcCfg.yesX, y: rowY, s: srcCfg.s || 9.5 }, scale, seed + ':yes');
+              mark(ctx, { x: srcCfg.yesX, y: rowY, s: srcCfg.s || 9.5 }, scale, seed + ':yes');
             } else if (flowOk && pOk && (ok === '否' || ok === 'N' || ok === 'n' || ok === false || ok === '0')) {
-              fsdDrawTickOv(ctx, { x: srcCfg.noX, y: rowY, s: srcCfg.s || 9.5 }, scale, seed + ':no');
+              mark(ctx, { x: srcCfg.noX, y: rowY, s: srcCfg.s || 9.5 }, scale, seed + ':no');
             }
             const baseY = rowY + 3;
             if (typeof h2Reading === 'function' ? h2Reading(o.flow) : has(o.flow)) put(String(o.flow), srcCfg.flowX, baseY, 48);
-            if (typeof h2Reading === 'function' ? h2Reading(o.p) : has(o.p)) put(String(o.p), srcCfg.pX, baseY, 40);
-            if (typeof h2Reading === 'function' ? h2Reading(o.p0) : has(o.p0)) put(String(o.p0), srcCfg.p0X, baseY, 40);
+            if (typeof h2Reading === 'function' ? h2Reading(o.p) : has(o.p)) put(fhhrBarInk(o.p), srcCfg.pX, baseY, 40);
+            if (typeof h2Reading === 'function' ? h2Reading(o.p0) : has(o.p0)) put(fhhrBarInk(o.p0), srcCfg.p0X, baseY, 40);
             if (has(o.note)) put(o.note, srcCfg.noteX, baseY, srcCfg.noteMaxW || 120);
           }
         });
@@ -10412,8 +10522,8 @@ function sprOvFillT2Src(ctx, cExp, scale, put) {
     const o = src[k];
     if (!o || o.na) return;
     const on = o.on === '1' || o.on === 1 || o.on === true;
-    if (on && typeof fsdDrawTickOv === 'function') {
-      fsdDrawTickOv(ctx, { x: row.x != null ? row.x : G.x, y: row.y, s: G.s, fit: true }, scale, 'spr:t2:' + k);
+    if (on && typeof fsdDrawNaOv === 'function') {
+      fsdDrawNaOv(ctx, { x: row.x != null ? row.x : G.x, y: row.y, s: G.s, fit: true }, scale, 'spr:t2:' + k);
     }
     if (row.no && has(o.no) && (on || o.noHand)) put(String(o.no).trim(), row.no, 't2no' + k);
   });
@@ -10824,10 +10934,10 @@ function fsdOvFillWsT1(ctx, cExp, o, scale) {
 /* v0.6.571：消防水缸年檢核對表 表一（官方 PDF 第 4 頁＝maps page 3，橫向）。
    量度：系統 x70.5–153.5、水缸位置 x153.5–240.7、所屬建築物／處所 x240.9–411.2、數量 x411.9–446.7、
    存水量 x446.8–524.9、用途 x525.0–560.4、種類 x560.6–595.3（pt，y 向下）。印刷 10 行。
-   已揀 M14_TANK_1…4 按次序一行。系統：消防缸、水種缸 → FH/HR；花灑缸 → SPR；水簾缸 → 水簾；街龍頭缸 → 街龍頭；上水缸留空。
+   已揀 M14_TANK_1…4 按次序一行。系統：消防缸、水種缸 → FH/HR；花灑缸 → SPR；水簾缸 → 水簾；街龍頭缸 → 街龍頭；上水缸 → Water supply。
    用途：花灑缸、消防缸、街龍頭缸、水簾缸 → S；水種缸 → P；上水缸 → T。請揀、取消、空白唔開行。
    該行水缸位置用問卷原字（地下唔改 G/F，亦唔默認地下），數量、存水量（幾大容量，只寫數字，打咗 0 寫 0）、種類（石屎缸→RC、纖維缸→GRP）有先寫。
-   v0.6.576：M6「有冇上水泵?」＝有唔再加行，亦唔寫「地下」。取消 M6 都唔留自動 T 行。上水缸要師傅自己揀，先寫用途 T、系統留空。
+   v0.6.576：M6「有冇上水泵?」＝有唔再加行，亦唔寫「地下」。取消 M6 都唔留自動 T 行。上水缸要師傅自己揀，先寫用途 T、系統 Water supply。
    每一行所屬建築物／處所用 fdsT1Place（屋邨，樓名）。唔填備註，唔填 J。系統／用途／數量／存水量／種類居中，收喺自己格。 */
 const FSD_TANK_T1 = {
   sys: { x0: 70.5, x1: 153.5, padX: 3.2 },
@@ -10852,6 +10962,7 @@ function fsdTankT1SysInk(name) {
   if (name === '花灑缸') return 'SPR';
   if (name === '水簾缸') return '水簾';
   if (name === '街龍頭缸') return '街龍頭';
+  if (name === '上水缸') return 'Water supply';
   return '';
 }
 function fsdTankT1LocInk(v) {
@@ -11014,10 +11125,16 @@ function fsdOvFillPageNo(ctx, key, pi, scale) {
   const slot = pages[idx];
   const putNum = (t, box, tag) => {
     const s = String(t);
+    const seed = xHwSeed('pgno:' + key + ':' + pi + ':' + tag);
+    /* v0.6.580：所有寫「第 _ 頁，共 _ 頁」嘅官方核對表，頁次坐返橫線中間，再大少少。 */
+    if (typeof XHW_OK !== 'undefined' && XHW_OK && typeof xHwCenter === 'function') {
+      xHwCenter(ctx, s, box[0] * scale, box[1] * scale, slot.y * scale, 9 * scale * 1.7, seed, 0.55);
+      return;
+    }
     const x = box[0] + 1.5;
     const maxW = Math.max(8, box[1] - box[0] - 2);
     if (typeof XHW_OK !== 'undefined' && XHW_OK && typeof xHwTextFit === 'function') {
-      xHwTextFit(ctx, s, x * scale, slot.y * scale, 9 * scale * 1.35, xHwSeed('pgno:' + key + ':' + pi + ':' + tag), maxW * scale, 0.55);
+      xHwTextFit(ctx, s, x * scale, slot.y * scale, 9 * scale * 1.35, seed, maxW * scale, 0.55);
     }
   };
   putNum(idx + 1, slot.n, 'n');
@@ -20069,7 +20186,7 @@ async function buildExport(r, when) {
     FORMS[k].items.forEach(it => { const m = itemMode(r, it), a = itemVal(r, k, it);
       if (m === 'hidden') return;
       if (m === 'measure') items[it.id] = { result: null, measure: it.measure };
-      else if (m === 'input') { const info = inInfo(r, k, it), n = info.n; items[it.id] = Object.assign({ result: null, input: it.input, unit: it.unit || '', value: has(n) ? n : null }, has(n) ? { set_by: info.by || 'technician' } : it.optional ? { optional: true, blank_means: 'NA' } : {}); } /* v0.4.9／0.6.245：數目 ndef → set_by=default */
+      else if (m === 'input') { const info = inInfo(r, k, it), n = info.n; items[it.id] = Object.assign({ result: null, input: it.input, unit: it.unit || '', value: has(n) ? n : null }, has(n) ? { set_by: info.by || 'technician' } : it.optional ? { optional: true, blank_means: 'NA' } : {}, it.blank_keeps ? { blank_keeps: true } : {}); } /* v0.4.9／0.6.245：數目 ndef → set_by=default；v0.6.580：CL-O a1 未填唔蓋 H16 公式 */
       else if (m === 'autona' && itemAutoEditable(it, r) && a.by === 'technician' && a.v) {
         /* v0.6.358：師傅覆寫自動 NA → 跟手改值提交 */
         items[it.id] = Object.assign({ result: a.v, set_by: 'technician', override_auto: true, reason: a.v === 'X' ? (a.note || '').trim() : '' });
