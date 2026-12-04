@@ -723,7 +723,7 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
 const APP_VERSION = '0.6.580';
-/* v0.6.580：CL-O 手提滅火器具補返 a1。官方 Checklist O 第 1 項係「no. of F.E. checked (include items 2 & 3 below)」，數目，寫入 O!H16。下載嘅項目由 a2 起，畫面冇 a1 填，仲會話全部項目已有答案。下載之後插入 a1（整數、支），未填就唔當齊。有數字先寫入 H16；未填唔蓋公式。a2–a5 照舊。栓轆表一：編號 1 跟最高出水位，編號 2 跟最低出水位；樓梯編號用另一款手寫；供水來源同符合規定用斜線；頁次坐返橫線中間、再大少少。水缸表一：師傅自己揀上水缸，系統寫 Water supply；其他缸種系統唔改；M6 仍然唔加 T 行。所有寫「第 _ 頁，共 _ 頁」嘅官方核對表，頁次都坐返橫線中間、再大少少。是／否欄（包括用作主板）同表上仲用緊剔號嘅格，改用斜線。唔改 GAS、唔上傳 app_data。 */
+/* v0.6.580：CL-O 手提滅火器具補返 a1。官方 Checklist O 第 1 項係「no. of F.E. checked (include items 2 & 3 below)」，數目，寫入 O!H16。下載嘅項目由 a2 起，畫面冇 a1 填，仲會話全部項目已有答案。下載之後插入 a1（整數、支），未填就唔當齊。有數字先寫入 H16；未填唔蓋公式。a2–a5 照舊。栓轆表一：編號 1 跟最高出水位，編號 2 跟最低出水位；樓梯編號用另一款手寫；供水來源同符合規定用斜線；頁次坐返橫線中間、再大少少。水缸表一：師傅自己揀上水缸，系統寫 Water supply；其他缸種系統唔改；M6 仍然唔加 T 行。所有寫「第 _ 頁，共 _ 頁」嘅官方核對表，頁次都坐返橫線中間、再大少少。是／否欄（包括用作主板）同表上仲用緊剔號嘅格，改用斜線。提交前檢查未填會寫出邊項，唔再只寫仲有幾多項。唔改 GAS、唔上傳 app_data。 */
 /* v0.6.579：提交掣撳咗一定有反應。未揀樓名、未填日期、未揀年檢／半年檢仍然要先改好。剔咗「否」未寫備註（同選擇表 X 未寫原因）只係黃色「可以照交」，撳提交會上傳。已經上傳緊再撳會再顯示「上傳緊」。意外錯誤會彈出說明，草稿留喺手機。fetch 逾時唔再只靠 abort。上傳成功後呢座同相片仍然留喺手機，可以改完再提交。 */
 /* v0.6.578：消防處年檢核對表是、否、不適用都用 0.6.577 嗰支手寫斜線（左下至右上、微彎、圓頭、色 #1565c0）。角度、長短、彎度、起止、線粗跟種子，鄰格唔係副本。是／否／不適用三欄（花灑正文同 8.a、水缸、供水、偵測、火警鐘、栓轆，同其他有三欄嘅核對表）三格都畫斜線，唔再用正常剔。「如不適用，跳過此項」段框同樣係斜線。預設可以稍為伸出印刷括號；fit／hw（包括花灑 8.a 是）再長但仍收喺括號入面。單格 mode=y：是仍然係正常剔，不適用仍然係斜線，否仍然係叉。錨點、tickmap、問答、表一／表二、0.6.575 表頭參考編號同頁腳註冊編號、0.6.576 已取消嘅上水泵 T 行、GAS、app_data 唔郁。 */
 /* v0.6.577：消防處年檢核對表不適用斜線（mode=y 單格，包括 fit／hw）再拉長，每格跟種子唔同，手寫微彎。左下至右上一筆、圓頭、色 #1565c0。角度、長短、彎度、起止、線粗都變，鄰格唔係副本。預設可以稍為伸出印刷括號；fit／hw 再長但仍收喺括號入面。是／否，同不適用欄嘅正常剔（xNeatTick／fsdDrawTickOv），唔改返斜劃。段跳過、表一／表二、錨點、tickmap、問答、0.6.570–0.6.572 表一手寫、0.6.576 已取消嘅上水泵 T 行、頁腳、表頭參考編號、GAS、app_data 唔郁。 */
@@ -3601,9 +3601,12 @@ function issues(r) {
   if (formVisible(r, 'C1U')) { const p = prog(r, 'TR-C2U'); if (p.done < p.total) warn.push([`TR-C2 上水泵：${p.total - p.done} 行讀數未齊`, 'TR-C2U']); }
   if (formVisible(r, 'C1S')) { const p = prog(r, 'TR-C2S'); if (p.done < p.total) warn.push([`TR-C2 花灑泵：${p.total - p.done} 行讀數未齊`, 'TR-C2S']); }
   if (formVisible(r, 'C1')) { const p = prog(r, 'TR-C2'); if (p.done < p.total) warn.push([`TR-C2 消防泵：${p.total - p.done} 行讀數未齊`, 'TR-C2']); }
-  FSD.forEach(c => { if (!fsdVisible(r, c)) return; const k = 'FSD-' + c.key, m = fsdMissing(r, c.key), p = fsdProg(r, c.key);
-    m.filter(x => /否 未寫備註/.test(x.code)).forEach(x => warn.push([`${c.title} ${x.code.replace('（否 未寫備註）', '')}：揀咗「否」但未寫備註`, k]));
-    const rest = m.length - p.err; if (rest > 0) warn.push([`${c.title}（${c.version}）：仲有 ${rest} 項未填`, k]); });
+  FSD.forEach(c => { if (!fsdVisible(r, c)) return; const k = 'FSD-' + c.key, m = fsdMissing(r, c.key);
+    /* v0.6.579：否未寫備註可以照交。v0.6.580：未填要寫出邊項（同 6 d、A1.3 o），唔再只寫仲有幾多項。去改仍然去呢份表。 */
+    m.forEach(x => {
+      if (/否 未寫備註/.test(x.code)) warn.push([`${c.title} ${x.code.replace('（否 未寫備註）', '')}：揀咗「否」但未寫備註`, k]);
+      else warn.push([`${c.title}（${c.version}）${x.code}：未填`, k]);
+    }); });
   if (h2Visible(r)) { const p = prog(r, 'TR-H2'); if (p.done < p.total) warn.push([`${isHalf(r) ? 'TR-G2' : 'TR-H2'}：${p.total - p.done} 格主要讀數未填`, 'TR-H2']); }
   return { err, warn };
 }
