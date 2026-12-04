@@ -722,7 +722,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.584';
+const APP_VERSION = '0.6.585';
+/* v0.6.585：供水系統年檢核對表表一「由上水泵注水的水缸所在樓層及位置」唔寫上水缸。樓層仍然跟 M14（fsdFloorInk），其餘已揀缸種照舊按次序用「、」接。天台、消防缸同上水缸寫「天台 消防缸」。只揀上水缸就只寫樓層，例如「天台」。上水缸仍然可以喺「打水上去水缸係幾樓？」下面揀。水缸表一系統仍然寫 Water supply，用途仍然 T。第 3 欄仍然寫「消防上水缸」。消防缸、花灑缸、水簾缸、街龍頭缸、水種缸唔改。唔改 GAS、唔上傳 app_data。 */
 /* v0.6.584：竹園北邨、鳳德邨、龍蟠苑（只對屋邨名）。火警警報系統年檢核對表表一項目 1：位置空寫消防泵房，備註空寫消防泵控制。供水系統年檢核對表 2.8 上水泵的操作：全部 2號上水泵選擇題改不適用；1號上水泵唔改。其他屋邨唔寫、唔改。唔改系統控制板 a–e、GAS、唔上傳 app_data。 */
 /* v0.6.583：栓轆表一消防栓區域。同一 Zone 嘅編號 2，由／至跟編號 1（呢個 Zone 自己嘅範圍）。唔同 Zone 各用自己嘅由／至，唔跟上面。上面範圍空，編號 2 都留空。經測試消防栓位置、樓梯編號、供水來源、最低出水位試水樓層仍然獨立。唔改 GAS、唔上傳 app_data。 */
 /* v0.6.582：最低出水位試水樓層冇填，官方 H2 Floor Level 同栓轆表一編號 2 唔可以有字。唔再把 Zone「至」、表一經測試樓、或者最高出水位嘅樓層抄入最低出水位。公式格先蓋空白，冇自己填嘅樓層就唔畫。梯、死磅、行泵、Flow 仍然獨立；placeholder 0.0 當未填，打咗 0 先寫 0。唔改 GAS、唔上傳 app_data。 */
@@ -10715,7 +10716,8 @@ function fsdOvFillSprSched(ctx, cExp, o, scale, pi) {
    y＝行底橫線 −4（同頁腳，字坐喺線上）。編號欄由 x74 到下一欄 x108。
    v0.6.567：編號只寫 1／2。樓層格字墨中心對正格心，並且大過其他格。壓力只寫整數部分。
    v0.6.570：寫緊嘅泵行，「由上水泵注水的水缸所在樓層及位置」跟 M14 同 M14_TANK_1…4。
-   樓層用 fsdFloorInk，缸種按次序用「、」接。兩邊都空就留空。備註、水缸樓層欄、未寫嘅泵行唔郁。 */
+   樓層用 fsdFloorInk，缸種按次序用「、」接。兩邊都空就留空。備註、水缸樓層欄、未寫嘅泵行唔郁。
+   v0.6.585：呢格缸種名單唔寫上水缸。只得上水缸就只寫樓層。第 3 欄仍然寫消防上水缸。 */
 const FSD_WS_T1 = {
   addr: { x: 154, y: 125.5, maxW: 500 },
   bldg: { x: 154, y: 142.8, maxW: 560 },
@@ -10776,7 +10778,8 @@ function fsdWsPumpSlot(no) {
 /* 第 1 行＝上水泵 1（M10），第 2 行＝上水泵 2（M11）。有實數先寫編號、壓力；M13 有先寫樓層。
    未答就唔寫呢三格（已入嘅編號／壓力／樓層都收埋）。備註、水缸樓層只留已入嘅，唔發明。
    v0.6.567：編號只寫數字。壓力用 fsdWsBarInk（整數部分）。
-   v0.6.570：寫緊嘅泵行，第 4 欄「所在樓層及位置」跟 fsdWsT1TankInk（缸名用下拉原字，花灑缸係灑）。第 3 欄固定寫消防上水缸。第 4 欄空就留空。 */
+   v0.6.570：寫緊嘅泵行，第 4 欄「所在樓層及位置」跟 fsdWsT1TankInk（缸名用下拉原字，花灑缸係灑）。第 3 欄固定寫消防上水缸。第 4 欄空就留空。
+   v0.6.585：fsdWsT1TankInk 跳過上水缸。其他缸種同接法唔改。 */
 function fsdWsTankName(v) {
   /* 只收下拉選項。請揀、取消、空白、題目字都唔寫。水種缸同其他缸一樣用原字。 */
   if (!has(v)) return '';
@@ -10786,7 +10789,8 @@ function fsdWsTankName(v) {
   return opts.indexOf(s) >= 0 ? s : '';
 }
 function fsdWsT1TankInk(o) {
-  /* 樓層在前（fsdFloorInk），已揀嘅缸按 M14_TANK_1…4 次序，用「、」接。空嘅跳過。 */
+  /* 樓層在前（fsdFloorInk），已揀嘅缸按 M14_TANK_1…4 次序，用「、」接。空嘅、請揀、取消跳過。
+     v0.6.585：上水缸唔寫入呢格。只得上水缸就只寫樓層；冇樓層又只得上水缸就留空。其他缸種照舊。 */
   const floorRaw = fsdWsQ(o, 'M14');
   let floor = '';
   if (has(floorRaw) && String(floorRaw).trim()) {
@@ -10797,7 +10801,7 @@ function fsdWsT1TankInk(o) {
   const tanks = [];
   cells.forEach(cell => {
     const name = fsdWsTankName(fsdWsQ(o, cell));
-    if (name) tanks.push(name);
+    if (name && name !== '上水缸') tanks.push(name);
   });
   const joined = tanks.join('、');
   if (floor && joined) return floor + ' ' + joined;
