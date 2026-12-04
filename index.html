@@ -722,7 +722,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.568';
+const APP_VERSION = '0.6.569';
+/* v0.6.569：年檢核對表剔號改左下至右上一筆（手寫微彎斜劃，圓頭），唔再左短右長 V。斜劃再拉長；角度、長短、彎度、起止、線粗跟種子各不相同，鄰格唔係副本。是／否／不適用（ynn 三格）、段跳過、表一／表二、box.fit、box.hw 都同一支筆，色仍然 #1565c0。預設可以稍為伸出印刷括號；fit／hw 再長但仍收喺括號入面。mode=y 嘅否叉（fsdDrawXOv）同不適用斜線方向唔改。錨點、tickmap、問答、表一數字／樓層／壓力、頁腳、樓層墨、M14 缸種、GAS、app_data 唔郁。 */
 /* v0.6.568：上水泵 M14「打水上去水缸係幾樓？」正下方加缸種下拉（M14_TANK_1…4）。同一段、跟 M14 現有顯示條件。選項：消防缸、花灑缸、水簾缸、街龍頭缸。揀咗先出下一格，最多 4 格；清空只收後面未用嘅空格，唔清已填。再撳已選或揀「取消」可清。M14 仍然係樓層文字，唔覆蓋。唔填供水表一。T19、AA25、AA26、AA33、AH10、F24、F25、TANK_PRIMER、GAS 唔郁。唔上傳 app_data。 */
 /* v0.6.567：供水系統年檢核對表表一寫法。水泵編號只寫數字（1、2），唔寫「號」或其他中文。上水泵所在樓層及位置寫喺格正中（水平同垂直），字明顯大過表一其他格，仍然用表一手寫同 fsdFloorInk（純 G／g／g/f／12/f → G/F、12/F；已係 G/F 或帶其他字唔改）。出水壓力只寫整數部分：10、10.0、20、20.0 寫 10、20，唔加 .0；儲存值有小數（例如 6.5）只寫整數部分 6，唔四捨、唔寫小數點。畫面 placeholder 0.0 仍然當未答留空；師傅打咗 0 寫 0。填行規則同 0.6.562：M10／M11 有實數先寫該行；樓層跟 M13，只寫喺有 Bar 嘅行；未答留空；唔填水缸、水缸樓層、備註。T19、AA25、AA26、AA33、AH10、F25、GAS 唔郁。唔上傳 app_data。 */
 /* v0.6.566：一般系統「有冇水缸」（F24）下面最後一條改為「有冇低水位水銀掣交panel」（TANK_LL_PANEL）。F24＝有先顯示（dep [F24, 有]、app_only），排喺有冇防漩渦後面。下載之後先排。F25「有冇低水位水銀掣?」留喺原位，標籤唔改。消防處·水缸 2.h、2.i 跟 TANK_LL_PANEL：有→是、冇→不適用、未答留空；師傅自己剔過嘅留低。2.g 如果 q_def 仲係 TANK_FLOAT，下載後拆走，2.g 唔再跟問卷。水缸表印刷第 3/4 頁家居用水行（tickmap 3.g）是／否／不適用由欄頭拉返該行方括號，不適用入返「不適用」格。2.h／2.i 已坐喺自己嘅括號，唔移。T19、AA25、AA26、AA33、AH10、F24、F25、TANK_PRIMER、1.b／1.c／3.f、GAS 唔郁。唔上傳 app_data。 */
@@ -6276,22 +6277,24 @@ async function xHwLoad() {
   return XHW_OK;
 }
 function xHwTick(ctx, R, seed) {
-  /* 跟 sim/hwx/make.py draw_tick：單位幾何 × sc(0.5–0.78) × 放入格內 ~55%；角度 −18°…14°；線寬 0.75–1.35（跟 fit） */
-  const rnd = xHwRng(seed), bw = R[2] - R[0], bh = R[3] - R[1], box = Math.min(bw, bh);
-  const unitH = 13.4, fit = Math.max(0.35, (box * 0.55) / unitH);
-  const sc = (0.5 + rnd() * 0.28) * fit, ang = ((rnd() * 32 - 18) * Math.PI) / 180;
-  const cx = (R[0] + R[2]) / 2 + (rnd() - 0.5) * 4.4 * fit, cy = (R[1] + R[3]) / 2 + (rnd() * 1.9 - 1.0) * fit;
-  const a = [-4.2 + (rnd() - 0.5) * 2.0, -0.6 + (rnd() - 0.5) * 2.6], v = [-1.0 + (rnd() - 0.5) * 1.8, 4.6 + (rnd() - 0.5) * 2.0], e = [6.8 + (rnd() - 0.5) * 4.5, -8.8 + (rnd() - 0.5) * 5.0];
-  const tr = q => { const px = q[0] * sc, py = q[1] * sc; return [cx + px * Math.cos(ang) - py * Math.sin(ang), cy + px * Math.sin(ang) + py * Math.cos(ang)]; };
-  const ctrl = (p, q, bend) => { const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1; return [mx - dy / L * bend, my + dx / L * bend]; };
-  const A_ = tr(a), V = tr(v), E = tr(e), c1 = ctrl(A_, V, (rnd() - 0.5) * 1.4), c2 = ctrl(V, E, -1.5 + rnd() * 2.1);
-  const col = xHwInk(rnd), wd = Math.max(0.6, (0.75 + rnd() * 0.6) * fit);
+  /* v0.6.569：框內剔係左下至右上一筆。再拉長，角度、長短、彎度、起止、線粗跟種子變。色跟年檢剔 #1565c0。 */
+  const rnd = xHwRng(seed), u = () => rnd() - 0.5;
+  const bw = R[2] - R[0], bh = R[3] - R[1], box = Math.min(bw, bh);
+  const cx = (R[0] + R[2]) / 2 + u() * box * 0.08, cy = (R[1] + R[3]) / 2 + u() * box * 0.07;
+  const s = box * (0.72 + rnd() * 0.18);
+  const steep = 1 + u() * 0.32;
+  const ang = ((rnd() * 20 - 10) * Math.PI) / 180;
+  const rot = (px, py) => [cx + px * Math.cos(ang) - py * Math.sin(ang), cy + px * Math.sin(ang) + py * Math.cos(ang)];
+  const A = rot((-0.50 + u() * 0.10) * s, (0.34 * steep + u() * 0.08) * s);
+  const E = rot((0.52 + u() * 0.10) * s, (-0.46 * steep + u() * 0.08) * s);
+  const dx = E[0] - A[0], dy = E[1] - A[1], L = Math.hypot(dx, dy) || 1;
+  const bend = u() * s * (0.12 + rnd() * 0.34), along = 0.22 + rnd() * 0.56;
+  const C = [A[0] + dx * along - dy / L * bend, A[1] + dy * along + dx / L * bend];
+  const wd = Math.max(0.85, box * (0.05 + rnd() * 0.06));
   ctx.save();
-  ctx.beginPath(); ctx.rect(R[0] + box * 0.04, R[1] + box * 0.04, bw - box * 0.08, bh - box * 0.08); ctx.clip();
-  ctx.strokeStyle = col; ctx.lineWidth = wd; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  if (rnd() < 0.25) { const H = [A_[0] - (0.3 + rnd() * 0.9) * sc, A_[1] - (0.5 + rnd()) * sc]; ctx.beginPath(); ctx.moveTo(H[0], H[1]); ctx.lineTo(A_[0], A_[1]); ctx.stroke(); }
-  ctx.beginPath(); ctx.moveTo(A_[0], A_[1]); ctx.quadraticCurveTo(c1[0], c1[1], V[0], V[1]); ctx.quadraticCurveTo(c2[0], c2[1], E[0], E[1]); ctx.stroke();
-  if (rnd() < 0.6) { ctx.lineWidth = Math.max(0.45, wd * 0.55); ctx.beginPath(); ctx.moveTo(V[0], V[1]); ctx.quadraticCurveTo(c2[0], c2[1], E[0] + (rnd() - 0.5) * 0.8 * fit, E[1] + (rnd() - 0.5) * 0.8 * fit); ctx.stroke(); }
+  ctx.beginPath(); ctx.rect(R[0] + 1, R[1] + 1, Math.max(1, bw - 2), Math.max(1, bh - 2)); ctx.clip();
+  ctx.strokeStyle = FSD_TICK_BLUE; ctx.lineWidth = wd; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.quadraticCurveTo(C[0], C[1], E[0], E[1]); ctx.stroke();
   ctx.restore();
 }
 let _xHwMc = null;
@@ -9197,11 +9200,18 @@ function xFsdPaperPages(key, cExp, o, sink) {
     if (on) {
       if (typeof XHW_OK !== 'undefined' && XHW_OK) xHwTick(ctx, [x, y, x + b, y + b], xHwSeed(seed || ('box:' + xPt + ':' + yTopPt)));
       else {
-        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = Math.max(1.2, px(0.9));
+        const rndb = (typeof xHwRng === 'function') ? xHwRng(typeof xHwSeed === 'function' ? xHwSeed(seed || ('box:' + xPt + ':' + yTopPt)) : 3) : (() => 0.5);
+        const ub = () => rndb() - 0.5;
+        const lenb = 0.88 + rndb() * 0.2, angb = ((rndb() * 16 - 8) * Math.PI) / 180;
+        const midx = x + b / 2, midy = y + b / 2;
+        const rotb = (px, py) => [midx + px * Math.cos(angb) - py * Math.sin(angb), midy + px * Math.sin(angb) + py * Math.cos(angb)];
+        const A = rotb((-0.32 + ub() * 0.06) * b * lenb, (0.22 + ub() * 0.05) * b * lenb);
+        const E = rotb((0.32 + ub() * 0.06) * b * lenb, (-0.24 + ub() * 0.05) * b * lenb);
+        const dbx = E[0] - A[0], dby = E[1] - A[1], Lb = Math.hypot(dbx, dby) || 1, bend = ub() * b * 0.18;
+        ctx.strokeStyle = FSD_TICK_BLUE; ctx.lineWidth = Math.max(1.15, px(0.7 + rndb() * 0.45)); ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(x + b * 0.15, y + b * 0.55);
-        ctx.lineTo(x + b * 0.42, y + b * 0.78);
-        ctx.lineTo(x + b * 0.85, y + b * 0.22);
+        ctx.moveTo(A[0], A[1]);
+        ctx.quadraticCurveTo((A[0] + E[0]) / 2 - dby / Lb * bend, (A[1] + E[1]) / 2 + dbx / Lb * bend, E[0], E[1]);
         ctx.stroke();
       }
     }
@@ -9528,11 +9538,36 @@ async function fsdLoadBlankPdf(key, rel) {
   return pdf;
 }
 const FSD_TICK_BLUE = '#1565c0'; /* v0.6.552：年檢核對表剔號同一藍；教對應虛線唔用呢個色 */
+function fsdStrokeBltr(ctx, cx, cy, s, rnd, spec) {
+  /* 一筆左下→右上。長短、角度、斜度、彎度、起止、線粗都跟種子變。唔加第二筆，唔畫左短臂。 */
+  const u = () => rnd() - 0.5;
+  const len = spec.len0 + rnd() * spec.len1;
+  const steep = 1 + u() * (spec.steep || 0);
+  const ang = ((rnd() * spec.ang - spec.ang / 2) * Math.PI) / 180;
+  const j = spec.j;
+  const rawA = [(spec.x0 * len + u() * j) * s, (spec.y0 * len * steep + u() * j) * s];
+  const rawE = [(spec.x1 * len + u() * j) * s, (spec.y1 * len * steep + u() * j) * s];
+  const rot = (q) => [cx + q[0] * Math.cos(ang) - q[1] * Math.sin(ang), cy + q[0] * Math.sin(ang) + q[1] * Math.cos(ang)];
+  const A = rot(rawA), E = rot(rawE);
+  const dx = E[0] - A[0], dy = E[1] - A[1], L = Math.hypot(dx, dy) || 1;
+  const bend = u() * 2 * s * (spec.bend0 + rnd() * spec.bend1);
+  const along = spec.a0 + rnd() * spec.a1;
+  const C = [A[0] + dx * along - dy / L * bend, A[1] + dy * along + dx / L * bend];
+  const wd = Math.max(spec.wdMin, (spec.wd0 + rnd() * spec.wd1) * s);
+  ctx.save();
+  ctx.strokeStyle = FSD_TICK_BLUE;
+  ctx.lineWidth = wd;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(A[0], A[1]);
+  ctx.quadraticCurveTo(C[0], C[1], E[0], E[1]);
+  ctx.stroke();
+  ctx.restore();
+}
 function fsdDrawTickOv(ctx, box, scale, seed, inkRgb) {
-  /* v0.6.338 Fan：藍 V 再似手寫；v0.6.360：可傳 inkRgb＝問答答案同色
-     v0.6.520：box.fit＝筆畫收喺印刷括號入面（花灑 8.a）。預設仍然放大 1.45–2 倍，右臂向上；高行會令括號睇落空白。
-     v0.6.521：fit 加闊。印刷「是」括號內緣約相對錨點 x −6.2…+5.8 pt、y −3.8…+4.3 pt；最壞抖動加線帽都留約 0.7 pt。
-     v0.6.549：剔號曾改一律黑。v0.6.552：是／否／不適用剔號改返同一藍色（#1565c0），唔再跟答案紫／洋紅／綠。inkRgb 仍然傳入，但唔再染色；教對應虛線框色唔經呢度。 */
+  /* v0.6.569：剔係左下至右上一筆。再拉長，每格跟種子唔同。色仍然 #1565c0。inkRgb 傳入但唔染色。
+     預設可以稍為伸出印刷括號（同舊 V）。box.fit／box.hw 再長，但仍然收喺括號入面。 */
   if (!box) return;
   const rnd = (typeof xHwRng === 'function')
     ? xHwRng(typeof xHwSeed === 'function' ? xHwSeed(String(seed || ('ov:' + box.x + ':' + box.y))) : xHwSeed(String(seed || box.x)))
@@ -9540,115 +9575,40 @@ function fsdDrawTickOv(ctx, box, scale, seed, inkRgb) {
   const u = () => rnd() - 0.5;
   const boxS = (box.s || 9.5) * scale;
   if (box.hw) {
-    /* v0.6.528：同下面預設手寫剔（二次曲線、左短右長、右臂再掃、圓頭、墨色微變）。
-       fit 嘅 0.90× 直線短剔唔經呢度（8.a／A3.2／AX／AV.l／AVIII.k 仍然 fit）。
-       附錄 XIII 括號內緣約 ±5.1×±3.4 pt。s＝0.74×，谷同臂停喺內緣；最壞 ±4°、線帽仍唔碰到 [ ]。 */
+    /* 內緣約 ±5.1×±3.4 pt。最長加線帽、彎、±5° 仍然留喺 [ ] 入面。 */
     const cx = box.x * scale + u() * boxS * 0.012;
-    const cy = box.y * scale + u() * boxS * 0.012;
-    const s = boxS * 0.74;
-    const h = ((rnd() * 8 - 4) * Math.PI) / 180;
-    /* 左短右長，右臂斜度跟預設手寫剔（e.y 更負），谷同臂尖停喺括號內緣 */
-    const a = [-0.42 + u() * 0.04, 0.04 + u() * 0.03];
-    const v = [-0.08 + u() * 0.03, 0.38 + u() * 0.03];
-    const e = [0.46 + rnd() * 0.04, -0.38 + u() * 0.03];
-    const tr = (q) => {
-      const px = q[0] * s, py = q[1] * s;
-      return [cx + px * Math.cos(h) - py * Math.sin(h), cy + px * Math.sin(h) + py * Math.cos(h)];
-    };
-    const A = tr(a), Vpt = tr(v), E = tr(e);
-    const bendL = u() * s * 0.14, bendR = (-0.12 + rnd() * 0.18) * s;
-    const mid = (p, q, b) => {
-      const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2;
-      const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1;
-      return [mx - dy / L * b, my + dx / L * b];
-    };
-    const c1 = mid(A, Vpt, bendL), c2 = mid(Vpt, E, bendR);
-    const wd = Math.max(2.55, s * 0.16);
-    ctx.save();
-    ctx.strokeStyle = FSD_TICK_BLUE;
-    ctx.lineWidth = wd;
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(A[0], A[1]);
-    ctx.quadraticCurveTo(c1[0], c1[1], Vpt[0], Vpt[1]);
-    ctx.quadraticCurveTo(c2[0], c2[1], E[0], E[1]);
-    ctx.stroke();
-    if (rnd() < 0.62) {
-      ctx.lineWidth = Math.max(1.35, wd * (0.45 + rnd() * 0.16));
-      const Sx = Vpt[0] + (E[0] - Vpt[0]) * 0.38, Sy = Vpt[1] + (E[1] - Vpt[1]) * 0.38;
-      ctx.beginPath();
-      ctx.moveTo(Sx + u() * s * 0.015, Sy + u() * s * 0.015);
-      ctx.quadraticCurveTo(c2[0] + u() * s * 0.015, c2[1] + u() * s * 0.015, E[0] + u() * s * 0.015, E[1] + u() * s * 0.015);
-      ctx.stroke();
-    }
-    ctx.restore();
+    const cy = box.y * scale + u() * boxS * 0.01;
+    const s = boxS * 0.92;
+    fsdStrokeBltr(ctx, cx, cy, s, rnd, {
+      len0: 0.86, len1: 0.20, steep: 0.12, ang: 10, j: 0.022,
+      x0: -0.42, y0: 0.20, x1: 0.42, y1: -0.22,
+      bend0: 0.03, bend1: 0.10, a0: 0.26, a1: 0.48,
+      wdMin: 1.55, wd0: 0.075, wd1: 0.06
+    });
     return;
   }
   if (box.fit) {
-    /* 0.6.520 係 0.70×、臂 ±0.36，括號入面但偏細。0.6.521 用 0.90×，左右拉到內緣，上臂仍然低過括號頂。 */
+    /* 印刷括號內緣約 x −6.2…+5.8 pt、y −3.8…+4.3 pt。再長，最壞仍然喺內緣入面。 */
     const cx = box.x * scale + u() * boxS * 0.012;
-    const cy = box.y * scale + u() * boxS * 0.012;
-    const s = boxS * 0.90;
-    const A = [cx - s * 0.50 + u() * s * 0.018, cy + s * 0.02 + u() * s * 0.018];
-    const Vpt = [cx - s * 0.04 + u() * s * 0.014, cy + s * 0.32 + u() * s * 0.014];
-    const E = [cx + s * 0.48 + u() * s * 0.014, cy - s * 0.255 + u() * s * 0.014];
-    const wd = Math.max(2.7, s * 0.155);
-    ctx.save();
-    ctx.strokeStyle = FSD_TICK_BLUE;
-    ctx.lineWidth = wd;
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(A[0], A[1]);
-    ctx.lineTo(Vpt[0], Vpt[1]);
-    ctx.lineTo(E[0], E[1]);
-    ctx.stroke();
-    ctx.restore();
+    const cy = box.y * scale + u() * boxS * 0.01;
+    const s = boxS * 1.28;
+    fsdStrokeBltr(ctx, cx, cy, s, rnd, {
+      len0: 0.74, len1: 0.36, steep: 0.26, ang: 18, j: 0.028,
+      x0: -0.46, y0: 0.30, x1: 0.44, y1: -0.28,
+      bend0: 0.02, bend1: 0.28, a0: 0.18, a1: 0.62,
+      wdMin: 1.5, wd0: 0.045, wd1: 0.075
+    });
     return;
   }
-  const s = boxS * (1.45 + rnd() * 0.55); /* 大細差明顯啲 */
-  const cx = box.x * scale + u() * boxS * 0.38;
-  const cy = box.y * scale + u() * boxS * 0.32;
-  const h = ((rnd() * 34 - 18) * Math.PI) / 180; /* −18°…+16°，唔再成排齊 */
-  /* 單位幾何（似 xHwTick）× s：左短右長，谷／臂各自抖 */
-  const a = [-0.38 + u() * 0.22, -0.06 + u() * 0.28];
-  const v = [-0.08 + u() * 0.20, 0.42 + u() * 0.22];
-  const e = [0.52 + rnd() * 0.28, -0.48 + u() * 0.36];
-  const tr = (q) => {
-    const px = q[0] * s, py = q[1] * s;
-    return [cx + px * Math.cos(h) - py * Math.sin(h), cy + px * Math.sin(h) + py * Math.cos(h)];
-  };
-  const A = tr(a), Vpt = tr(v), E = tr(e);
-  const bendL = u() * s * 0.18, bendR = (-0.12 + rnd() * 0.28) * s; /* 弧明顯啲 */
-  const mid = (p, q, b) => {
-    const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2;
-    const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1;
-    return [mx - dy / L * b, my + dx / L * b];
-  };
-  const c1 = mid(A, Vpt, bendL), c2 = mid(Vpt, E, bendR);
-  const wd = Math.max(1.2, s * (0.055 + rnd() * 0.045));
-  ctx.save();
-  ctx.strokeStyle = FSD_TICK_BLUE;
-  ctx.lineWidth = wd;
-  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  /* 偶發起筆短勾 */
-  if (rnd() < 0.28) {
-    const H = [A[0] - (0.08 + rnd() * 0.14) * s, A[1] - (0.10 + rnd() * 0.16) * s];
-    ctx.beginPath(); ctx.moveTo(H[0], H[1]); ctx.lineTo(A[0], A[1]); ctx.stroke();
-  }
-  ctx.beginPath();
-  ctx.moveTo(A[0], A[1]);
-  ctx.quadraticCurveTo(c1[0], c1[1], Vpt[0], Vpt[1]);
-  ctx.quadraticCurveTo(c2[0], c2[1], E[0], E[1]);
-  ctx.stroke();
-  /* 右臂再掃一筆（手寫加重） */
-  if (rnd() < 0.62) {
-    ctx.lineWidth = Math.max(0.9, wd * (0.45 + rnd() * 0.25));
-    ctx.beginPath();
-    ctx.moveTo(Vpt[0] + u() * s * 0.03, Vpt[1] + u() * s * 0.03);
-    ctx.quadraticCurveTo(c2[0] + u() * s * 0.05, c2[1] + u() * s * 0.05, E[0] + u() * s * 0.10, E[1] + u() * s * 0.10);
-    ctx.stroke();
-  }
-  ctx.restore();
+  const cx = box.x * scale + u() * boxS * 0.16;
+  const cy = box.y * scale + u() * boxS * 0.13;
+  const s = boxS * 1.55;
+  fsdStrokeBltr(ctx, cx, cy, s, rnd, {
+    len0: 0.90, len1: 0.28, steep: 0.34, ang: 26, j: 0.07,
+    x0: -0.50, y0: 0.36, x1: 0.54, y1: -0.48,
+    bend0: 0.06, bend1: 0.28, a0: 0.22, a1: 0.56,
+    wdMin: 1.45, wd0: 0.046, wd1: 0.052
+  });
 }
 function fsdDrawNaOv(ctx, box, scale, seed, inkRgb) {
   /* v0.6.414：mode=y 只有 yes 框時，不適用畫斜線（紙本無獨立 NA 格）
