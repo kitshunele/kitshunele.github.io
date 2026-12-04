@@ -723,7 +723,7 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
 const APP_VERSION = '0.6.571';
-/* v0.6.571：消防水缸年檢核對表 表一（官方 PDF 第 4 頁）跟問卷。M14 第一個缸種下拉標籤係「水缸種類」（第2個缸、第3個缸、第4個缸唔改；M14「打水上去水缸係幾樓？」唔改；標籤唔寫上表）。下拉加「水種缸」（消防缸、花灑缸、水簾缸、街龍頭缸、水種缸；花灑缸係灑）。已揀嘅 M14_TANK_1…4 逐行寫系統同用途，空嘅、請揀、取消唔開行。系統：消防缸、水種缸 → FH/HR；花灑缸 → SPR；水簾缸 → 水簾；街龍頭缸 → 街龍頭。用途：花灑缸、消防缸、街龍頭缸、水簾缸 → S；水種缸 → P。揀咗缸種先出數量（1–5）、幾大容量、種類（石屎缸→RC、纖維缸→GRP）；清走缸種就收埋並清呢三格。M6「有冇上水泵?」＝有就喺後面加一行，用途 T，水缸位置寫「地下」，系統留空；T 行唔填數量、存水量、種類、備註。每一行「水缸供水的消防裝置所屬建築物／處所」跟 fdsT1Place：屋邨，樓名。S／P 行唔填水缸位置。唔填備註，唔填 J，題目字唔寫上表。供水表一寫法、剔號、M14 題目、GAS、app_data 唔郁。 */
+/* v0.6.571：消防水缸年檢核對表 表一（官方 PDF 第 4 頁）跟問卷。M14 第一個缸種下拉標籤係「水缸種類」（第2個缸、第3個缸、第4個缸唔改；M14「打水上去水缸係幾樓？」唔改；標籤唔寫上表）。下拉：消防缸、花灑缸、水簾缸、街龍頭缸、水種缸、上水缸（花灑缸係灑）。已揀嘅 M14_TANK_1…4 逐行寫系統同用途，空嘅、請揀、取消唔開行。系統：消防缸、水種缸 → FH/HR；花灑缸 → SPR；水簾缸 → 水簾；街龍頭缸 → 街龍頭；上水缸留空。用途：花灑缸、消防缸、街龍頭缸、水簾缸 → S；水種缸 → P；上水缸 → T。揀咗缸種先出水缸位置（原字，唔改 G/F）、數量（1–5）、幾大容量、種類（石屎缸→RC、纖維缸→GRP）；清走缸種就收埋並清呢四格。M6「有冇上水泵?」＝有就喺後面加一行，用途 T，水缸位置寫「地下」，系統留空；T 行唔填數量、存水量、種類、備註。每一行「水缸供水的消防裝置所屬建築物／處所」跟 fdsT1Place：屋邨，樓名。唔填備註，唔填 J，題目字唔寫上表。供水表一寫法、剔號、M14 題目、GAS、app_data 唔郁。 */
 /* v0.6.570：供水表一第 4 欄「由上水泵注水的水缸所在樓層及位置」（唔係左邊「由上水泵注水的水缸」）。M10／M11 有實數、本身已經寫緊嘅泵行先填呢格。M14 樓層用 fsdFloorInk（天台維持天台；g／G → G/F），跟住已揀嘅缸（M14_TANK_1…4 原字：消防缸、花灑缸、水簾缸、街龍頭缸；請揀／取消／空格唔計），中間一個空格，缸同缸用「、」。例如「天台 消防缸、花灑缸」。兩行泵同一句。只得樓層就寫樓層，只得缸就寫缸，兩邊都空就留空。太長先換行，或者稍為縮，仍然係表一手寫，收喺呢格入面。出水壓力數字居中，大細同樓層 G/F 一樣，收喺壓力格。寫緊嘅泵行，第 3 欄固定寫「消防上水缸」（唔跟缸種下拉），居中，收喺格入面。上水泵樓層、編號、剔號、頁腳、問答字、下拉選項、GAS 唔郁。唔上傳 app_data。 */
 /* v0.6.569：年檢核對表剔號改左下至右上一筆（手寫微彎斜劃，圓頭），唔再左短右長 V。斜劃再拉長；角度、長短、彎度、起止、線粗跟種子各不相同，鄰格唔係副本。是／否／不適用（ynn 三格）、段跳過、表一／表二、box.fit、box.hw 都同一支筆，色仍然 #1565c0。預設可以稍為伸出印刷括號；fit／hw 再長但仍收喺括號入面。mode=y 嘅否叉（fsdDrawXOv）同不適用斜線方向唔改。錨點、tickmap、問答、表一數字／樓層／壓力、頁腳、樓層墨、M14 缸種、GAS、app_data 唔郁。 */
 /* v0.6.568：上水泵 M14「打水上去水缸係幾樓？」正下方加缸種下拉（M14_TANK_1…4）。同一段、跟 M14 現有顯示條件。選項：消防缸、花灑缸、水簾缸、街龍頭缸。揀咗先出下一格，最多 4 格；清空只收後面未用嘅空格，唔清已填。再撳已選或揀「取消」可清。M14 仍然係樓層文字，唔覆蓋。唔填供水表一。T19、AA25、AA26、AA33、AH10、F24、F25、TANK_PRIMER、GAS 唔郁。唔上傳 app_data。 */
@@ -1318,7 +1318,7 @@ function qTankEnsure() {
   gen.items.push.apply(gen.items, block);
 }
 /* v0.6.568：M14 下面缸種下拉。下載之後先插入 M14 所在段，唔改 GAS、唔覆蓋 M14。 */
-const M14_TANK_OPTS = ['消防缸', '花灑缸', '水簾缸', '街龍頭缸', '水種缸'];
+const M14_TANK_OPTS = ['消防缸', '花灑缸', '水簾缸', '街龍頭缸', '水種缸', '上水缸'];
 const M14_TANK_CELLS = ['M14_TANK_1', 'M14_TANK_2', 'M14_TANK_3', 'M14_TANK_4'];
 const M14_TANK_LABEL = { M14_TANK_1: '水缸種類', M14_TANK_2: '第2個缸', M14_TANK_3: '第3個缸', M14_TANK_4: '第4個缸' };
 const M14_TANK_QTY_OPTS = ['1', '2', '3', '4', '5'];
@@ -1330,17 +1330,17 @@ function qM14TankNo(cell) {
   return m ? Number(m[1]) : 0;
 }
 function qM14TankSlot(cell) {
-  const m = /^M14_TANK_([1-4])(?:_(QTY|CAP|KIND))?$/.exec(cell || '');
+  const m = /^M14_TANK_([1-4])(?:_(LOC|QTY|CAP|KIND))?$/.exec(cell || '');
   return m ? { n: Number(m[1]), part: m[2] || '' } : null;
 }
 function qM14TankDetailCells() {
   const out = [];
-  for (let n = 1; n <= 4; n++) out.push('M14_TANK_' + n + '_QTY', 'M14_TANK_' + n + '_CAP', 'M14_TANK_' + n + '_KIND');
+  for (let n = 1; n <= 4; n++) out.push('M14_TANK_' + n + '_LOC', 'M14_TANK_' + n + '_QTY', 'M14_TANK_' + n + '_CAP', 'M14_TANK_' + n + '_KIND');
   return out;
 }
 function qM14TankClearSlot(r, n) {
   if (!r || !r.q || !n) return;
-  ['QTY', 'CAP', 'KIND'].forEach(part => { delete r.q['M14_TANK_' + n + '_' + part]; });
+  ['LOC', 'QTY', 'CAP', 'KIND'].forEach(part => { delete r.q['M14_TANK_' + n + '_' + part]; });
 }
 function qM14TankShownThrough(r) {
   const q = (r && r.q) || {};
@@ -1358,7 +1358,7 @@ function qM14TankOpen(r, cell) {
   return slot.n <= qM14TankShownThrough(r);
 }
 /* 第 1 格當普通題。第 2–4 格未揀只係「加多一個」空位：顯示，但唔當未填、唔擋下一頁。已揀先計。
-   數量／容量／種類未揀都唔當未填。 */
+   水缸位置、數量、容量、種類未揀都唔當未填。 */
 function qM14TankCounts(r, it) {
   const slot = qM14TankSlot(it && it.cell);
   if (!slot) return true;
@@ -1402,6 +1402,16 @@ function qM14TankEnsure() {
     delete it.aliasOf;
     if (!it.note) it.note = 'App 自己問。跟 M14 同一段、同一顯示條件。';
     rows.push(it);
+    const loc = qM14TankTake(cell + '_LOC') || { cell: cell + '_LOC' };
+    loc.cell = cell + '_LOC';
+    loc.label = '水缸位置';
+    loc.type = 'txt';
+    loc.app_only = true;
+    if (dep) loc.dep = dep.slice();
+    else delete loc.dep;
+    delete loc.aliasOf;
+    delete loc.opts;
+    delete loc.note;
     const qty = qM14TankTake(cell + '_QTY') || { cell: cell + '_QTY' };
     qty.cell = cell + '_QTY';
     qty.label = '數量';
@@ -1432,7 +1442,7 @@ function qM14TankEnsure() {
     else delete kind.dep;
     delete kind.aliasOf;
     delete kind.note;
-    rows.push(qty, cap, kind);
+    rows.push(loc, qty, cap, kind);
   });
   if (!host) return;
   const at = host.items.findIndex(it => it && it.cell === 'M14' && !it.aliasOf);
@@ -3127,6 +3137,7 @@ function qInput(r, it) {
   if (it.type === 'floor') return floorField(b, v, '', '只打數字／字母，例如 5、G、R → 5/F、G/F、R/F', 'pure');
   if (it.type === 'sel' && Array.isArray(it.opts)) return qSelHtml(r, it); /* v0.6.568：M14 缸種下拉；v0.6.571：數量／種類 */
   if (it.type === 'int') return `<div class="fld"><input class="inp ${has(v) ? 'filled' : ''}" inputmode="numeric" data-bind="${b}" data-kind="int" value="${has(v) ? esc(v) : ''}" placeholder=""></div>`;
+  if (it.type === 'txt') return `<div class="fld"><input class="inp ${has(v) ? 'filled' : ''}" data-bind="${b}" data-kind="text" value="${esc(has(v) ? v : '')}" placeholder=""></div>`;
   return `<input class="inp ${has(v) ? 'filled' : ''}" data-bind="${b}" value="${esc(v || '')}" placeholder="例：G/F、5/F、R/F">`;
 }
 /* v0.6.355：問卷題目次序（撳住／≡ 拉上拉下）——存 Store.prefs.qOrder；鬆手自動 saveSoon，唔使另撳儲存 */
@@ -3148,13 +3159,14 @@ function qGlueUnder(items, parentCell, extraCells) {
     const rank = { TANK_PRIMER: 0, TANK_TAIL: 1, TANK_BOW: 2, TANK_VORTEX: 3, TANK_LL_PANEL: 4 };
     kids = kids.slice().sort((a, b) => (rank[a.cell] != null ? rank[a.cell] : 9) - (rank[b.cell] != null ? rank[b.cell] : 9));
   }
-  if (parentCell === 'M14') { /* v0.6.568／0.6.571：缸種，然後數量、容量、種類 */
+  if (parentCell === 'M14') { /* v0.6.568／0.6.571：缸種，然後水缸位置、數量、容量、種類 */
     const rank = {};
     M14_TANK_CELLS.forEach((c, i) => {
-      rank[c] = i * 4;
-      rank[c + '_QTY'] = i * 4 + 1;
-      rank[c + '_CAP'] = i * 4 + 2;
-      rank[c + '_KIND'] = i * 4 + 3;
+      rank[c] = i * 5;
+      rank[c + '_LOC'] = i * 5 + 1;
+      rank[c + '_QTY'] = i * 5 + 2;
+      rank[c + '_CAP'] = i * 5 + 3;
+      rank[c + '_KIND'] = i * 5 + 4;
     });
     kids = kids.slice().sort((a, b) => (rank[a.cell] != null ? rank[a.cell] : 99) - (rank[b.cell] != null ? rank[b.cell] : 99));
   }
@@ -10515,7 +10527,7 @@ function fsdWsTankName(v) {
   if (!has(v)) return '';
   const s = String(v).trim();
   if (!s) return '';
-  const opts = (typeof M14_TANK_OPTS !== 'undefined') ? M14_TANK_OPTS : ['消防缸', '花灑缸', '水簾缸', '街龍頭缸', '水種缸'];
+  const opts = (typeof M14_TANK_OPTS !== 'undefined') ? M14_TANK_OPTS : ['消防缸', '花灑缸', '水簾缸', '街龍頭缸', '水種缸', '上水缸'];
   return opts.indexOf(s) >= 0 ? s : '';
 }
 function fsdWsT1TankInk(o) {
@@ -10761,10 +10773,10 @@ function fsdOvFillWsT1(ctx, cExp, o, scale) {
 /* v0.6.571：消防水缸年檢核對表 表一（官方 PDF 第 4 頁＝maps page 3，橫向）。
    量度：系統 x70.5–153.5、水缸位置 x153.5–240.7、所屬建築物／處所 x240.9–411.2、數量 x411.9–446.7、
    存水量 x446.8–524.9、用途 x525.0–560.4、種類 x560.6–595.3（pt，y 向下）。印刷 10 行。
-   已揀 M14_TANK_1…4 按次序一行。系統：消防缸、水種缸 → FH/HR；花灑缸 → SPR；水簾缸 → 水簾；街龍頭缸 → 街龍頭。
-   用途：花灑缸、消防缸、街龍頭缸、水簾缸 → S；水種缸 → P。請揀、取消、空白唔開行。
-   該行數量、存水量（幾大容量，只寫數字，打咗 0 寫 0）、種類（石屎缸→RC、纖維缸→GRP）有先寫。
-   M6「有冇上水泵?」＝有，就喺呢啲行後面加一行：用途 T，水缸位置「地下」（原字，唔經 fsdFloorInk），系統留空。T 行唔填數量、存水量、種類。
+   已揀 M14_TANK_1…4 按次序一行。系統：消防缸、水種缸 → FH/HR；花灑缸 → SPR；水簾缸 → 水簾；街龍頭缸 → 街龍頭；上水缸留空。
+   用途：花灑缸、消防缸、街龍頭缸、水簾缸 → S；水種缸 → P；上水缸 → T。請揀、取消、空白唔開行。
+   該行水缸位置用問卷原字（地下唔改 G/F），數量、存水量（幾大容量，只寫數字，打咗 0 寫 0）、種類（石屎缸→RC、纖維缸→GRP）有先寫。
+   M6「有冇上水泵?」＝有，就喺呢啲行後面加一行：用途 T，水缸位置「地下」（原字，唔經 fsdFloorInk），系統留空。自動 T 行唔填數量、存水量、種類。
    每一行所屬建築物／處所用 fdsT1Place（屋邨，樓名）。唔填備註，唔填 J。系統／用途／數量／存水量／種類居中，收喺自己格。 */
 const FSD_TANK_T1 = {
   sys: { x0: 70.5, x1: 153.5, padX: 3.2 },
@@ -10780,6 +10792,7 @@ const FSD_TANK_T1 = {
 };
 const FSD_TANK_T_LOC = '地下';
 function fsdTankT1Use(name) {
+  if (name === '上水缸') return 'T';
   if (name === '水種缸') return 'P';
   if (name === '消防缸' || name === '花灑缸' || name === '水簾缸' || name === '街龍頭缸') return 'S';
   return '';
@@ -10790,6 +10803,12 @@ function fsdTankT1SysInk(name) {
   if (name === '水簾缸') return '水簾';
   if (name === '街龍頭缸') return '街龍頭';
   return '';
+}
+function fsdTankT1LocInk(v) {
+  /* 原字。地下唔改成 G/F，其他樓層字亦唔改。空白唔寫。 */
+  if (v == null) return '';
+  const s = String(v);
+  return s.trim() ? s.trim() : '';
 }
 function fsdTankT1QtyInk(v) {
   const s = String(v == null ? '' : v).trim();
@@ -10829,9 +10848,11 @@ function fsdTankT1Rows(o) {
     if (sys) row.sys = sys;
     if (place) row.place = place;
     const q = (typeof fsdWsQ === 'function') ? fsdWsQ : function () { return undefined; };
+    const locInk = fsdTankT1LocInk(q(o, cell + '_LOC'));
     const qty = fsdTankT1QtyInk(q(o, cell + '_QTY'));
     const litres = fsdTankT1CapInk(q(o, cell + '_CAP'));
     const kind = fsdTankT1KindInk(q(o, cell + '_KIND'));
+    if (locInk) row.loc = locInk;
     if (qty) row.qty = qty;
     if (litres !== '') row.cap = litres;
     if (kind) row.kind = kind;
