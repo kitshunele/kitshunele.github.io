@@ -722,7 +722,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.570';
+const APP_VERSION = '0.6.571';
+/* v0.6.571：消防水缸年檢核對表 表一（官方 PDF 第 4 頁）系統欄跟問卷。M14 缸種下拉加「水種缸」（消防缸、花灑缸、水簾缸、街龍頭缸、水種缸；花灑缸係灑）。已揀嘅 M14_TANK_1…4 逐行寫系統，空嘅、請揀、取消唔開行：花灑缸、消防缸、街龍頭缸、水簾缸 → S；水種缸 → P。M6「有冇上水泵?」＝有就喺呢啲行後面再加一行，系統 T，水缸位置寫「地下」（原字，唔改成 G/F）；唔係有就冇呢行。S／P 行唔填水缸位置。每一行「水缸供水的消防裝置所屬建築物／處所」跟 fdsT1Place：屋邨、樓名（基本頁已有欄，有先寫，兩邊都空就留空；太長先換行，收喺格入面）。唔填數量、存水量、用途、種類、備註，題目字唔寫上表。供水表一寫法、剔號、M14 題目、GAS、app_data 唔郁。 */
 /* v0.6.570：供水表一第 4 欄「由上水泵注水的水缸所在樓層及位置」（唔係左邊「由上水泵注水的水缸」）。M10／M11 有實數、本身已經寫緊嘅泵行先填呢格。M14 樓層用 fsdFloorInk（天台維持天台；g／G → G/F），跟住已揀嘅缸（M14_TANK_1…4 原字：消防缸、花灑缸、水簾缸、街龍頭缸；請揀／取消／空格唔計），中間一個空格，缸同缸用「、」。例如「天台 消防缸、花灑缸」。兩行泵同一句。只得樓層就寫樓層，只得缸就寫缸，兩邊都空就留空。太長先換行，或者稍為縮，仍然係表一手寫，收喺呢格入面。出水壓力數字居中，大細同樓層 G/F 一樣，收喺壓力格。寫緊嘅泵行，第 3 欄固定寫「消防上水缸」（唔跟缸種下拉），居中，收喺格入面。上水泵樓層、編號、剔號、頁腳、問答字、下拉選項、GAS 唔郁。唔上傳 app_data。 */
 /* v0.6.569：年檢核對表剔號改左下至右上一筆（手寫微彎斜劃，圓頭），唔再左短右長 V。斜劃再拉長；角度、長短、彎度、起止、線粗跟種子各不相同，鄰格唔係副本。是／否／不適用（ynn 三格）、段跳過、表一／表二、box.fit、box.hw 都同一支筆，色仍然 #1565c0。預設可以稍為伸出印刷括號；fit／hw 再長但仍收喺括號入面。mode=y 嘅否叉（fsdDrawXOv）同不適用斜線方向唔改。錨點、tickmap、問答、表一數字／樓層／壓力、頁腳、樓層墨、M14 缸種、GAS、app_data 唔郁。 */
 /* v0.6.568：上水泵 M14「打水上去水缸係幾樓？」正下方加缸種下拉（M14_TANK_1…4）。同一段、跟 M14 現有顯示條件。選項：消防缸、花灑缸、水簾缸、街龍頭缸。揀咗先出下一格，最多 4 格；清空只收後面未用嘅空格，唔清已填。再撳已選或揀「取消」可清。M14 仍然係樓層文字，唔覆蓋。唔填供水表一。T19、AA25、AA26、AA33、AH10、F24、F25、TANK_PRIMER、GAS 唔郁。唔上傳 app_data。 */
@@ -1317,7 +1318,7 @@ function qTankEnsure() {
   gen.items.push.apply(gen.items, block);
 }
 /* v0.6.568：M14 下面缸種下拉。下載之後先插入 M14 所在段，唔改 GAS、唔覆蓋 M14。 */
-const M14_TANK_OPTS = ['消防缸', '花灑缸', '水簾缸', '街龍頭缸'];
+const M14_TANK_OPTS = ['消防缸', '花灑缸', '水簾缸', '街龍頭缸', '水種缸'];
 const M14_TANK_CELLS = ['M14_TANK_1', 'M14_TANK_2', 'M14_TANK_3', 'M14_TANK_4'];
 const M14_TANK_LABEL = { M14_TANK_1: '打上去邊種缸？', M14_TANK_2: '第2個缸', M14_TANK_3: '第3個缸', M14_TANK_4: '第4個缸' };
 let qSelOpen = '';
@@ -10448,11 +10449,11 @@ function fsdWsPumpSlot(no) {
    v0.6.567：編號只寫數字。壓力用 fsdWsBarInk（整數部分）。
    v0.6.570：寫緊嘅泵行，第 4 欄「所在樓層及位置」跟 fsdWsT1TankInk（缸名用下拉原字，花灑缸係灑）。第 3 欄固定寫消防上水缸。第 4 欄空就留空。 */
 function fsdWsTankName(v) {
-  /* 只收四個缸種。請揀、取消、空白、題目字都唔寫。 */
+  /* 只收下拉選項。請揀、取消、空白、題目字都唔寫。水種缸同其他缸一樣用原字。 */
   if (!has(v)) return '';
   const s = String(v).trim();
   if (!s) return '';
-  const opts = (typeof M14_TANK_OPTS !== 'undefined') ? M14_TANK_OPTS : ['消防缸', '花灑缸', '水簾缸', '街龍頭缸'];
+  const opts = (typeof M14_TANK_OPTS !== 'undefined') ? M14_TANK_OPTS : ['消防缸', '花灑缸', '水簾缸', '街龍頭缸', '水種缸'];
   return opts.indexOf(s) >= 0 ? s : '';
 }
 function fsdWsT1TankInk(o) {
@@ -10695,6 +10696,138 @@ function fsdOvFillWsT1(ctx, cExp, o, scale) {
   }
 }
 
+/* v0.6.571：消防水缸年檢核對表 表一（官方 PDF 第 4 頁＝maps page 3，橫向）。
+   量度：表一橫線中心 y、系統欄 x70.5–153.5、水缸位置 x153.5–240.7、
+   水缸供水的消防裝置所屬建築物／處所 x240.9–411.2（pt，y 向下）。印刷 10 行。
+   已揀 M14_TANK_1…4 按次序一行。花灑缸、消防缸、街龍頭缸、水簾缸 → S；水種缸 → P。請揀、取消、空白唔開行。
+   M6「有冇上水泵?」＝有，就喺呢啲行後面加一行：系統 T，水缸位置「地下」（原字，唔經 fsdFloorInk）。唔係有就唔加。
+   S／P 唔填水缸位置。每一行所屬建築物／處所用 fdsT1Place（屋邨，樓名；一邊空就只寫有嘅一邊）。
+   太長先喺「，」後面換行，必要時縮，墨跡收喺格入面。唔填數量、存水量、用途、種類、備註。系統／位置居中。 */
+const FSD_TANK_T1 = {
+  sys: { x0: 70.5, x1: 153.5 },
+  loc: { x0: 153.5, x1: 240.7 },
+  bldg: { x0: 240.9, x1: 411.2 },
+  y: [148.88, 167.25, 185.75, 204.12, 222.5, 241.0, 259.38, 277.75, 296.25, 314.62, 333.0],
+  padX: 5.5,
+  padY: 2.2
+};
+const FSD_TANK_T_LOC = '地下';
+function fsdTankT1Sys(name) {
+  if (name === '水種缸') return 'P';
+  if (name === '消防缸' || name === '花灑缸' || name === '水簾缸' || name === '街龍頭缸') return 'S';
+  return '';
+}
+function fsdTankT1Place(o) {
+  /* 同火警鐘／偵測表一：屋邨＋樓名。空嘅一邊唔寫；兩邊都空就留空。唔加英文。 */
+  if (typeof fdsT1Place !== 'function') return '';
+  return String(fdsT1Place(o) || '').trim();
+}
+function fsdTankT1Rows(o) {
+  const cells = (typeof M14_TANK_CELLS !== 'undefined') ? M14_TANK_CELLS : ['M14_TANK_1', 'M14_TANK_2', 'M14_TANK_3', 'M14_TANK_4'];
+  const cap = Math.max(0, ((FSD_TANK_T1.y || []).length || 1) - 1);
+  const place = fsdTankT1Place(o);
+  const rows = [];
+  cells.forEach(cell => {
+    if (rows.length >= cap) return;
+    const raw = (typeof fsdWsQ === 'function') ? fsdWsQ(o, cell) : undefined;
+    const name = (typeof fsdWsTankName === 'function') ? fsdWsTankName(raw) : '';
+    const sys = fsdTankT1Sys(name);
+    if (!sys) return;
+    const row = { sys: sys };
+    if (place) row.place = place;
+    rows.push(row);
+  });
+  const m6 = (typeof fsdWsQ === 'function') ? fsdWsQ(o, 'M6') : undefined;
+  if (m6 === '有' && rows.length < cap) {
+    const row = { sys: 'T', loc: FSD_TANK_T_LOC };
+    if (place) row.place = place;
+    rows.push(row);
+  }
+  return rows;
+}
+function fsdTankT1Wrap(text, size, maxW) {
+  const s = String(text || '');
+  if (!s) return [];
+  const width = t => (typeof xHwEstWidth === 'function') ? xHwEstWidth(t, size) : (t.length * size);
+  if (width(s) <= maxW) return [s];
+  const comma = s.indexOf('，');
+  if (comma > 0 && comma < s.length - 1) {
+    const a = s.slice(0, comma + 1);
+    const b = s.slice(comma + 1);
+    if (a && b && width(a) <= maxW * 1.12 && width(b) <= maxW * 1.12) return [a, b];
+  }
+  const lines = [];
+  let rest = s;
+  for (let guard = 0; rest && guard < 6; guard++) {
+    if (width(rest) <= maxW) { lines.push(rest); break; }
+    let fit = 1;
+    for (let j = 1; j <= rest.length; j++) {
+      if (width(rest.slice(0, j)) <= maxW) fit = j;
+      else break;
+    }
+    let cut = fit;
+    const c = rest.lastIndexOf('，', fit - 1);
+    if (c > 0 && c + 1 < rest.length) cut = c + 1;
+    const line = rest.slice(0, cut);
+    rest = rest.slice(cut);
+    if (line) lines.push(line);
+    else break;
+  }
+  return lines;
+}
+function fsdTankT1PutPlace(ctx, text, top, bot, scale, seed) {
+  const s = String(text || '').trim();
+  if (!s || typeof fsdWsInkLines !== 'function' || typeof XHW_OK === 'undefined' || !XHW_OK) return;
+  const col = FSD_TANK_T1.bldg;
+  const padX = 4.2, padY = FSD_TANK_T1.padY;
+  const x0 = (col.x0 + padX) * scale;
+  const x1 = (col.x1 - padX) * scale;
+  const y0 = (top + padY) * scale;
+  const y1 = (bot - padY) * scale;
+  const innerW = Math.max(8, x1 - x0);
+  const innerH = Math.max(8, y1 - y0);
+  let size = 9 * scale * 1.35;
+  let g = null;
+  for (let k = 0; k < 7; k++) {
+    const lines = fsdTankT1Wrap(s, size, innerW * 1.08);
+    g = fsdWsInkLines(lines, size, seed);
+    if (g.inkW > 0 && g.inkH > 0 && g.inkW <= innerW && g.inkH <= innerH) break;
+    const sx = g.inkW > 0 && g.inkW > innerW ? innerW / g.inkW : 1;
+    const sy = g.inkH > 0 && g.inkH > innerH ? innerH / g.inkH : 1;
+    size = size * Math.min(sx, sy) * 0.96;
+    if (!(size > 6 * scale)) break;
+  }
+  if (!g || !(g.inkW > 0) || !(g.inkH > 0)) return;
+  let src = g.off, minX = g.minX, minY = g.minY, inkW = g.inkW, inkH = g.inkH;
+  if (inkW > innerW || inkH > innerH) {
+    const sc = Math.min(innerW / inkW, innerH / inkH) * 0.98;
+    const c2 = document.createElement('canvas');
+    c2.width = Math.max(1, Math.ceil(g.off.width * sc));
+    c2.height = Math.max(1, Math.ceil(g.off.height * sc));
+    c2.getContext('2d').drawImage(g.off, 0, 0, c2.width, c2.height);
+    src = c2; minX *= sc; minY *= sc; inkW *= sc; inkH *= sc;
+  }
+  const left = x0;
+  const topInk = y0 + Math.max(0, (innerH - inkH) / 2);
+  ctx.drawImage(src, left - minX, topInk - minY);
+}
+function fsdOvFillTankT1(ctx, cExp, o, scale) {
+  if (typeof xHwCenterBox !== 'function' || typeof XHW_OK === 'undefined' || !XHW_OK) return;
+  const G = FSD_TANK_T1;
+  const sz = 9 * scale * 1.35;
+  fsdTankT1Rows(o).forEach((row, i) => {
+    const top = G.y[i], bot = G.y[i + 1];
+    if (top == null || bot == null) return;
+    const put = (col, text, tag) => {
+      if (!text || !col) return;
+      xHwCenterBox(ctx, text, (col.x0 + G.padX) * scale, (top + G.padY) * scale, (col.x1 - G.padX) * scale, (bot - G.padY) * scale, sz, xHwSeed('tankt1:' + tag + i), 0.55);
+    };
+    put(G.sys, row.sys, 'sys');
+    if (row.loc) put(G.loc, row.loc, 'loc');
+    if (row.place) fsdTankT1PutPlace(ctx, row.place, top, bot, scale, 'tankt1:place' + i);
+  });
+}
+
 /* v0.6.552：表一頁眉「第____頁，共____頁」。
    每一組係同一張表嘅各頁（而家每張都只有一頁，所以係 1／1）。多頁就按組內次序，唔係成份 PDF 頁碼，亦唔寫死每頁 1／1。
    v0.6.554：y＝印刷底線（baseline 坐喺線上，唔再浮高）。筆跡同樓名／位置一樣（xHwTextFit、1.35、wob 0.55）。n／m 係底線左右（pt）。 */
@@ -10803,6 +10936,7 @@ async function xFsdOverlayPages(key, cExp, o, sink) {
     fsdOvFillContractor(ctx, key, pi, scale, cExp);
     if (key === 'spr' && FSD_SPR_SCHED[pi]) fsdOvFillSprSched(ctx, cExp, o, scale, pi);
     if (key === 'ws' && pi === 6) fsdOvFillWsT1(ctx, cExp, o, scale);
+    if (key === 'tank' && pi === 3) fsdOvFillTankT1(ctx, cExp, o, scale);
     (skipsByPage[pi] || []).forEach(({ sid, sk }) => {
       fsdDrawTickOv(ctx, sk.na, scale, key + ':secskip:' + sid);
     });
