@@ -722,7 +722,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.573';
+const APP_VERSION = '0.6.574';
+/* v0.6.574：年檢核對表頭欄「註冊消防裝置承辦商參考編號」唔再自動寫 RC1/0044 RC2/0037（舊頓號預設同樣當冇填）。官方點線留空。頁腳「消防處／註冊編號」跟表頭，表頭空就留空。公司名稱李耀記防火工程有限公司、全名余偉祥、日期、簽署、印章、0.6.570–0.6.573 剔號同表一手寫、GAS、app_data 唔郁。E call／FS251 網上表唔郁。 */
 /* v0.6.573：剔號改成同一隻正常剔。房署 checklist（包括 Test Report C2 欄）合格原本寫 √，畫面用字型畫開方號，短臂同右筆尾每格睇落唔同。而家呢啲格唔再畫個字，改畫同一隻短左臂、長右臂嘅剔，居中，角度、長短、線粗都一樣。消防處核對表手畫貝塞爾（xHwTick、fsdDrawTickOv，包括 fit／hw）亦用呢同一隻，唔再跟種子變角度、長短、彎度、位置、線粗；色仍然 #1565c0。否叉、不適用斜線、0.6.570–0.6.572 表一手寫字、供水／水缸表一字、GAS、app_data 唔郁。 */
 /* v0.6.572：供水系統年檢核對表表一，鄰行同一句唔好似複印，但仍然係同一支手。G/F、消防上水缸、第 4 欄（例如天台 消防缸、街龍頭缸）同出水壓力都居中喺自己格。只係少少斜、筆畫闊窄、字距跟行變，字高大細唔跳，唔挪左、右、上、下。出水壓力大細仍然同 G/F 同一個級數，墨收喺格入面。字句唔改：上水泵樓層仍然 fsdFloorInk（g／G → G/F；天台維持天台）；第 3 欄仍然寫「消防上水缸」；第 4 欄仍然係 M14 樓層加已揀嘅缸（消防缸、花灑缸、水簾缸、街龍頭缸、水種缸、上水缸），用「、」接。消防水缸年檢核對表表一、問答字、下拉、GAS 唔郁。唔上傳 app_data。 */
 /* v0.6.571：消防水缸年檢核對表 表一（官方 PDF 第 4 頁）跟問卷。M14 第一個缸種下拉標籤係「水缸種類」（第2個缸、第3個缸、第4個缸唔改；M14「打水上去水缸係幾樓？」唔改；標籤唔寫上表）。下拉：消防缸、花灑缸、水簾缸、街龍頭缸、水種缸、上水缸（花灑缸係灑）。已揀嘅 M14_TANK_1…4 逐行寫系統同用途，空嘅、請揀、取消唔開行。系統：消防缸、水種缸 → FH/HR；花灑缸 → SPR；水簾缸 → 水簾；街龍頭缸 → 街龍頭；上水缸留空。用途：花灑缸、消防缸、街龍頭缸、水簾缸 → S；水種缸 → P；上水缸 → T。揀咗缸種先出水缸位置（原字，唔改 G/F）、數量（1–5）、幾大容量、種類（石屎缸→RC、纖維缸→GRP）；清走缸種就收埋並清呢四格。M6「有冇上水泵?」＝有就喺後面加一行，用途 T，水缸位置寫「地下」，系統留空；T 行唔填數量、存水量、種類、備註。每一行「水缸供水的消防裝置所屬建築物／處所」跟 fdsT1Place：屋邨，樓名。唔填備註，唔填 J，題目字唔寫上表。供水表一寫法、剔號、M14 題目、GAS、app_data 唔郁。 */
@@ -4236,18 +4237,29 @@ function qTeachApplyAll(r) {
   });
 }
 const FSD_V = { Y: '是', N: '否', NA: '不適用', T: '✓' };
-/* v0.6.222：消防處核對表「註冊消防裝置承辦商參考編號」全部預填
-   v0.6.534：FAN 要「RC1/0044 RC2/0037」（空格）。舊預設用頓號；只改返未改過嘅預設。 */
+/* v0.6.222 曾經全部預填 RC1/0044、RC2/0037；v0.6.534 改空格。
+   v0.6.574：FAN「呢個編號唔要」。呢兩個字串只係認返舊自動填，唔再寫上表。師傅自己填過嘅其他編號先留。 */
 const FSD_REF_DEFAULT = 'RC1/0044 RC2/0037';
 const FSD_REF_LEGACY = 'RC1/0044、RC2/0037';
+function fsdRefInk(v) {
+  const s = String(v == null ? '' : v).replace(/[\s\u3000]+/g, ' ').trim();
+  if (!s) return '';
+  const tight = s.replace(/[\s\u3000]+/g, '');
+  if (tight === 'RC1/0044RC2/0037' || tight === 'RC1/0044、RC2/0037' || tight === 'RC1/0044,RC2/0037') return '';
+  return s;
+}
 /* v0.6.552：頁腳「公司名稱」。來源係 TR-H2 空白頁信頭（fsd_blank/ha/TR-H2-p1.png）「李耀記防火工程有限公司」。
-   v0.6.554：全名固定寫余偉祥。消防處／註冊編號抄表頭「註冊消防裝置承辦商參考編號」（預設係 FSD_REF_DEFAULT）；表頭空就留空，唔發明號碼。日期、簽署、公司印章唔填。 */
+   v0.6.554：全名固定寫余偉祥。消防處／註冊編號抄表頭「註冊消防裝置承辦商參考編號」；表頭空就留空，唔發明號碼。日期、簽署、公司印章唔填。
+   v0.6.574：舊自動填 RC 編號唔再當表頭有字。 */
 const FSD_CO_NAME = '李耀記防火工程有限公司';
 const FSD_SIGN_NAME = '余偉祥';
 function fsdEnsureRef(r, key) {
+  /* 唔再預填。已存低嘅舊自動編號清走，等點線同頁腳留空。其他編號留低。 */
   if (!r || !key) return;
   const d = fsdRec(r, key);
-  if (!has(d.h.ref) || d.h.ref === FSD_REF_LEGACY) { d.h.ref = FSD_REF_DEFAULT; Store.touch(r); }
+  if (!has(d.h.ref) || fsdRefInk(d.h.ref)) return;
+  d.h.ref = '';
+  Store.touch(r);
 }
 function fsdEnsureAllRefs(r) {
   if (!r) return;
@@ -5476,7 +5488,7 @@ function stepFsd(r, key) {
   return `<div class="hint"><b>${esc(c.title)}</b>（${esc(c.circular)}${c.revision ? '，' + esc(c.revision) : ''}）<br>發出 ${esc(c.issued)} · 生效 ${esc(c.effective)} · <a href="${esc(c.source)}" target="_blank" rel="noopener">官方 PDF</a><br>
     <span class="mut">${esc(c.legend)}</span><br><span class="mut">工作用數位副本，方便現場記錄；正式呈交／簽署仍以消防處原表格為準。</span></div>
   <div class="card"><div class="kv"><b>FS 251編號</b><span>${esc(fs251 || '—（基本頁可填）')}</span><b>完成年檢日期</b><span>${esc(r.date || '—')}</span><b>建築物／處所地址</b><span>${esc(addr || '—')}</span></div>
-    ${txtField(`fsd.${key}.h.ref`, (d.h && d.h.ref) || FSD_REF_DEFAULT, '註冊消防裝置承辦商參考編號', FSD_REF_DEFAULT)}</div>
+    ${txtField(`fsd.${key}.h.ref`, fsdRefInk(d.h && d.h.ref), '註冊消防裝置承辦商參考編號', '')}</div>
   ${fsdOffAllowed(r, c) ? `<div class="card"><div class="mut">問卷 F9 答「有」（有煙霧頭／熱力頭）。按消防處通函第 4/2025 號，連接火警偵測系統的火警警報系統應記錄喺「火警偵測系統年檢核對表」；獨立火警警報系統先用呢份。</div>
     <button class="fskip ${off ? 'on' : ''}" data-act="fsdoff" data-c="${key}">${off ? '☑' : '☐'} 呢座火警警報系統已連接火警偵測系統 → 呢份整份不適用</button></div>` : ''}
   ${off ? '<div class="okbox">已揀整份不適用（改用火警偵測系統年檢核對表）。</div>' : (act.length ? (un ? `<button class="btn" style="width:100%;margin:4px 0" data-act="fsdallok" data-c="${key}">未揀嘅 ${un} 項全部揀「是」</button>` : `<div class="okbox">呢份核對表全部項目已揀。</div>`) : '') + body}`;
@@ -5539,7 +5551,7 @@ function fsdExport(r) {
     if (!fsdVisible(r, c)) { out[c.key] = Object.assign(meta, { applicable: false }); return; }
     if (c.key === 'spr') { sprT1Sync(r); sprT2Sync(r); }
     if (c.key === 'fhhr' && typeof fhhrZonesSrcSync === 'function') fhhrZonesSrcSync(r); /* v0.6.500：提交／PDF 跟 T8 供水來源 */
-    fsdEnsureRef(r, c.key); /* v0.6.222：提交前都預填承辦商參考編號 */
+    fsdEnsureRef(r, c.key); /* v0.6.574：提交前清走舊自動填嘅承辦商參考編號 */
     const d = fsdGet(r, c.key), off = fsdIsOff(r, c), items = {}, skipped = [];
     fsdWalk(c, d, (s, dep, sk, why) => {
       /* v0.6.339 Fan：段有「如不適用，跳過此項」且已跳過（def／q／own…）→ 列入 skipped_sections；子項唔填是／否／不適用 */
@@ -5564,7 +5576,7 @@ function fsdExport(r) {
       if (has((a.note || '').trim())) o.remark = a.note.trim();
       items[ik] = o;
     });
-    out[c.key] = Object.assign(meta, { applicable: true, whole_na: off, header: { contractor_ref: (d.h || {}).ref || FSD_REF_DEFAULT }, skipped_sections: skipped, items, tables: fsdTablesOut(r, c, d) });
+    out[c.key] = Object.assign(meta, { applicable: true, whole_na: off, header: { contractor_ref: fsdRefInk((d.h || {}).ref) }, skipped_sections: skipped, items, tables: fsdTablesOut(r, c, d) });
     if (fsdHide(r, c)) out[c.key].hidden_sections = { sections: NOTANK_SEC.slice(), why: '冇花灑水缸（問卷 SPR_TANK＝冇）' };
   });
   return out;
@@ -5582,7 +5594,7 @@ function fsdImport(r, o) {
         d.t.valves = d.t.systems[0].valves || [];
         d.t.totals = d.t.systems[0].totals || {};
       }
-      d.h = { ref: (x.header || {}).contractor_ref || '' }; });
+      d.h = { ref: fsdRefInk((x.header || {}).contractor_ref) }; });
 }
 
 /* ---------- 直接上傳（v0.4.0）：提交 = POST 去公司 Google Drive 收件箱（用戶自己部署嘅 Apps Script）----------
@@ -8997,7 +9009,7 @@ async function fsdLiveRefresh(r) {
         items: {},
         skipped_sections: [],
         tables: {},
-        header: { contractor_ref: (typeof FSD_REF_DEFAULT !== 'undefined') ? FSD_REF_DEFAULT : '' }
+        header: { contractor_ref: (typeof fsdRefInk === 'function') ? fsdRefInk(((((r || {}).fsd || {})[key] || {}).h || {}).ref) : '' }
       };
       /* v0.6.500：未適用 stub 都要疊 T8 供水來源（問卷預覽第6頁） */
       if (key === 'fhhr' && typeof fhhrZonesSrcSync === 'function') {
@@ -9263,7 +9275,7 @@ function xFsdPaperPages(key, cExp, o, sink) {
   const skipped = new Set((cExp && cExp.skipped_sections) || []);
   const est = o.estate || {}, blk = o.block || {};
   const addr = [blk.zh || blk.en, est.zh || est.en].filter(Boolean).join('，') || '';
-  const href = (cExp && cExp.header && cExp.header.contractor_ref) || '';
+  const href = (typeof fsdRefInk === 'function') ? fsdRefInk(cExp && cExp.header && cExp.header.contractor_ref) : ((cExp && cExp.header && cExp.header.contractor_ref) || '');
   const dateStr = o.inspection_date || '';
   const fs251 = fsdHeaderFs251(o);
 
@@ -9806,7 +9818,7 @@ function fsdOvFillHeader(ctx, key, cExp, o, scale, Wpt) {
      v0.6.549：FS251 跟基本頁 block.fs251（位置唔郁） */
   const est = o.estate || {}, blk = o.block || {};
   const addr = [blk.zh || blk.en, est.zh || est.en].filter(Boolean).join('，') || '';
-  const href = (cExp && cExp.header && cExp.header.contractor_ref) || '';
+  const href = (typeof fsdRefInk === 'function') ? fsdRefInk(cExp && cExp.header && cExp.header.contractor_ref) : ((cExp && cExp.header && cExp.header.contractor_ref) || '');
   const dateStr = o.inspection_date || '';
   const fs251 = fsdHeaderFs251(o);
   const sz = 10 * scale;
@@ -10966,7 +10978,7 @@ function fsdOvFillContractor(ctx, key, pi, scale, cExp) {
       xHwCenter(ctx, s, spec.x0 * scale, spec.x1 * scale, spec.y * scale, 9 * scale * 1.35, xHwSeed('co:' + key + ':' + tag), 0.55);
     }
   };
-  const href = (cExp && cExp.header && cExp.header.contractor_ref != null) ? String(cExp.header.contractor_ref).trim() : '';
+  const href = (typeof fsdRefInk === 'function') ? fsdRefInk(cExp && cExp.header && cExp.header.contractor_ref) : ((cExp && cExp.header && cExp.header.contractor_ref != null) ? String(cExp.header.contractor_ref).trim() : '');
   ink(typeof FSD_SIGN_NAME !== 'undefined' ? FSD_SIGN_NAME : '', box.name, 'name');
   if (href) ink(href, box.reg, 'reg');
   ink(typeof FSD_CO_NAME !== 'undefined' ? FSD_CO_NAME : '', box.co, 'co');
