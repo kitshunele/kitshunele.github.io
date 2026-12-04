@@ -723,7 +723,7 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
 const APP_VERSION = '0.6.578';
-/* v0.6.578：消防處年檢核對表每一個不適用都用 0.6.577 嗰支手寫斜線（左下至右上、微彎、圓頭、色 #1565c0）。角度、長短、彎度、起止、線粗跟種子，鄰格唔係副本。是／否／不適用三欄嘅不適用欄（花灑正文同 8.a、水缸、供水、偵測、火警鐘、栓轆，同其他有不適用欄嘅核對表）唔再用正常剔，改畫同一支斜線。「如不適用，跳過此項」段框同樣改斜線。預設可以稍為伸出印刷括號；fit／hw（包括花灑 8.a）再長但仍收喺括號入面。是同否仍然係同一隻正常剔。單格 mode=y 斜線、錨點、tickmap、問答、表一／表二、0.6.575 表頭參考編號同頁腳註冊編號、0.6.576 已取消嘅上水泵 T 行、GAS、app_data 唔郁。 */
+/* v0.6.578：消防處年檢核對表是、否、不適用都用 0.6.577 嗰支手寫斜線（左下至右上、微彎、圓頭、色 #1565c0）。角度、長短、彎度、起止、線粗跟種子，鄰格唔係副本。是／否／不適用三欄（花灑正文同 8.a、水缸、供水、偵測、火警鐘、栓轆，同其他有三欄嘅核對表）三格都畫斜線，唔再用正常剔。「如不適用，跳過此項」段框同樣係斜線。預設可以稍為伸出印刷括號；fit／hw（包括花灑 8.a 是）再長但仍收喺括號入面。單格 mode=y：是仍然係正常剔，不適用仍然係斜線，否仍然係叉。錨點、tickmap、問答、表一／表二、0.6.575 表頭參考編號同頁腳註冊編號、0.6.576 已取消嘅上水泵 T 行、GAS、app_data 唔郁。 */
 /* v0.6.577：消防處年檢核對表不適用斜線（mode=y 單格，包括 fit／hw）再拉長，每格跟種子唔同，手寫微彎。左下至右上一筆、圓頭、色 #1565c0。角度、長短、彎度、起止、線粗都變，鄰格唔係副本。預設可以稍為伸出印刷括號；fit／hw 再長但仍收喺括號入面。是／否，同不適用欄嘅正常剔（xNeatTick／fsdDrawTickOv），唔改返斜劃。段跳過、表一／表二、錨點、tickmap、問答、0.6.570–0.6.572 表一手寫、0.6.576 已取消嘅上水泵 T 行、頁腳、表頭參考編號、GAS、app_data 唔郁。 */
 /* v0.6.576：消防水缸年檢核對表表一取消 M6 自動加行。M6「有冇上水泵?」＝有唔再加用途 T、水缸位置「地下」、系統留空嗰行，亦唔再發明「地下」。取消 M6 都唔留低呢行。師傅自己揀上水缸仍然寫用途 T、系統留空，水缸位置用打咗嘅原字。其他缸種對系統／用途、數量、存水量、石屎缸→RC、纖維缸→GRP、fdsT1Place（屋邨，樓名）照舊。唔填備註。M6 題目字、0.6.570–0.6.575 寫法同頁腳、GAS、app_data 唔郁。 */
 /* v0.6.575：頁腳「消防處／註冊編號」固定寫 RC1/0044 RC2/0037，唔再跟表頭。表頭「註冊消防裝置承辦商參考編號」仍然留空，唔自動寫呢句同舊頓號。公司名稱李耀記防火工程有限公司、全名余偉祥、日期、簽署、印章、0.6.570–0.6.573 剔號同表一手寫、GAS、app_data 唔郁。E call／FS251 網上表唔郁。 */
@@ -9488,8 +9488,9 @@ function xFsdPaperPages(key, cExp, o, sink) {
         if (onNa) drawNa(P.xYes, y0 + boxTop, true, key + ':' + it.k + ':na');
         else drawBox(P.xYes, y0 + boxTop, onY, key + ':' + it.k + ':y');
       } else {
-        drawBox(P.xYes, y0 + boxTop, onY, key + ':' + it.k + ':y');
-        drawBox(P.xNo, y0 + boxTop, onN, key + ':' + it.k + ':n');
+        /* v0.6.578：紙本回退三欄是、否、不適用都用斜線。單格是仍然係正常剔。 */
+        drawNa(P.xYes, y0 + boxTop, onY, key + ':' + it.k + ':y');
+        drawNa(P.xNo, y0 + boxTop, onN, key + ':' + it.k + ':n');
         drawNa(P.xNa, y0 + boxTop, onNa, key + ':' + it.k + ':na');
       }
       if (remLines.length) remLines.forEach((l, i) => textAt(l, P.xRem, y0 + P.smallSz + i * (P.lh - 1), P.smallSz, 0));
@@ -9696,7 +9697,7 @@ function fsdDrawNaOv(ctx, box, scale, seed, inkRgb) {
   /* v0.6.414：mode=y 只有 yes 框時，不適用畫斜線（紙本無獨立 NA 格）
      v0.6.577：斜線再拉長，每格跟種子唔同（手寫微彎）。預設可稍為伸出括號。
      box.fit／box.hw 再長，但仍然收喺印刷括號入面（花灑 AVIII.k、8.a 呢類 fit 斜線）。
-     v0.6.578：是／否／不適用三欄嘅不適用欄，同「如不適用，跳過此項」段框，都經呢度。是／否仍然係正常剔，唔經呢度。inkRgb 傳入但唔染色，色仍然 #1565c0。 */
+     v0.6.578：是／否／不適用三欄嘅是、否、不適用，同「如不適用，跳過此項」段框，都經呢度。單格 mode=y 嘅是仍然係正常剔，否仍然係叉，唔經呢度。inkRgb 傳入但唔染色，色仍然 #1565c0。 */
   if (!box) return;
   const rnd = (typeof xHwRng === 'function')
     ? xHwRng(typeof xHwSeed === 'function' ? xHwSeed(String(seed || ('ovna:' + box.x + ':' + box.y))) : 1)
@@ -11074,9 +11075,9 @@ async function xFsdOverlayPages(key, cExp, o, sink) {
         else if (onNa) fsdDrawNaOv(ctx, m.yes, scale, key + ':' + ik + ':na', ink);
         else if (onN) fsdDrawXOv(ctx, m.yes, scale, key + ':' + ik + ':n', ink);
       } else {
-        if (onY) fsdDrawTickOv(ctx, m.yes, scale, key + ':' + ik + ':y', ink);
-        if (onN) fsdDrawTickOv(ctx, m.no, scale, key + ':' + ik + ':n', ink);
-        /* v0.6.578：不適用欄用同單格一樣嘅手寫斜線。fit／hw 跟框收喺括號入面。是／否仍然係正常剔。 */
+        /* v0.6.578：三欄是、否、不適用同一支手寫斜線。種子跟格，鄰格唔係副本。fit／hw 收喺括號入面。 */
+        if (onY) fsdDrawNaOv(ctx, m.yes, scale, key + ':' + ik + ':y', ink);
+        if (onN) fsdDrawNaOv(ctx, m.no, scale, key + ':' + ik + ':n', ink);
         if (onNa) fsdDrawNaOv(ctx, m.na, scale, key + ':' + ik + ':na', ink);
       }
       const rem = (a && (a.remark || a.optional)) || '';
