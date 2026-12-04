@@ -722,8 +722,9 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.574';
-/* v0.6.574：年檢核對表頭欄「註冊消防裝置承辦商參考編號」唔再自動寫 RC1/0044 RC2/0037（舊頓號預設同樣當冇填）。官方點線留空。頁腳「消防處／註冊編號」跟表頭，表頭空就留空。公司名稱李耀記防火工程有限公司、全名余偉祥、日期、簽署、印章、0.6.570–0.6.573 剔號同表一手寫、GAS、app_data 唔郁。E call／FS251 網上表唔郁。 */
+const APP_VERSION = '0.6.575';
+/* v0.6.575：頁腳「消防處／註冊編號」固定寫 RC1/0044 RC2/0037，唔再跟表頭。表頭「註冊消防裝置承辦商參考編號」仍然留空，唔自動寫呢句同舊頓號。公司名稱李耀記防火工程有限公司、全名余偉祥、日期、簽署、印章、0.6.570–0.6.573 剔號同表一手寫、GAS、app_data 唔郁。E call／FS251 網上表唔郁。 */
+/* v0.6.574：年檢核對表頭欄「註冊消防裝置承辦商參考編號」唔再自動寫 RC1/0044 RC2/0037（舊頓號預設同樣當冇填）。官方點線留空。頁腳當時跟表頭，所以一齊留空。v0.6.575 頁腳改返固定編號。 */
 /* v0.6.573：剔號改成同一隻正常剔。房署 checklist（包括 Test Report C2 欄）合格原本寫 √，畫面用字型畫開方號，短臂同右筆尾每格睇落唔同。而家呢啲格唔再畫個字，改畫同一隻短左臂、長右臂嘅剔，居中，角度、長短、線粗都一樣。消防處核對表手畫貝塞爾（xHwTick、fsdDrawTickOv，包括 fit／hw）亦用呢同一隻，唔再跟種子變角度、長短、彎度、位置、線粗；色仍然 #1565c0。否叉、不適用斜線、0.6.570–0.6.572 表一手寫字、供水／水缸表一字、GAS、app_data 唔郁。 */
 /* v0.6.572：供水系統年檢核對表表一，鄰行同一句唔好似複印，但仍然係同一支手。G/F、消防上水缸、第 4 欄（例如天台 消防缸、街龍頭缸）同出水壓力都居中喺自己格。只係少少斜、筆畫闊窄、字距跟行變，字高大細唔跳，唔挪左、右、上、下。出水壓力大細仍然同 G/F 同一個級數，墨收喺格入面。字句唔改：上水泵樓層仍然 fsdFloorInk（g／G → G/F；天台維持天台）；第 3 欄仍然寫「消防上水缸」；第 4 欄仍然係 M14 樓層加已揀嘅缸（消防缸、花灑缸、水簾缸、街龍頭缸、水種缸、上水缸），用「、」接。消防水缸年檢核對表表一、問答字、下拉、GAS 唔郁。唔上傳 app_data。 */
 /* v0.6.571：消防水缸年檢核對表 表一（官方 PDF 第 4 頁）跟問卷。M14 第一個缸種下拉標籤係「水缸種類」（第2個缸、第3個缸、第4個缸唔改；M14「打水上去水缸係幾樓？」唔改；標籤唔寫上表）。下拉：消防缸、花灑缸、水簾缸、街龍頭缸、水種缸、上水缸（花灑缸係灑）。已揀嘅 M14_TANK_1…4 逐行寫系統同用途，空嘅、請揀、取消唔開行。系統：消防缸、水種缸 → FH/HR；花灑缸 → SPR；水簾缸 → 水簾；街龍頭缸 → 街龍頭；上水缸留空。用途：花灑缸、消防缸、街龍頭缸、水簾缸 → S；水種缸 → P；上水缸 → T。揀咗缸種先出水缸位置（原字，唔改 G/F）、數量（1–5）、幾大容量、種類（石屎缸→RC、纖維缸→GRP）；清走缸種就收埋並清呢四格。M6「有冇上水泵?」＝有就喺後面加一行，用途 T，水缸位置寫「地下」，系統留空；T 行唔填數量、存水量、種類、備註。每一行「水缸供水的消防裝置所屬建築物／處所」跟 fdsT1Place：屋邨，樓名。唔填備註，唔填 J，題目字唔寫上表。供水表一寫法、剔號、M14 題目、GAS、app_data 唔郁。 */
@@ -4249,12 +4250,13 @@ function fsdRefInk(v) {
   return s;
 }
 /* v0.6.552：頁腳「公司名稱」。來源係 TR-H2 空白頁信頭（fsd_blank/ha/TR-H2-p1.png）「李耀記防火工程有限公司」。
-   v0.6.554：全名固定寫余偉祥。消防處／註冊編號抄表頭「註冊消防裝置承辦商參考編號」；表頭空就留空，唔發明號碼。日期、簽署、公司印章唔填。
-   v0.6.574：舊自動填 RC 編號唔再當表頭有字。 */
+   v0.6.554：全名固定寫余偉祥。日期、簽署、公司印章唔填。
+   v0.6.575：頁腳「消防處／註冊編號」固定 RC1/0044 RC2/0037，唔抄表頭。表頭參考編號空就留空。 */
 const FSD_CO_NAME = '李耀記防火工程有限公司';
 const FSD_SIGN_NAME = '余偉祥';
+function fsdFootReg() { return FSD_REF_DEFAULT; }
 function fsdEnsureRef(r, key) {
-  /* 唔再預填。已存低嘅舊自動編號清走，等點線同頁腳留空。其他編號留低。 */
+  /* 只清表頭舊自動編號。頁腳註冊編號唔跟呢格。其他表頭編號留低。 */
   if (!r || !key) return;
   const d = fsdRec(r, key);
   if (!has(d.h.ref) || fsdRefInk(d.h.ref)) return;
@@ -9587,9 +9589,9 @@ function xFsdPaperPages(key, cExp, o, sink) {
     yPt += P.bodySz + 16;
     drawDots(P.ML + 40, P.ML + 220, yPt);
     drawDots(P.ML + 260, P.ML + 420, yPt);
-    /* v0.6.558：註冊編號抄表頭參考編號，空就留空。公司名稱跟信頭。兩欄都寫喺自己條點線中間。唔填印章。 */
-    if (href && typeof XHW_OK !== 'undefined' && XHW_OK && typeof xHwCenter === 'function') {
-      xHwCenter(ctx, String(href).trim(), px(P.ML + 40), px(P.ML + 220), px(yPt), 9 * K * 1.35, xHwSeed('reg-paper:' + key), 0.55);
+    /* v0.6.575：紙本頁腳註冊編號固定 RC1/0044 RC2/0037，唔抄表頭。公司名稱跟信頭。唔填印章。 */
+    if (typeof fsdFootReg === 'function' && fsdFootReg() && typeof XHW_OK !== 'undefined' && XHW_OK && typeof xHwCenter === 'function') {
+      xHwCenter(ctx, fsdFootReg(), px(P.ML + 40), px(P.ML + 220), px(yPt), 9 * K * 1.35, xHwSeed('reg-paper:' + key), 0.55);
     }
     if (typeof FSD_CO_NAME !== 'undefined' && FSD_CO_NAME && typeof XHW_OK !== 'undefined' && XHW_OK && typeof xHwCenter === 'function') {
       xHwCenter(ctx, FSD_CO_NAME, px(P.ML + 260), px(P.ML + 420), px(yPt), 9 * K * 1.35, xHwSeed('co-paper:' + key), 0.55);
@@ -10958,7 +10960,7 @@ function fsdOvFillPageNo(ctx, key, pi, scale) {
   putNum(pages.length, slot.m, 'm');
 }
 /* 頁腳。x0／x1＝底線起點到右邊印刷標籤（字寫喺呢段中間）。y＝底線 −4。
-   註冊編號抄表頭參考編號，表頭空就唔畫。唔填簽署／日期／公司印章。 */
+   v0.6.575：註冊編號固定 RC1/0044 RC2/0037，唔抄表頭。唔填簽署／日期／公司印章。 */
 const FSD_CO_FOOT = {
   fa: { pi: 4, name: { x0: 41, x1: 230, y: 381.0 }, reg: { x0: 40, x1: 228, y: 472.2 }, co: { x0: 323, x1: 478, y: 472.2 } },
   fds: { pi: 17, name: { x0: 48, x1: 232, y: 349.5 }, reg: { x0: 48, x1: 220, y: 439.9 }, co: { x0: 318, x1: 470, y: 439.9 } },
@@ -10978,9 +10980,8 @@ function fsdOvFillContractor(ctx, key, pi, scale, cExp) {
       xHwCenter(ctx, s, spec.x0 * scale, spec.x1 * scale, spec.y * scale, 9 * scale * 1.35, xHwSeed('co:' + key + ':' + tag), 0.55);
     }
   };
-  const href = (typeof fsdRefInk === 'function') ? fsdRefInk(cExp && cExp.header && cExp.header.contractor_ref) : ((cExp && cExp.header && cExp.header.contractor_ref != null) ? String(cExp.header.contractor_ref).trim() : '');
   ink(typeof FSD_SIGN_NAME !== 'undefined' ? FSD_SIGN_NAME : '', box.name, 'name');
-  if (href) ink(href, box.reg, 'reg');
+  ink(typeof fsdFootReg === 'function' ? fsdFootReg() : FSD_REF_DEFAULT, box.reg, 'reg');
   ink(typeof FSD_CO_NAME !== 'undefined' ? FSD_CO_NAME : '', box.co, 'co');
 }
 
