@@ -722,7 +722,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.572';
+const APP_VERSION = '0.6.573';
+/* v0.6.573：剔號改成同一隻正常剔。房署 checklist（包括 Test Report C2 欄）合格原本寫 √，畫面用字型畫開方號，短臂同右筆尾每格睇落唔同。而家呢啲格唔再畫個字，改畫同一隻短左臂、長右臂嘅剔，居中，角度、長短、線粗都一樣。消防處核對表手畫貝塞爾（xHwTick、fsdDrawTickOv，包括 fit／hw）亦用呢同一隻，唔再跟種子變角度、長短、彎度、位置、線粗；色仍然 #1565c0。否叉、不適用斜線、0.6.570–0.6.572 表一手寫字、供水／水缸表一字、GAS、app_data 唔郁。 */
 /* v0.6.572：供水系統年檢核對表表一，鄰行同一句唔好似複印，但仍然係同一支手。G/F、消防上水缸、第 4 欄（例如天台 消防缸、街龍頭缸）同出水壓力都居中喺自己格。只係少少斜、筆畫闊窄、字距跟行變，字高大細唔跳，唔挪左、右、上、下。出水壓力大細仍然同 G/F 同一個級數，墨收喺格入面。字句唔改：上水泵樓層仍然 fsdFloorInk（g／G → G/F；天台維持天台）；第 3 欄仍然寫「消防上水缸」；第 4 欄仍然係 M14 樓層加已揀嘅缸（消防缸、花灑缸、水簾缸、街龍頭缸、水種缸、上水缸），用「、」接。消防水缸年檢核對表表一、問答字、下拉、GAS 唔郁。唔上傳 app_data。 */
 /* v0.6.571：消防水缸年檢核對表 表一（官方 PDF 第 4 頁）跟問卷。M14 第一個缸種下拉標籤係「水缸種類」（第2個缸、第3個缸、第4個缸唔改；M14「打水上去水缸係幾樓？」唔改；標籤唔寫上表）。下拉：消防缸、花灑缸、水簾缸、街龍頭缸、水種缸、上水缸（花灑缸係灑）。已揀嘅 M14_TANK_1…4 逐行寫系統同用途，空嘅、請揀、取消唔開行。系統：消防缸、水種缸 → FH/HR；花灑缸 → SPR；水簾缸 → 水簾；街龍頭缸 → 街龍頭；上水缸留空。用途：花灑缸、消防缸、街龍頭缸、水簾缸 → S；水種缸 → P；上水缸 → T。揀咗缸種先出水缸位置（原字，唔改 G/F）、數量（1–5）、幾大容量、種類（石屎缸→RC、纖維缸→GRP）；清走缸種就收埋並清呢四格。M6「有冇上水泵?」＝有就喺後面加一行，用途 T，水缸位置寫「地下」，系統留空；T 行唔填數量、存水量、種類、備註。每一行「水缸供水的消防裝置所屬建築物／處所」跟 fdsT1Place：屋邨，樓名。唔填備註，唔填 J，題目字唔寫上表。供水表一寫法、剔號、M14 題目、GAS、app_data 唔郁。 */
 /* v0.6.570：供水表一第 4 欄「由上水泵注水的水缸所在樓層及位置」（唔係左邊「由上水泵注水的水缸」）。M10／M11 有實數、本身已經寫緊嘅泵行先填呢格。M14 樓層用 fsdFloorInk（天台維持天台；g／G → G/F），跟住已揀嘅缸（M14_TANK_1…4 原字：消防缸、花灑缸、水簾缸、街龍頭缸；請揀／取消／空格唔計），中間一個空格，缸同缸用「、」。例如「天台 消防缸、花灑缸」。兩行泵同一句。只得樓層就寫樓層，只得缸就寫缸，兩邊都空就留空。太長先換行，或者稍為縮，仍然係表一手寫，收喺呢格入面。出水壓力數字居中，大細同樓層 G/F 一樣，收喺壓力格。寫緊嘅泵行，第 3 欄固定寫「消防上水缸」（唔跟缸種下拉），居中，收喺格入面。上水泵樓層、編號、剔號、頁腳、問答字、下拉選項、GAS 唔郁。唔上傳 app_data。 */
@@ -6353,25 +6354,31 @@ async function xHwLoad() {
   } catch (e) { XHW_OK = false; }
   return XHW_OK;
 }
-function xHwTick(ctx, R, seed) {
-  /* v0.6.569：框內剔係左下至右上一筆。再拉長，角度、長短、彎度、起止、線粗跟種子變。色跟年檢剔 #1565c0。 */
-  const rnd = xHwRng(seed), u = () => rnd() - 0.5;
-  const bw = R[2] - R[0], bh = R[3] - R[1], box = Math.min(bw, bh);
-  const cx = (R[0] + R[2]) / 2 + u() * box * 0.08, cy = (R[1] + R[3]) / 2 + u() * box * 0.07;
-  const s = box * (0.72 + rnd() * 0.18);
-  const steep = 1 + u() * 0.32;
-  const ang = ((rnd() * 20 - 10) * Math.PI) / 180;
-  const rot = (px, py) => [cx + px * Math.cos(ang) - py * Math.sin(ang), cy + px * Math.sin(ang) + py * Math.cos(ang)];
-  const A = rot((-0.50 + u() * 0.10) * s, (0.34 * steep + u() * 0.08) * s);
-  const E = rot((0.52 + u() * 0.10) * s, (-0.46 * steep + u() * 0.08) * s);
-  const dx = E[0] - A[0], dy = E[1] - A[1], L = Math.hypot(dx, dy) || 1;
-  const bend = u() * s * (0.12 + rnd() * 0.34), along = 0.22 + rnd() * 0.56;
-  const C = [A[0] + dx * along - dy / L * bend, A[1] + dy * along + dx / L * bend];
-  const wd = Math.max(0.85, box * (0.05 + rnd() * 0.06));
+function xNeatTick(ctx, cx, cy, s, color) {
+  /* 同一隻剔：短左臂落去右下，長右臂去右上。角度、比例、線粗跟 s，唔跟種子。 */
+  if (!(s > 0)) return;
   ctx.save();
-  ctx.beginPath(); ctx.rect(R[0] + 1, R[1] + 1, Math.max(1, bw - 2), Math.max(1, bh - 2)); ctx.clip();
-  ctx.strokeStyle = FSD_TICK_BLUE; ctx.lineWidth = wd; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.quadraticCurveTo(C[0], C[1], E[0], E[1]); ctx.stroke();
+  ctx.strokeStyle = color || '#111111';
+  ctx.lineWidth = Math.max(1.35, s * 0.16);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'miter';
+  ctx.miterLimit = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(cx - 0.46 * s, cy + 0.02 * s);
+  ctx.lineTo(cx - 0.12 * s, cy + 0.40 * s);
+  ctx.lineTo(cx + 0.50 * s, cy - 0.42 * s);
+  ctx.stroke();
+  ctx.restore();
+}
+function xHwTick(ctx, R, seed) {
+  /* v0.6.573：框內係同一隻正常剔。種子留低俾呼叫者，唔再改角度、長短、位置、線粗。色 #1565c0。 */
+  const bw = R[2] - R[0], bh = R[3] - R[1];
+  const s = Math.min(bw, bh) * 0.62;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(R[0] + 0.5, R[1] + 0.5, Math.max(1, bw - 1), Math.max(1, bh - 1));
+  ctx.clip();
+  xNeatTick(ctx, (R[0] + R[2]) / 2, (R[1] + R[3]) / 2, s, FSD_TICK_BLUE);
   ctx.restore();
 }
 let _xHwMc = null;
@@ -6793,6 +6800,21 @@ async function xSheetPages(S, B, extra) { /* → [{canvas, land}] */
       const img = XIMG[im.i] || (XIMG[im.i] = await xImg(XLS.images[im.i])); if (img && w > 0 && h > 0) ctx.drawImage(img, x0, y0, w, h); }
     /* 字（富文字逐段；中文逐字、英文逐詞換行） */
     list.forEach(o => { if (!o.t || inMerge[o.r + ',' + o.c]) return; const st = sty(o.s), f0 = st.f || ['Arial', 10, 0, 0, '', 0, '000000']; const R = rectOf(o.r, o.c); if (!R) return;
+      /* v0.6.573：單獨 √／✓ 唔再畫開方號。同一隻正常剔，居中，色跟原本格字色。 */
+      if (/^[√✓✔]$/.test(String(o.t).trim())) {
+        const bw = R[2] - R[0], bh = R[3] - R[1];
+        const fs = (f0[1] || 11) * sc * K;
+        let s = fs * 1.05;
+        const cap = Math.min(bw, bh) * 0.70;
+        if (!(s > 0) || s > cap) s = cap;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(R[0] + 0.6, R[1] + 0.6, Math.max(1, bw - 1.2), Math.max(1, bh - 1.2));
+        ctx.clip();
+        xNeatTick(ctx, (R[0] + R[2]) / 2, (R[1] + R[3]) / 2, s, '#' + (f0[6] || '000000'));
+        ctx.restore();
+        return;
+      }
       /* v0.6.231：已剔格 → 先留 [ ] 框（√→空格），正常畫框；之後手剔畫入框內（唔再整格只畫剔） */
       let fsdTick = false, fsdTickSeed = '';
       if (XHW_OK && X_FSD.has(S.n) && X_FSD_TICK.test(String(o.t).trim())) {
@@ -9285,24 +9307,7 @@ function xFsdPaperPages(key, cExp, o, sink) {
     const s = P.box, x = px(xPt), y = px(yTopPt), b = px(s);
     ctx.strokeStyle = '#111'; ctx.lineWidth = Math.max(0.8, px(0.55));
     ctx.strokeRect(x, y, b, b);
-    if (on) {
-      if (typeof XHW_OK !== 'undefined' && XHW_OK) xHwTick(ctx, [x, y, x + b, y + b], xHwSeed(seed || ('box:' + xPt + ':' + yTopPt)));
-      else {
-        const rndb = (typeof xHwRng === 'function') ? xHwRng(typeof xHwSeed === 'function' ? xHwSeed(seed || ('box:' + xPt + ':' + yTopPt)) : 3) : (() => 0.5);
-        const ub = () => rndb() - 0.5;
-        const lenb = 0.88 + rndb() * 0.2, angb = ((rndb() * 16 - 8) * Math.PI) / 180;
-        const midx = x + b / 2, midy = y + b / 2;
-        const rotb = (px, py) => [midx + px * Math.cos(angb) - py * Math.sin(angb), midy + px * Math.sin(angb) + py * Math.cos(angb)];
-        const A = rotb((-0.32 + ub() * 0.06) * b * lenb, (0.22 + ub() * 0.05) * b * lenb);
-        const E = rotb((0.32 + ub() * 0.06) * b * lenb, (-0.24 + ub() * 0.05) * b * lenb);
-        const dbx = E[0] - A[0], dby = E[1] - A[1], Lb = Math.hypot(dbx, dby) || 1, bend = ub() * b * 0.18;
-        ctx.strokeStyle = FSD_TICK_BLUE; ctx.lineWidth = Math.max(1.15, px(0.7 + rndb() * 0.45)); ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(A[0], A[1]);
-        ctx.quadraticCurveTo((A[0] + E[0]) / 2 - dby / Lb * bend, (A[1] + E[1]) / 2 + dbx / Lb * bend, E[0], E[1]);
-        ctx.stroke();
-      }
-    }
+    if (on) xNeatTick(ctx, x + b / 2, y + b / 2, b * 0.62, FSD_TICK_BLUE);
   };
   const drawColHeads = () => {
     font(P.headSz, 0); ctx.fillStyle = '#111';
@@ -9626,77 +9631,13 @@ async function fsdLoadBlankPdf(key, rel) {
   return pdf;
 }
 const FSD_TICK_BLUE = '#1565c0'; /* v0.6.552：年檢核對表剔號同一藍；教對應虛線唔用呢個色 */
-function fsdStrokeBltr(ctx, cx, cy, s, rnd, spec) {
-  /* 一筆左下→右上。長短、角度、斜度、彎度、起止、線粗都跟種子變。唔加第二筆，唔畫左短臂。 */
-  const u = () => rnd() - 0.5;
-  const len = spec.len0 + rnd() * spec.len1;
-  const steep = 1 + u() * (spec.steep || 0);
-  const ang = ((rnd() * spec.ang - spec.ang / 2) * Math.PI) / 180;
-  const j = spec.j;
-  const rawA = [(spec.x0 * len + u() * j) * s, (spec.y0 * len * steep + u() * j) * s];
-  const rawE = [(spec.x1 * len + u() * j) * s, (spec.y1 * len * steep + u() * j) * s];
-  const rot = (q) => [cx + q[0] * Math.cos(ang) - q[1] * Math.sin(ang), cy + q[0] * Math.sin(ang) + q[1] * Math.cos(ang)];
-  const A = rot(rawA), E = rot(rawE);
-  const dx = E[0] - A[0], dy = E[1] - A[1], L = Math.hypot(dx, dy) || 1;
-  const bend = u() * 2 * s * (spec.bend0 + rnd() * spec.bend1);
-  const along = spec.a0 + rnd() * spec.a1;
-  const C = [A[0] + dx * along - dy / L * bend, A[1] + dy * along + dx / L * bend];
-  const wd = Math.max(spec.wdMin, (spec.wd0 + rnd() * spec.wd1) * s);
-  ctx.save();
-  ctx.strokeStyle = FSD_TICK_BLUE;
-  ctx.lineWidth = wd;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(A[0], A[1]);
-  ctx.quadraticCurveTo(C[0], C[1], E[0], E[1]);
-  ctx.stroke();
-  ctx.restore();
-}
 function fsdDrawTickOv(ctx, box, scale, seed, inkRgb) {
-  /* v0.6.569：剔係左下至右上一筆。再拉長，每格跟種子唔同。色仍然 #1565c0。inkRgb 傳入但唔染色。
-     預設可以稍為伸出印刷括號（同舊 V）。box.fit／box.hw 再長，但仍然收喺括號入面。 */
+  /* v0.6.573：同一隻正常剔，居中喺錨點。唔再跟種子變角度、長短、彎、位置、線粗。
+     fit／hw 再細一檔，連線帽都收喺印刷括號入面。色仍然 #1565c0。inkRgb 傳入但唔染色。 */
   if (!box) return;
-  const rnd = (typeof xHwRng === 'function')
-    ? xHwRng(typeof xHwSeed === 'function' ? xHwSeed(String(seed || ('ov:' + box.x + ':' + box.y))) : xHwSeed(String(seed || box.x)))
-    : (() => { let n = 0; return () => { n = (n * 1103515245 + 12345) >>> 0; return (n >>> 8) / 16777216; }; })();
-  const u = () => rnd() - 0.5;
-  const boxS = (box.s || 9.5) * scale;
-  if (box.hw) {
-    /* 內緣約 ±5.1×±3.4 pt。最長加線帽、彎、±5° 仍然留喺 [ ] 入面。 */
-    const cx = box.x * scale + u() * boxS * 0.012;
-    const cy = box.y * scale + u() * boxS * 0.01;
-    const s = boxS * 0.92;
-    fsdStrokeBltr(ctx, cx, cy, s, rnd, {
-      len0: 0.86, len1: 0.20, steep: 0.12, ang: 10, j: 0.022,
-      x0: -0.42, y0: 0.20, x1: 0.42, y1: -0.22,
-      bend0: 0.03, bend1: 0.10, a0: 0.26, a1: 0.48,
-      wdMin: 1.55, wd0: 0.075, wd1: 0.06
-    });
-    return;
-  }
-  if (box.fit) {
-    /* 印刷括號內緣約 x −6.2…+5.8 pt、y −3.8…+4.3 pt。再長，最壞仍然喺內緣入面。 */
-    const cx = box.x * scale + u() * boxS * 0.012;
-    const cy = box.y * scale + u() * boxS * 0.01;
-    const s = boxS * 1.28;
-    fsdStrokeBltr(ctx, cx, cy, s, rnd, {
-      len0: 0.74, len1: 0.36, steep: 0.26, ang: 18, j: 0.028,
-      x0: -0.46, y0: 0.30, x1: 0.44, y1: -0.28,
-      bend0: 0.02, bend1: 0.28, a0: 0.18, a1: 0.62,
-      wdMin: 1.5, wd0: 0.045, wd1: 0.075
-    });
-    return;
-  }
-  const cx = box.x * scale + u() * boxS * 0.16;
-  const cy = box.y * scale + u() * boxS * 0.13;
-  const s = boxS * 1.55;
-  fsdStrokeBltr(ctx, cx, cy, s, rnd, {
-    len0: 0.90, len1: 0.28, steep: 0.34, ang: 26, j: 0.07,
-    x0: -0.50, y0: 0.36, x1: 0.54, y1: -0.48,
-    bend0: 0.06, bend1: 0.28, a0: 0.22, a1: 0.56,
-    wdMin: 1.45, wd0: 0.046, wd1: 0.052
-  });
+  const boxS = (box.s || 9.5) * (scale || 1);
+  const k = box.hw ? 0.58 : (box.fit ? 0.68 : 0.78);
+  xNeatTick(ctx, box.x * (scale || 1), box.y * (scale || 1), boxS * k, FSD_TICK_BLUE);
 }
 function fsdDrawNaOv(ctx, box, scale, seed, inkRgb) {
   /* v0.6.414：mode=y 只有 yes 框時，不適用畫斜線（紙本無獨立 NA 格）
