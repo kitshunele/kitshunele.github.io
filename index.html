@@ -722,7 +722,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.590';
+const APP_VERSION = '0.6.591';
+/* v0.6.591：單格 mode=y 答「是」改用 0.6.578 同一支手寫斜線（左下至右上、微彎、圓頭、色 #1565c0，每格跟種子唔同）。官方 PDF 疊線同紙本回退都改。花灑供水種類 1.a–d、偵測、火警鐘、栓轆同其他單格都係。不適用仍然係斜線，否仍然係叉。三欄是／否／不適用、表一、表二、頁腳、備註向右出界、問答掣、GAS 唔郁。 */
 /* v0.6.590：年檢核對表備註手寫再大少少（10.5pt，大過 0.6.589 水缸嗰隻 9pt）。盡量寫喺備註格入面；自己格寫唔晒先借下面一個冇備註嘅格。仍然多就向右邊出界，唔再寫到表格下面。唔截字，唔蓋剔號、題目、印刷「如不適用，跳往」。唔改 GAS、唔上傳 app_data。 */
 /* v0.6.589：年檢核對表備註手寫唔再縮到睇唔到。標準跟水缸備註嗰隻字（9pt）。短句原本寫得落自己格就維持，唔放大。長句至少用呢隻字，自己格兩行橫線寫唔晒，就寫去下一個冇備註嘅格，或者寫出備註格右邊／下面。唔截字，唔蓋剔號、題目、印刷「如不適用，跳往」。唔改 GAS、唔上傳 app_data。 */
 /* v0.6.588：年檢核對表備註改返藍色手寫。字坐喺備註格嘅點線上；有兩行橫線就用晒兩行，得一行就寫一行。短句寫得落第一行就唔拆。太長先縮，唔截字，唔撞落下一項。唔改剔號、表一、頁腳、GAS、唔上傳 app_data。 */
@@ -9510,7 +9511,7 @@ function xFsdPaperPages(key, cExp, o, sink) {
     ctx.strokeRect(x, y, b, b);
     if (on) xNeatTick(ctx, x + b / 2, y + b / 2, b * 0.62, FSD_TICK_BLUE);
   };
-  /* v0.6.578：紙本回退嘅不適用格同段跳過框用同一支斜線。是／否仍然係正常剔。 */
+  /* v0.6.578：紙本回退斜線。v0.6.591：單格是都用呢支。 */
   const drawNa = (xPt, yTopPt, on, seed) => {
     const s = P.box, x = px(xPt), y = px(yTopPt), b = px(s);
     ctx.strokeStyle = '#111'; ctx.lineWidth = Math.max(0.8, px(0.55));
@@ -9669,10 +9670,12 @@ function xFsdPaperPages(key, cExp, o, sink) {
       textAt(letter, P.xId, y0 + P.letterSz, P.letterSz, 0);
       lines.forEach((l, i) => textAt(l, P.xText, y0 + P.bodySz + i * P.lh, P.bodySz, 0));
       if (mode === 'y') {
+        /* v0.6.591：單格是改用手寫斜線。不適用仍然斜線。否紙本回退原本畫空格，官方疊線先畫叉。 */
         if (onNa) drawNa(P.xYes, y0 + boxTop, true, key + ':' + it.k + ':na');
-        else drawBox(P.xYes, y0 + boxTop, onY, key + ':' + it.k + ':y');
+        else if (onY) drawNa(P.xYes, y0 + boxTop, true, key + ':' + it.k + ':y');
+        else drawBox(P.xYes, y0 + boxTop, false, key + ':' + it.k + ':y');
       } else {
-        /* v0.6.578：紙本回退三欄是、否、不適用都用斜線。單格是仍然係正常剔。 */
+        /* v0.6.578：紙本回退三欄是、否、不適用都用斜線。 */
         drawNa(P.xYes, y0 + boxTop, onY, key + ':' + it.k + ':y');
         drawNa(P.xNo, y0 + boxTop, onN, key + ':' + it.k + ':n');
         drawNa(P.xNa, y0 + boxTop, onNa, key + ':' + it.k + ':na');
@@ -9881,7 +9884,8 @@ function fsdDrawNaOv(ctx, box, scale, seed, inkRgb) {
   /* v0.6.414：mode=y 只有 yes 框時，不適用畫斜線（紙本無獨立 NA 格）
      v0.6.577：斜線再拉長，每格跟種子唔同（手寫微彎）。預設可稍為伸出括號。
      box.fit／box.hw 再長，但仍然收喺印刷括號入面（花灑 AVIII.k、8.a 呢類 fit 斜線）。
-     v0.6.578：是／否／不適用三欄嘅是、否、不適用，同「如不適用，跳過此項」段框，都經呢度。單格 mode=y 嘅是仍然係正常剔，否仍然係叉，唔經呢度。inkRgb 傳入但唔染色，色仍然 #1565c0。 */
+     v0.6.578：是／否／不適用三欄嘅是、否、不適用，同「如不適用，跳過此項」段框，都經呢度。
+     v0.6.591：單格 mode=y 嘅是都經呢度。否仍然係叉（fsdDrawXOv），唔經呢度。inkRgb 傳入但唔染色，色仍然 #1565c0。 */
   if (!box) return;
   const rnd = (typeof xHwRng === 'function')
     ? xHwRng(typeof xHwSeed === 'function' ? xHwSeed(String(seed || ('ovna:' + box.x + ':' + box.y))) : 1)
@@ -11595,8 +11599,8 @@ async function xFsdOverlayPages(key, cExp, o, sink) {
         else if (onNa) ink = qAnsColorRgb('不適用');
       }
       if (m.mode === 'y') {
-        /* v0.6.414：紙本只有 yes 框——是＝剔；不適用＝斜線；否＝X（清單 ynn 可寫 NA／N） */
-        if (onY) fsdDrawTickOv(ctx, m.yes, scale, key + ':' + ik + ':y', ink);
+        /* v0.6.591：紙本只有 yes 框——是＝手寫斜線（同三欄是）；不適用＝斜線；否＝X */
+        if (onY) fsdDrawNaOv(ctx, m.yes, scale, key + ':' + ik + ':y', ink);
         else if (onNa) fsdDrawNaOv(ctx, m.yes, scale, key + ':' + ik + ':na', ink);
         else if (onN) fsdDrawXOv(ctx, m.yes, scale, key + ':' + ik + ':n', ink);
       } else {
