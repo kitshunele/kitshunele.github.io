@@ -722,7 +722,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.589';
+const APP_VERSION = '0.6.590';
+/* v0.6.590：年檢核對表備註手寫再大少少（10.5pt，大過 0.6.589 水缸嗰隻 9pt）。盡量寫喺備註格入面；自己格寫唔晒先借下面一個冇備註嘅格。仍然多就向右邊出界，唔再寫到表格下面。唔截字，唔蓋剔號、題目、印刷「如不適用，跳往」。唔改 GAS、唔上傳 app_data。 */
 /* v0.6.589：年檢核對表備註手寫唔再縮到睇唔到。標準跟水缸備註嗰隻字（9pt）。短句原本寫得落自己格就維持，唔放大。長句至少用呢隻字，自己格兩行橫線寫唔晒，就寫去下一個冇備註嘅格，或者寫出備註格右邊／下面。唔截字，唔蓋剔號、題目、印刷「如不適用，跳往」。唔改 GAS、唔上傳 app_data。 */
 /* v0.6.588：年檢核對表備註改返藍色手寫。字坐喺備註格嘅點線上；有兩行橫線就用晒兩行，得一行就寫一行。短句寫得落第一行就唔拆。太長先縮，唔截字，唔撞落下一項。唔改剔號、表一、頁腳、GAS、唔上傳 app_data。 */
 /* v0.6.587：栓轆表一壓力同零流量壓力寫返小數。3.5 仍然 3.5，6.5 仍然 6.5；整數唔加 .0（10、10.0 寫 10）；打咗 0 寫 0。畫面 placeholder 0.0 仍然留空。流量 l/s×60、H2 轉 kPa 唔改。預覽每一頁底「App 預覽 v…，正式版以 Excel 為準 · 表名 · 第 N 頁」唔再畫。表上面「第 N 頁，共 N 頁」同官方印住嘅 6/6 留低。供水表一出水壓力仍然只寫整數（0.6.567 自己嘅寫法，唔係同一支筆）。唔改 GAS、唔上傳 app_data。 */
@@ -11440,104 +11441,68 @@ function fsdOvRemarkGeom(ctx, na, scale, nextY) {
   }
   return { cell: cell, dots: dots };
 }
+function fsdOvBoxBot(dots, scale) {
+  /* 最後一條點線下面約 6.5pt 就係格底。唔准寫過呢條。 */
+  return dots[dots.length - 1] + 6.5 * scale;
+}
 function fsdOvPaintRemark(ctx, key, ik, rem, m, scale, peers) {
-  /* v0.6.589：標準字大細係 9pt（水缸備註嗰隻，FAN 話正常）。
-     自己格嘅點線用 >= 6.5pt 已經寫得晒（8.d、火警鐘、水缸）就維持，唔放大、唔借下一格。
-     長句若要細過水缸嗰隻先寫得落，就鎖定 9pt：先寫滿自己格嘅橫線，下一行冇備註先借用佢嘅備註格；
-     仍然多，就寫出格右邊，或者喺最後一條點線下面加行。唔截字，唔蓋左邊剔號同題目。 */
+  /* v0.6.590：字再大少少，10.5pt（0.6.589 水缸標準係 9pt）。
+     只坐印刷點線，唔喺兩條點線中間加行（會疊字）。自己格寫唔晒先借下面冇備註嘅格。
+     仍然多，前面幾行寫到頁邊，最後一行向右邊出界。唔寫過最後一個格嘅底線，唔寫到表格下面。 */
   const na = m && m.na;
   const text = String(rem == null ? '' : rem);
   if (!na || !text.trim() || !ctx || typeof xHwText !== 'function') return;
-  const std = 9 * scale;
-  const keep = 6.5 * scale;
+  const size = 10.5 * scale;
   let idx = -1;
   for (let i = 0; i < peers.length; i++) if (peers[i].ik === ik) { idx = i; break; }
   const nextPeer = idx >= 0 && idx + 1 < peers.length ? peers[idx + 1] : null;
   const geom = fsdOvRemarkGeom(ctx, na, scale, nextPeer ? nextPeer.y : null);
   const cell = geom.cell;
-  const dots = geom.dots;
-  if (!dots.length) return;
+  let slots = geom.dots.slice();
+  if (!slots.length) return;
   const inset = 3.4 * scale;
   const x = cell.left + inset;
   const cellW = Math.max(10 * scale, cell.right - inset - x);
   const wrapW = cellW * 0.96;
-  let size = std;
+  const pageW = Math.max(wrapW, (ctx.canvas.width - 12 * scale) - x);
+  let bot = fsdOvBoxBot(slots, scale);
+  const fits = (n, w) => fsdOvWrapRemark(text, size, w).length <= n;
+  let p = idx;
+  while (!fits(slots.length, wrapW) && p >= 0 && p + 1 < peers.length && slots.length < 16) {
+    const nxt = peers[p + 1];
+    if (!nxt || nxt.hasRem || nxt.y - peers[p].y > 55) break;
+    const after = p + 2 < peers.length ? peers[p + 2] : null;
+    const g2 = fsdOvRemarkGeom(ctx, nxt.m.na, scale, after ? after.y : null);
+    if (!g2.dots.length) break;
+    for (let d = 0; d < g2.dots.length; d++) slots.push(g2.dots[d]);
+    bot = fsdOvBoxBot(g2.dots, scale);
+    p++;
+  }
   let lines = fsdOvWrapRemark(text, size, wrapW);
-  let slots = dots.slice();
   let drawMax = cellW;
-  let spill = false;
   let tailFree = false;
-  if (lines.length > dots.length) {
-    if (fsdOvWrapRemark(text, keep, wrapW).length <= dots.length) {
-      let lo = keep, hi = std;
-      for (let k = 0; k < 16; k++) {
-        const mid = (lo + hi) / 2;
-        if (fsdOvWrapRemark(text, mid, wrapW).length <= dots.length) { size = mid; lo = mid; }
-        else hi = mid;
-      }
-      lines = fsdOvWrapRemark(text, size, wrapW);
+  if (lines.length > slots.length) {
+    const wide = fsdOvWrapRemark(text, size, pageW);
+    if (wide.length <= slots.length) {
+      lines = wide;
+      drawMax = pageW;
     } else {
-      spill = true;
-      size = std;
-      let p = idx;
-      while (p >= 0 && p + 1 < peers.length) {
-        const nxt = peers[p + 1];
-        if (!nxt || nxt.hasRem || nxt.y - peers[p].y > 55) break;
-        const after = p + 2 < peers.length ? peers[p + 2] : null;
-        const g2 = fsdOvRemarkGeom(ctx, nxt.m.na, scale, after ? after.y : null);
-        if (!g2.dots.length) break;
-        for (let d = 0; d < g2.dots.length; d++) slots.push(g2.dots[d]);
-        p++;
-        if (slots.length >= 16) break;
-      }
-      lines = fsdOvWrapRemark(text, std, wrapW);
-      if (lines.length > slots.length) {
-        const pageR = ctx.canvas.width - 6 * scale;
-        const wide = Math.max(wrapW, (pageR - x) * 0.98);
-        const wideLines = fsdOvWrapRemark(text, std, wide);
-        if (wideLines.length < lines.length) {
-          lines = wideLines;
-          drawMax = Math.max(cellW, pageR - x);
-        }
-      }
-      if (lines.length > slots.length) {
-        const gap = slots.length >= 2 ? (slots[slots.length - 1] - slots[slots.length - 2]) : 18 * scale;
-        const footer = ctx.canvas.height - 52 * scale;
-        let stopY = footer;
-        for (let q = p + 1; q < peers.length; q++) {
-          if (peers[q].hasRem) { stopY = Math.min(stopY, (peers[q].y - 8) * scale); break; }
-        }
-        while (lines.length > slots.length) {
-          const ny = slots[slots.length - 1] + gap;
-          if (ny > stopY) break;
-          slots.push(ny);
-        }
-        if (lines.length > slots.length) {
-          const head = lines.slice(0, Math.max(0, slots.length - 1));
-          lines = head.concat([lines.slice(Math.max(0, slots.length - 1)).join('')]);
-          tailFree = true;
-        }
-      }
+      const head = wide.slice(0, slots.length - 1);
+      lines = head.concat([wide.slice(slots.length - 1).join('')]);
+      drawMax = pageW;
+      tailFree = true;
     }
   }
-  const clipTop = slots[0] - size * 1.45;
-  const clipBot = slots[Math.min(lines.length, slots.length) - 1] + size * 0.85;
+  const clipTop = slots[0] - size * 1.35;
   ctx.save();
   ctx.beginPath();
-  if (spill) {
-    ctx.rect(cell.left + scale * 0.4, clipTop, Math.max(4, ctx.canvas.width - cell.left), Math.max(4, clipBot - clipTop));
-  } else {
-    const nextY = nextPeer ? nextPeer.y : null;
-    const boxBot = (nextY == null ? na.y + 52 : Math.min(na.y + 52, nextY - 1.6)) * scale;
-    ctx.rect(cell.left + scale * 0.6, (na.y - 10) * scale, Math.max(4, cell.right - cell.left - scale * 1.2), Math.max(4, boxBot - (na.y - 10) * scale));
-  }
+  ctx.rect(cell.left + scale * 0.4, clipTop, Math.max(4, ctx.canvas.width - cell.left), Math.max(4, bot - clipTop));
   ctx.clip();
   const nDraw = Math.min(lines.length, slots.length);
   for (let i = 0; i < nDraw; i++) {
-    const line = lines[i];
-    if (!line) continue;
+    if (!lines[i]) continue;
     const cap = (tailFree && i === nDraw - 1) ? 0 : drawMax;
-    xHwText(ctx, line, x, slots[i], size, xHwSeed('rem:' + key + ':' + ik + ':L' + i), cap, 0.55);
+    xHwText(ctx, lines[i], x, slots[i], size, xHwSeed('rem:' + key + ':' + ik + ':L' + i), cap, 0.55);
   }
   ctx.restore();
 }
