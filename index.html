@@ -722,7 +722,9 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.587';
+const APP_VERSION = '0.6.589';
+/* v0.6.589：年檢核對表備註手寫唔再縮到睇唔到。標準跟水缸備註嗰隻字（9pt）。短句原本寫得落自己格就維持，唔放大。長句至少用呢隻字，自己格兩行橫線寫唔晒，就寫去下一個冇備註嘅格，或者寫出備註格右邊／下面。唔截字，唔蓋剔號、題目、印刷「如不適用，跳往」。唔改 GAS、唔上傳 app_data。 */
+/* v0.6.588：年檢核對表備註改返藍色手寫。字坐喺備註格嘅點線上；有兩行橫線就用晒兩行，得一行就寫一行。短句寫得落第一行就唔拆。太長先縮，唔截字，唔撞落下一項。唔改剔號、表一、頁腳、GAS、唔上傳 app_data。 */
 /* v0.6.587：栓轆表一壓力同零流量壓力寫返小數。3.5 仍然 3.5，6.5 仍然 6.5；整數唔加 .0（10、10.0 寫 10）；打咗 0 寫 0。畫面 placeholder 0.0 仍然留空。流量 l/s×60、H2 轉 kPa 唔改。預覽每一頁底「App 預覽 v…，正式版以 Excel 為準 · 表名 · 第 N 頁」唔再畫。表上面「第 N 頁，共 N 頁」同官方印住嘅 6/6 留低。供水表一出水壓力仍然只寫整數（0.6.567 自己嘅寫法，唔係同一支筆）。唔改 GAS、唔上傳 app_data。 */
 /* v0.6.586：栓轆表一編號 1 對住 Zone 1 最高出水位，編號 2 對住 Zone 2 最高出水位。官方表一兩個編號各自有消防栓區域由／至、經測試消防栓位置、樓梯編號、供水來源。編號 2 唔再抄 Zone 1 嘅由／至，亦唔再當成 Zone 1 最低出水位。Zone 2 空，編號 2 由／至、經測試、樓梯、流量、壓力、零流量壓力、符合規定都留空。每個編號嘅消防水缸重力供水仍然跟嗰個 Zone 自己最低出水位嘅水缸讀數，寫喺同一個編號。最低出水位試水樓層、樓梯、泵讀數留喺 H2，唔寫上另一個編號。試水樓層空就唔發明樓層。唔改 GAS、唔上傳 app_data。 */
 /* v0.6.585：供水系統年檢核對表表一「由上水泵注水的水缸所在樓層及位置」唔寫上水缸。樓層仍然跟 M14（fsdFloorInk），其餘已揀缸種照舊按次序用「、」接。天台、消防缸同上水缸寫「天台 消防缸」。只揀上水缸就只寫樓層，例如「天台」。上水缸仍然可以喺「打水上去水缸係幾樓？」下面揀。水缸表一系統仍然寫 Water supply，用途仍然 T。第 3 欄仍然寫「消防上水缸」。消防缸、花灑缸、水簾缸、街龍頭缸、水種缸唔改。唔改 GAS、唔上傳 app_data。 */
@@ -11285,6 +11287,261 @@ function fsdOvFillContractor(ctx, key, pi, scale, cExp) {
   ink(typeof FSD_CO_NAME !== 'undefined' ? FSD_CO_NAME : '', box.co, 'co');
 }
 
+function fsdOvRemarkCell(ctx, na, scale) {
+  /* 備註格左右係「不適用」右邊兩條直欄。闊度大約 60–160pt。 */
+  const W = ctx.canvas.width;
+  const cx = na.x * scale, cy = na.y * scale;
+  const xStart = Math.max(0, Math.floor(cx + 2 * scale));
+  const xEnd = Math.min(W - 1, Math.floor(cx + 160 * scale));
+  if (xEnd - xStart < 8) return null;
+  const tryY = [0, -8 * scale, 8 * scale];
+  for (let t = 0; t < tryY.length; t++) {
+    const yMid = Math.floor(cy + tryY[t]);
+    const y0 = Math.max(0, yMid - 2);
+    const y1 = Math.min(ctx.canvas.height - 1, yMid + 2);
+    if (y1 < y0) continue;
+    const img = ctx.getImageData(xStart, y0, xEnd - xStart, y1 - y0 + 1);
+    const d = img.data, w = img.width, h = img.height;
+    const dark = new Float32Array(w);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        const lum = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+        if (lum < 115) dark[x]++;
+      }
+    }
+    const xs = [];
+    for (let x = 0; x < w; x++) if (dark[x] / h > 0.5) xs.push(x);
+    if (!xs.length) continue;
+    const groups = [[xs[0]]];
+    for (let i = 1; i < xs.length; i++) {
+      const g = groups[groups.length - 1];
+      if (xs[i] - g[g.length - 1] <= 3) g.push(xs[i]);
+      else groups.push([xs[i]]);
+    }
+    const lines = groups.map(g => xStart + g.reduce((a, b) => a + b, 0) / g.length);
+    for (let a = 0; a < lines.length - 1; a++) {
+      const wpt = (lines[a + 1] - lines[a]) / scale;
+      if (wpt >= 60 && wpt <= 160) return { left: lines[a], right: lines[a + 1] };
+    }
+  }
+  return null;
+}
+function fsdOvRemarkDots(ctx, left, right, y0, y1, scale) {
+  /* 點線：一排短點，唔係實線，亦唔係印刷句子。回傳每行點線中心（canvas px）。 */
+  const x0 = Math.max(0, Math.floor(left + 2.2 * scale));
+  const x1 = Math.min(ctx.canvas.width - 1, Math.floor(right - 2.2 * scale));
+  const yy0 = Math.max(0, Math.floor(y0));
+  const yy1 = Math.min(ctx.canvas.height - 1, Math.floor(y1));
+  if (x1 - x0 < 8 || yy1 <= yy0) return [];
+  const img = ctx.getImageData(x0, yy0, x1 - x0, yy1 - yy0 + 1);
+  const d = img.data, w = img.width, h = img.height;
+  const shortMax = Math.max(4, Math.round(scale * 3.6));
+  const longMin = Math.max(8, Math.round(scale * 7.2));
+  const hits = [];
+  for (let y = 0; y < h; y++) {
+    let shortN = 0, longN = 0, darkN = 0, inn = false, st = 0;
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      const lum = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+      const dark = lum < 165;
+      if (dark) darkN++;
+      if (dark && !inn) { st = x; inn = true; }
+      else if (!dark && inn) {
+        const len = x - st;
+        if (len <= shortMax) shortN++;
+        else if (len >= longMin) longN++;
+        inn = false;
+      }
+    }
+    if (inn) {
+      const len = w - st;
+      if (len <= shortMax) shortN++;
+      else if (len >= longMin) longN++;
+    }
+    const cov = darkN / w;
+    if (shortN >= 6 && longN === 0 && cov > 0.035 && cov < 0.45) hits.push(y);
+  }
+  if (!hits.length) return [];
+  const groups = [[hits[0]]];
+  for (let i = 1; i < hits.length; i++) {
+    const g = groups[groups.length - 1];
+    if (hits[i] - g[g.length - 1] <= 2) g.push(hits[i]);
+    else groups.push([hits[i]]);
+  }
+  const minGap = 8 * scale;
+  const kept = [];
+  groups.forEach(g => {
+    const c = yy0 + g.reduce((a, b) => a + b, 0) / g.length;
+    if (kept.length && c - kept[kept.length - 1].c < minGap) {
+      if (g.length > kept[kept.length - 1].n) kept[kept.length - 1] = { c: c, n: g.length };
+    } else kept.push({ c: c, n: g.length });
+  });
+  return kept.map(k => k.c);
+}
+function fsdOvRemarkInkFrac(ctx, left, right, y0, y1) {
+  const x0 = Math.max(0, Math.floor(left + 3));
+  const x1 = Math.min(ctx.canvas.width - 1, Math.floor(right - 3));
+  const yy0 = Math.max(0, Math.floor(y0));
+  const yy1 = Math.min(ctx.canvas.height - 1, Math.floor(y1));
+  if (x1 <= x0 || yy1 <= yy0) return 0;
+  const img = ctx.getImageData(x0, yy0, x1 - x0, yy1 - yy0 + 1);
+  const d = img.data;
+  let dark = 0, n = img.width * img.height;
+  for (let i = 0; i < d.length; i += 4) {
+    const lum = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+    if (lum < 150) dark++;
+  }
+  return n ? dark / n : 0;
+}
+function fsdOvWrapRemark(text, size, maxW) {
+  /* 一行放得落就一行。否則逐字排，優先喺、／空格／逗號後面斷。唔丟字。 */
+  const s = String(text || '');
+  if (!s) return [];
+  const width = t => (typeof xHwEstWidth === 'function') ? xHwEstWidth(t, size) : (t.length * size);
+  const lines = [];
+  let rest = s;
+  for (let guard = 0; rest && guard < 24; guard++) {
+    if (width(rest) <= maxW) { lines.push(rest); rest = ''; break; }
+    let fit = 1;
+    for (let j = 1; j <= rest.length; j++) {
+      if (width(rest.slice(0, j)) <= maxW) fit = j;
+      else break;
+    }
+    let cut = fit;
+    const minCut = Math.max(1, Math.ceil(fit * 0.45));
+    for (let j = fit; j >= minCut; j--) {
+      const ch = rest.charAt(j - 1);
+      if (ch === '、' || ch === '，' || ch === '。' || ch === '；' || ch === '：' || ch === ' ' || ch === ',' || ch === ';') {
+        cut = j; break;
+      }
+    }
+    const line = rest.slice(0, cut).replace(/\s+$/, '');
+    const next = rest.slice(cut).replace(/^\s+/, '');
+    if (!line) { lines.push(rest); rest = ''; break; }
+    lines.push(line);
+    rest = next;
+  }
+  if (rest) lines.push(rest);
+  return lines;
+}
+function fsdOvRemarkGeom(ctx, na, scale, nextY) {
+  let cell = fsdOvRemarkCell(ctx, na, scale);
+  if (!cell) cell = { left: (na.x + 16) * scale, right: (na.x + 101) * scale };
+  const y0 = (na.y - 1.5) * scale;
+  const y1 = (Math.min(na.y + 46, nextY == null ? na.y + 46 : nextY - 6)) * scale;
+  let dots = fsdOvRemarkDots(ctx, cell.left, cell.right, y0, y1, scale);
+  if (dots.length > 4) dots = dots.slice(0, 4);
+  if (!dots.length) {
+    if (fsdOvRemarkInkFrac(ctx, cell.left, cell.right, y0, y1) > 0.12) return { cell: cell, dots: [] };
+    const d1 = (na.y + 3.9) * scale, d2 = (na.y + 21.9) * scale;
+    dots = [d1];
+    if (d2 < y1 - 2) dots.push(d2);
+  }
+  return { cell: cell, dots: dots };
+}
+function fsdOvPaintRemark(ctx, key, ik, rem, m, scale, peers) {
+  /* v0.6.589：標準字大細係 9pt（水缸備註嗰隻，FAN 話正常）。
+     自己格嘅點線用 >= 6.5pt 已經寫得晒（8.d、火警鐘、水缸）就維持，唔放大、唔借下一格。
+     長句若要細過水缸嗰隻先寫得落，就鎖定 9pt：先寫滿自己格嘅橫線，下一行冇備註先借用佢嘅備註格；
+     仍然多，就寫出格右邊，或者喺最後一條點線下面加行。唔截字，唔蓋左邊剔號同題目。 */
+  const na = m && m.na;
+  const text = String(rem == null ? '' : rem);
+  if (!na || !text.trim() || !ctx || typeof xHwText !== 'function') return;
+  const std = 9 * scale;
+  const keep = 6.5 * scale;
+  let idx = -1;
+  for (let i = 0; i < peers.length; i++) if (peers[i].ik === ik) { idx = i; break; }
+  const nextPeer = idx >= 0 && idx + 1 < peers.length ? peers[idx + 1] : null;
+  const geom = fsdOvRemarkGeom(ctx, na, scale, nextPeer ? nextPeer.y : null);
+  const cell = geom.cell;
+  const dots = geom.dots;
+  if (!dots.length) return;
+  const inset = 3.4 * scale;
+  const x = cell.left + inset;
+  const cellW = Math.max(10 * scale, cell.right - inset - x);
+  const wrapW = cellW * 0.96;
+  let size = std;
+  let lines = fsdOvWrapRemark(text, size, wrapW);
+  let slots = dots.slice();
+  let drawMax = cellW;
+  let spill = false;
+  let tailFree = false;
+  if (lines.length > dots.length) {
+    if (fsdOvWrapRemark(text, keep, wrapW).length <= dots.length) {
+      let lo = keep, hi = std;
+      for (let k = 0; k < 16; k++) {
+        const mid = (lo + hi) / 2;
+        if (fsdOvWrapRemark(text, mid, wrapW).length <= dots.length) { size = mid; lo = mid; }
+        else hi = mid;
+      }
+      lines = fsdOvWrapRemark(text, size, wrapW);
+    } else {
+      spill = true;
+      size = std;
+      let p = idx;
+      while (p >= 0 && p + 1 < peers.length) {
+        const nxt = peers[p + 1];
+        if (!nxt || nxt.hasRem || nxt.y - peers[p].y > 55) break;
+        const after = p + 2 < peers.length ? peers[p + 2] : null;
+        const g2 = fsdOvRemarkGeom(ctx, nxt.m.na, scale, after ? after.y : null);
+        if (!g2.dots.length) break;
+        for (let d = 0; d < g2.dots.length; d++) slots.push(g2.dots[d]);
+        p++;
+        if (slots.length >= 16) break;
+      }
+      lines = fsdOvWrapRemark(text, std, wrapW);
+      if (lines.length > slots.length) {
+        const pageR = ctx.canvas.width - 6 * scale;
+        const wide = Math.max(wrapW, (pageR - x) * 0.98);
+        const wideLines = fsdOvWrapRemark(text, std, wide);
+        if (wideLines.length < lines.length) {
+          lines = wideLines;
+          drawMax = Math.max(cellW, pageR - x);
+        }
+      }
+      if (lines.length > slots.length) {
+        const gap = slots.length >= 2 ? (slots[slots.length - 1] - slots[slots.length - 2]) : 18 * scale;
+        const footer = ctx.canvas.height - 52 * scale;
+        let stopY = footer;
+        for (let q = p + 1; q < peers.length; q++) {
+          if (peers[q].hasRem) { stopY = Math.min(stopY, (peers[q].y - 8) * scale); break; }
+        }
+        while (lines.length > slots.length) {
+          const ny = slots[slots.length - 1] + gap;
+          if (ny > stopY) break;
+          slots.push(ny);
+        }
+        if (lines.length > slots.length) {
+          const head = lines.slice(0, Math.max(0, slots.length - 1));
+          lines = head.concat([lines.slice(Math.max(0, slots.length - 1)).join('')]);
+          tailFree = true;
+        }
+      }
+    }
+  }
+  const clipTop = slots[0] - size * 1.45;
+  const clipBot = slots[Math.min(lines.length, slots.length) - 1] + size * 0.85;
+  ctx.save();
+  ctx.beginPath();
+  if (spill) {
+    ctx.rect(cell.left + scale * 0.4, clipTop, Math.max(4, ctx.canvas.width - cell.left), Math.max(4, clipBot - clipTop));
+  } else {
+    const nextY = nextPeer ? nextPeer.y : null;
+    const boxBot = (nextY == null ? na.y + 52 : Math.min(na.y + 52, nextY - 1.6)) * scale;
+    ctx.rect(cell.left + scale * 0.6, (na.y - 10) * scale, Math.max(4, cell.right - cell.left - scale * 1.2), Math.max(4, boxBot - (na.y - 10) * scale));
+  }
+  ctx.clip();
+  const nDraw = Math.min(lines.length, slots.length);
+  for (let i = 0; i < nDraw; i++) {
+    const line = lines[i];
+    if (!line) continue;
+    const cap = (tailFree && i === nDraw - 1) ? 0 : drawMax;
+    xHwText(ctx, line, x, slots[i], size, xHwSeed('rem:' + key + ':' + ik + ':L' + i), cap, 0.55);
+  }
+  ctx.restore();
+}
+
 async function xFsdOverlayPages(key, cExp, o, sink) {
   const maps = await fsdLoadTickmaps();
   const tm = maps[key];
@@ -11346,6 +11603,15 @@ async function xFsdOverlayPages(key, cExp, o, sink) {
       /* v0.6.578：「如不適用，跳過此項」同不適用欄一樣用斜線，唔再用正常剔。 */
       fsdDrawNaOv(ctx, sk.na, scale, key + ':secskip:' + sid);
     });
+    const peers = [];
+    Object.keys(tm.items || {}).forEach(k => {
+      const im = tm.items[k];
+      if (!im || (im.page | 0) !== pi || !im.na || im.na.y == null) return;
+      const ans = answers[k];
+      const hasRem = !!(ans && String(ans.remark || ans.optional || '').trim());
+      peers.push({ ik: k, y: im.na.y, m: im, hasRem: hasRem });
+    });
+    peers.sort((a, b) => a.y - b.y);
     (byPage[pi] || []).forEach(({ ik, m, r, a }) => {
       const onY = r === '是' || r === '✓';
       const onN = r === '否';
@@ -11375,17 +11641,7 @@ async function xFsdOverlayPages(key, cExp, o, sink) {
         if (onNa) fsdDrawNaOv(ctx, m.na, scale, key + ':' + ik + ':na', ink);
       }
       const rem = (a && (a.remark || a.optional)) || '';
-      if (rem && m.na) {
-        const x = (m.na.x + 14) * scale, y = m.na.y * scale;
-        ctx.save();
-        ctx.fillStyle = '#0f172a';
-        ctx.font = `${Math.max(9, 8 * scale * 0.45)}px ${typeof XF_FSD_SERIF !== 'undefined' ? XF_FSD_SERIF : 'serif'}`;
-        const maxW = cv.width - x - 12;
-        let t = String(rem);
-        while (t && ctx.measureText(t).width > maxW) t = t.slice(0, -1);
-        if (t) ctx.fillText(t, x, y + 3);
-        ctx.restore();
-      }
+      if (rem && m.na) fsdOvPaintRemark(ctx, key, ik, rem, m, scale, peers);
     });
     if (sink) sink({ cv, land: vp1.width > vp1.height + 20, sheet: title });
   }
