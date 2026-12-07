@@ -722,7 +722,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.586';
+const APP_VERSION = '0.6.587';
+/* v0.6.587：栓轆表一壓力同零流量壓力寫返小數。3.5 仍然 3.5，6.5 仍然 6.5；整數唔加 .0（10、10.0 寫 10）；打咗 0 寫 0。畫面 placeholder 0.0 仍然留空。流量 l/s×60、H2 轉 kPa 唔改。預覽每一頁底「App 預覽 v…，正式版以 Excel 為準 · 表名 · 第 N 頁」唔再畫。表上面「第 N 頁，共 N 頁」同官方印住嘅 6/6 留低。供水表一出水壓力仍然只寫整數（0.6.567 自己嘅寫法，唔係同一支筆）。唔改 GAS、唔上傳 app_data。 */
 /* v0.6.586：栓轆表一編號 1 對住 Zone 1 最高出水位，編號 2 對住 Zone 2 最高出水位。官方表一兩個編號各自有消防栓區域由／至、經測試消防栓位置、樓梯編號、供水來源。編號 2 唔再抄 Zone 1 嘅由／至，亦唔再當成 Zone 1 最低出水位。Zone 2 空，編號 2 由／至、經測試、樓梯、流量、壓力、零流量壓力、符合規定都留空。每個編號嘅消防水缸重力供水仍然跟嗰個 Zone 自己最低出水位嘅水缸讀數，寫喺同一個編號。最低出水位試水樓層、樓梯、泵讀數留喺 H2，唔寫上另一個編號。試水樓層空就唔發明樓層。唔改 GAS、唔上傳 app_data。 */
 /* v0.6.585：供水系統年檢核對表表一「由上水泵注水的水缸所在樓層及位置」唔寫上水缸。樓層仍然跟 M14（fsdFloorInk），其餘已揀缸種照舊按次序用「、」接。天台、消防缸同上水缸寫「天台 消防缸」。只揀上水缸就只寫樓層，例如「天台」。上水缸仍然可以喺「打水上去水缸係幾樓？」下面揀。水缸表一系統仍然寫 Water supply，用途仍然 T。第 3 欄仍然寫「消防上水缸」。消防缸、花灑缸、水簾缸、街龍頭缸、水種缸唔改。唔改 GAS、唔上傳 app_data。 */
 /* v0.6.584：竹園北邨、鳳德邨、龍蟠苑（只對屋邨名）。火警警報系統年檢核對表表一項目 1：位置空寫消防泵房，備註空寫消防泵控制。供水系統年檢核對表 2.8 上水泵的操作：全部 2號上水泵選擇題改不適用；1號上水泵唔改。其他屋邨唔寫、唔改。唔改系統控制板 a–e、GAS、唔上傳 app_data。 */
@@ -10293,9 +10294,13 @@ function fhhrZoneT1Src(hz, t8) {
   return src;
 }
 function fhhrBarInk(v) {
-  const n = typeof v === 'number' ? v : Number(String(v).trim());
+  /* v0.6.587：寫返小數。0.6.580 用 Math.trunc 只留整數（3.5→3、6.5→6、10.0→10），而家改返。
+     有小數就寫小數（3.5、6.5）。整數唔加 .0（10、10.0→10）。打咗 0 寫 0。唔四捨五入、唔截整數。 */
+  if (v == null || v === '') return '';
+  const n = typeof v === 'number' ? v : Number(String(v).trim().replace(/,/g, '.'));
   if (!isFinite(n)) return String(v);
-  return String(Math.trunc(n));
+  if (n === 0) return '0';
+  return String(n);
 }
 function fhhrStairHand(ctx, txt, xPt, yPt, scale, seed) {
   /* 樓梯編號唔再用宋體數字，改 ReenieBeanie（另一款手寫，同樓層辰宇落雁唔同）。 */
@@ -11398,9 +11403,7 @@ async function xFsdChiPages(key, cExp, o, sink) {
 
 async function xBuildPages(o, opt, prog) {
   opt = opt || {}; const F = xFill(o), BK = xBook(F.ov), B = { get: BK.get, ovs: F.ov, blankOhm: F.blankOhm || {}, pfMark: F.pfMark || {} }, plan = xPlan(o), pages = [];
-  const sink = p => { /* 頁尾 → JPEG → 放走 canvas */
-    const ctx = p.cv.getContext('2d'), K = PDF_K; ctx.font = `${7.5 * K}px ${XF_SANS}`; ctx.fillStyle = '#6b7280';
-    const s = `${PDF_FOOT} · ${p.sheet || ''}${p.sub ? ' ' + p.sub : ''} · 第 ${pages.length + 1} 頁`; const w = ctx.measureText(s).width; ctx.fillText(s, p.cv.width - w - 18 * K, p.cv.height - 9 * K);
+  const sink = p => { /* v0.6.587：唔再畫頁底「App 預覽 v…，正式版以 Excel 為準 · 表名 · 第 N 頁」。所有預覽頁（官方核對表、房署表、封面、相片）同一條，唔留低。表上頁次同官方 6/6 唔喺呢度。JPEG → 放走 canvas。 */
     const jb = q => { const d = p.cv.toDataURL('image/jpeg', q), bin = atob(d.slice(d.indexOf(',') + 1)), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: 'image/jpeg' }); };
     p.w = p.cv.width; p.h = p.cv.height;
     if (p.sheet !== '相片' && typeof CompressionStream === 'function') { /* v0.5.7：表格頁 → 256 色 indexed＋Flate（無損、細一半）；預覽圖用 JPEG */
