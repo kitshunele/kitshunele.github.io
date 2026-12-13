@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#b91c1c">
+<meta name="theme-color" content="#0b3b3f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="format-detection" content="telephone=no">
@@ -16,7 +16,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-ap
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 input,textarea,select{font:inherit;color:inherit}
 .top{position:sticky;top:0;z-index:30;box-shadow:0 2px 6px rgba(0,0,0,.15)}
-.bar{background:#b91c1c;color:#fff;display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:calc(8px + env(safe-area-inset-top))}
+.bar{background:linear-gradient(135deg,#0b3b3f,#0e5560);color:#fff;display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:calc(8px + env(safe-area-inset-top))}
 .bar .ttl{flex:1;min-width:0;font-weight:700;font-size:19px;line-height:1.2}
 .bar .ttl small{display:block;font-weight:400;font-size:13px;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:10px;min-height:46px;min-width:46px;padding:0 12px;font-size:17px;font-weight:700}
@@ -707,6 +707,67 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
   .foot .in{max-width:1280px}
   .tiles{grid-template-columns:repeat(4,1fr)}
 }
+/* v0.6.592 電話版面 */
+:root{--teal:#0b3b3f;--teal2:#0e5560;--acc:#0e7c86;--phshadow:0 1px 3px rgba(11,59,63,.08)}
+.phbar .bar{padding:14px 16px 12px;padding-top:calc(14px + env(safe-area-inset-top))}
+.phbarin{display:flex;align-items:center;gap:10px;width:100%;max-width:760px;margin:0 auto}
+.phbar .ttl{font-size:19px;font-weight:800;line-height:1.2}
+.phbar .ttl small{white-space:normal;overflow:visible;text-overflow:clip;font-size:12px;line-height:1.35;opacity:.85}
+.phbar .bar button{width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border-radius:12px;font-size:26px;line-height:1;background:rgba(255,255,255,.16);flex:none}
+body.ph-nav main{padding-bottom:128px}
+body.ph-hub main{max-width:760px}
+h2.phh{font-size:22px;margin:4px 2px 12px;color:var(--ink);font-weight:800}
+.phnote{color:var(--mut);font-size:14px;margin:0 2px 12px;line-height:1.45}
+.phsec{font-size:13px;font-weight:800;color:var(--mut);letter-spacing:.08em;margin:22px 4px 8px}
+.phgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 4px}
+.phtile{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left;color:var(--ink);width:100%;min-height:96px;box-shadow:var(--phshadow)}
+.phtile:active{background:#e7f3f4}
+.phtile .phmut{font-size:13px;color:var(--mut);font-weight:700}
+.phtile .phbig{font-size:30px;font-weight:800;line-height:1.15;margin-top:6px}
+.phtile.hot{border-color:#b45309;background:#fffbeb}
+.phtile.hot .phbig{color:#b45309}
+.phmenu{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--phshadow)}
+.phmenu .phrow{display:flex;align-items:center;gap:14px;width:100%;background:transparent;color:var(--ink);border:0;border-bottom:1px solid var(--line);border-radius:0;padding:14px 16px;font-size:16px;min-height:64px;text-align:left;font-weight:800}
+.phmenu .phrow:last-child{border-bottom:0}
+.phmenu .phrow:active{background:rgba(14,124,134,.08)}
+.phic{width:40px;height:40px;border-radius:12px;background:var(--bg);color:var(--acc);display:flex;align-items:center;justify-content:center;flex:none}
+.phic svg{width:22px;height:22px}
+.phtxt{display:flex;flex-direction:column;align-items:flex-start;min-width:0;flex:1}
+.phsub{display:block;font-size:12px;color:var(--mut);font-weight:500;margin-top:2px}
+.phchev{margin-left:auto;color:var(--mut);font-size:22px;font-weight:400;flex:none}
+.phfilters{display:flex;gap:8px;overflow-x:auto;position:sticky;top:calc(68px + env(safe-area-inset-top));z-index:16;background:var(--bg);padding:4px 0 10px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.phfilters::-webkit-scrollbar{display:none}
+.phfilters button{flex:none;border-radius:99px;min-height:44px;padding:8px 14px;background:#0e7c86;color:#fff;border:1.5px solid #0e7c86;font-weight:800}
+.phfilters button.ghost{background:transparent;color:var(--acc);border-color:var(--acc)}
+input.ph-stick{position:sticky;top:calc(68px + env(safe-area-inset-top));z-index:16;background:var(--card);box-shadow:var(--phshadow);width:100%;box-sizing:border-box;min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px;font:inherit;color:var(--ink)}
+.ecst .chip{min-height:44px;padding:0 14px;font-weight:800}
+.ecst .chip.cur{background:var(--acc);border-color:var(--acc);color:#fff}
+.ecst .chip.cur .p{color:#d1fae5}
+.badge{padding:4px 10px;font-weight:800}
+.phnav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.phnav button{flex:1;background:none;color:var(--mut);border:0;border-radius:0;min-height:64px;padding:8px 2px 10px;font-size:12px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.phnav button svg{width:23px;height:23px}
+.phnav button.on{color:var(--acc);font-weight:800}
+.phrow:focus-visible,.phtile:focus-visible,.phnav button:focus-visible,.phfilters button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.phset label{display:block;font-size:13px;color:var(--mut);font-weight:700;margin-top:8px}
+.phset input,.phset select{width:100%;box-sizing:border-box;min-height:48px;margin:4px 0 8px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card);color:var(--ink);font:inherit}
+.phset .phacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.phset .phacts .btn{flex:1;min-width:108px}
+.phchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.phchip{display:inline-flex;align-items:center;padding:4px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:13px;font-weight:700}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0c1416;--card:#162226;--ink:#e9f2f2;--mut:#9db4b4;--line:#26393d;--pri:#60a5fa;--ok:#4ade80;--x:#f87171;--na:#94a3b8;--warn:#fbbf24;--acc:#5eead4;color-scheme:dark}
+  .btn:not(.pri):not(.ok):not(.danger),.rec,.chip:not(.cur),.steps,.foot,.item,.inp,input,select,textarea,.pwesth,.pwrow,.qsel-btn,.seg button:not(.on),#modal .box{background:var(--card);color:var(--ink);border-color:var(--line)}
+  .btn.pri{color:#fff}
+  .hint{background:#132433;color:#dbeafe;border-color:#1e3a5f}
+  .warnbox{background:#3a2a10;color:#fde68a;border-color:#92400e}
+  .errbox{background:#3a1515;color:#fecaca;border-color:#7f1d1d}
+  .okbox{background:#12351f;color:#bbf7d0;border-color:#166534}
+  .phtile.hot{background:#3a2a10;border-color:#fbbf24}
+  .phtile.hot .phbig{color:#fbbf24}
+  .phfilters button.ghost{color:var(--acc)}
+  .bar{color:#fff}
+}
 </style>
 </head>
 <body>
@@ -722,7 +783,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.591';
+const APP_VERSION = '0.6.592';
+/* v0.6.592：電話版面。深青頂欄（杰信工程部 Kit Shun）、今日總覽、四組大掣、底欄五頁、搜尋黏住、狀態 chip 再清楚、深色跟系統。雲端／Drive／Sheets、待處理唔顯示 WhatsApp 相、GAS 都唔改。DL 計價、貼 WhatsApp 轉 DL、報價單、物料庫存雲端未有，只顯示空狀態，唔開另一套本地紀錄。 */
 /* v0.6.591：單格 mode=y 答「是」改用 0.6.578 同一支手寫斜線（左下至右上、微彎、圓頭、色 #1565c0，每格跟種子唔同）。官方 PDF 疊線同紙本回退都改。花灑供水種類 1.a–d、偵測、火警鐘、栓轆同其他單格都係。不適用仍然係斜線，否仍然係叉。三欄是／否／不適用、表一、表二、頁腳、備註向右出界、問答掣、GAS 唔郁。 */
 /* v0.6.590：年檢核對表備註手寫再大少少（10.5pt，大過 0.6.589 水缸嗰隻 9pt）。盡量寫喺備註格入面；自己格寫唔晒先借下面一個冇備註嘅格。仍然多就向右邊出界，唔再寫到表格下面。唔截字，唔蓋剔號、題目、印刷「如不適用，跳往」。唔改 GAS、唔上傳 app_data。 */
 /* v0.6.589：年檢核對表備註手寫唔再縮到睇唔到。標準跟水缸備註嗰隻字（9pt）。短句原本寫得落自己格就維持，唔放大。長句至少用呢隻字，自己格兩行橫線寫唔晒，就寫去下一個冇備註嘅格，或者寫出備註格右邊／下面。唔截字，唔蓋剔號、題目、印刷「如不適用，跳往」。唔改 GAS、唔上傳 app_data。 */
@@ -2936,7 +2998,7 @@ function render(toTop) {
     recScrollApply(keep); /* 揀是／否／剔等：還原 form／pane／window，唔跳頂 */
   }
   recScrollAt = recScrollKey();
-  if (LK || LD) return;
+  if (LK || LD) { if (typeof phnMount === 'function') phnMount(); return; }
   hydrateThumbs();
   if (cur.view === 'rec') {
     markMiss(Store.get(cur.id)); paintOpt(Store.get(cur.id));
@@ -2990,6 +3052,7 @@ function render(toTop) {
   }
   const c = $('.chip.cur'), nav = $('.steps');
   if (c && nav) nav.scrollLeft = c.offsetLeft - nav.clientWidth / 2 + c.clientWidth / 2;
+  if (typeof phnMount === 'function') phnMount();
 }
 /* ---------- v0.6.4 KitShun 主頁：功能格（加新功能只要喺 TILES 加一行） ----------
    act = 撳落去嘅動作（app_4actions.js 嘅 case）；sub = 一句簡介；note(可選) = 動態小字（例如未提交數目）。 */
@@ -3011,10 +3074,8 @@ function storageWarn() {
   return storageWorks() ? (/^content:/.test(location.protocol) ? `<div class="warnbox">⚠ 你而家用「${esc(location.protocol)}」開緊呢個檔。部分手機咁樣開唔會長期儲存資料。如果熄咗再開見唔返紀錄，請將檔案「儲存到手機」再用 <b>Chrome</b> 開，或者用公司網址開。</div>` : '')
     : `<div class="errbox">⚠ 呢個瀏覽器／開法<b>唔可以儲存資料</b>（可能係 WhatsApp 內置檢視器或者私密模式）。請用 <b>Chrome</b> 開呢個檔，否則關咗就冇晒。</div>`;
 }
-function viewGrid() {
-  const tile = t => { const n = t.note ? t.note() : ''; return `<button class="tile" data-act="${t.act}"><span class="ti">${t.icon}</span><b>${esc(t.name)}</b><span class="ts">${esc(t.sub)}</span>${n ? `<span class="tn">${esc(n)}</span>` : ''}</button>`; };
-  return `<div class="top"><div class="bar"><div class="ttl">KitShun<small>測試版 v${APP_VERSION}</small></div><button data-act="menu" aria-label="選單">☰</button></div></div>
-  <main>${storageWarn()}${typeof accHomeBar === 'function' ? accHomeBar() : ''}${typeof ckHomeBar === 'function' ? ckHomeBar() : ''}<div class="tiles">${TILES.map(tile).join('')}</div></main>`;
+function viewGrid() { /* v0.6.592：主頁改電話版面（今日總覽＋四組大掣）。TILES 仍然登記功能，未掛入版面嘅會出喺「其他」。 */
+  return phnHome();
 }
 function viewHome() { /* 🧯 消防檢查模組入口（#/fire） */
   const recs = Store.recs.slice().sort((a, b) => b.updated.localeCompare(a.updated));
@@ -13885,7 +13946,7 @@ async function pwLoad() {
   if (PW.loading) return; PW.loading = true; PW.err = ''; PW.errCode = ''; if (cur.view === 'pend') render();
   try { const o = await dataCall('pending_work'); pwSave(o); PW.live = true; PW.liveAt = Date.now(); await pwLoadCf(); }
   catch (e) { PW.errCode = e.code || ''; PW.err = PW_MSG[e.code] || e.message; }
-  PW.loading = false; if (cur.view === 'pend') render();
+  PW.loading = false; if (cur.view === 'pend' || cur.view === 'grid') render();
 }
 async function pwLoadCf() { /* 完成紀錄（Apps Script v1.7）；舊版 → bad_action → 只係個掣顯示「伺服器未更新」 */
   PW.cfErr = '';
@@ -13903,7 +13964,7 @@ function pwSrc(ca) { const f = ca.file || {};
   return `<div class="mut" id="pwsrc">資料來源：Drive 檔案 ${esc(f.name || 'pending_work.json')}</div>`; }
 document.addEventListener('visibilitychange', () => { /* 由第二個 App（例如 Google Sheets）返嚟 → 超過 1 分鐘就自動再讀，Sheet 改咗即刻見到 */
   if (document.visibilityState === 'visible' && cur.view === 'pend' && !PW.loading && !PWC && PW.liveAt && Date.now() - PW.liveAt > 60e3 && upCfg().url && upCfg().pin) { PW.live = false; PW.err = ''; pwLoad(); } });
-function pwAuto() { if (cur.view === 'pend' && upCfg().url && upCfg().pin && !PW.loading && !PW.live && !PW.err) pwLoad(); }
+function pwAuto() { if (!upCfg().url || !upCfg().pin || PW.loading || PW.live || PW.err) return; if (cur.view === 'pend' || (cur.view === 'grid' && !pwCache())) pwLoad(); }
 const pwV = v => v ? esc(v) : '<span class="pwnil">—</span>';
 const pwBadge = s => `<span class="badge ${PW_CLS[s] || 'wona'}">${esc(s)}</span>`;
 /* v0.6.495：一項可以有幾個位置／步驟（逗號、頓號或換行分開）。
@@ -13931,7 +13992,7 @@ const pwEsts = ca => { const o = ca.ests.map(e => e.est); ca.recs.forEach(x => {
 const pwHouses = (ca, est) => { const o = [], e = ca.ests.find(e => e.est === est); ca.recs.forEach(x => { if (x.est === est && x.house && !o.includes(x.house)) o.push(x.house); });
   return pkSort(e && e.houses.length ? e.houses.filter(h => o.includes(h)).concat(o.filter(h => !e.houses.includes(h))) : o, 'block', est); };
 const pwFilt = x => (!PW.est || x.est === PW.est) && (!PW.house || x.house === PW.house);
-const pwTop = (sub, back) => `<div class="top"><div class="bar"><button data-act="${back || 'home'}" aria-label="返回">${back ? '‹ 返回' : '‹ 主頁'}</button><div class="ttl">🛠️ 待處理工作<small>${esc(sub)}</small></div></div></div>`;
+const pwTop = (sub, back) => phnBar(back || 'grid'); /* v0.6.592：待處理用電話版公司頂欄；sub 留喺呼叫位做註解 */
 function pwCount(ca) { return ca ? ca.recs.filter(x => x.st === '未處理' || x.st === '跟進中').length : 0; }
 /* ---------- v0.6.12.6 📅 期限提示（pending_work.json 頂層 deadlines[]；冇／格式錯 → 乜都唔顯示）---------- */
 const pwHk = s => String(s || '').replace(/鳯/g, '鳳').replace(/[\s\u3000]+/g, '').replace(/樓$/, ''); /* 大廈名比對：硃鳳樓＝硃鳳；雪鳯＝雪鳳 */
@@ -13976,11 +14037,11 @@ document.addEventListener('click', e => { const el = e.target && e.target.closes
   document.head.appendChild(s); } catch (e) {} })();
 function viewPend() {
   const c = upCfg();
-  if (!c.url || !c.pin) return pwTop('Defect list · 只讀 · 經公司 Apps Script（要 PIN）') + `<main><div class="warnbox">未設定上傳網址／PIN。請喺 ☰ 選單 →「⚙️ 上傳設定」填好先。</div><button class="btn pri" style="width:100%" data-act="settings">⚙️ 上傳設定</button></main>`;
+  if (!c.url || !c.pin) return pwTop('Defect list · 只讀 · 經公司 Apps Script（要 PIN）') + `<main><h2 class="phh">待處理工作（原系統）</h2><p class="phnote">由原系統待處理工作 list表搬入；一覽唔顯示 WhatsApp 相，跟原 App 規則。</p><div class="warnbox">未設定上傳網址／PIN。請喺底欄「設定」填好先。</div><button class="btn pri" style="width:100%" data-phn="go" data-href="#/phset">設定</button></main>`;
   const ca = pwCache();
   const msg = PW.loading ? '<div class="card mut">載入緊…</div>'
     : PW.err ? `<div class="${PW.errCode === 'bad_action' || PW.errCode === 'not_found' ? 'warnbox' : 'errbox'}" id="pwmsg">${esc(PW.err)}${ca ? '<br>下面係手機上次讀到嘅清單（可能唔係最新）。' : ''}</div>` : '';
-  if (!ca) return pwTop('Defect list · 只讀 · 經公司 Apps Script（要 PIN）') + `<main>${msg}${PW.loading ? '' : '<button class="btn pri" style="width:100%" data-act="pwreload">🔄 重新載入</button>'}</main>`;
+  if (!ca) return pwTop('Defect list · 只讀 · 經公司 Apps Script（要 PIN）') + `<main><h2 class="phh">待處理工作（原系統）</h2><p class="phnote">由原系統待處理工作 list表搬入；一覽唔顯示 WhatsApp 相，跟原 App 規則。</p>${msg}${PW.loading ? '' : '<button class="btn pri" style="width:100%" data-act="pwreload">🔄 重新載入</button>'}</main>`;
   if (cur.id) { const x = ca.recs.find(r => r.id === cur.id); if (x) return pwDetail(ca, x); }
   const gen = ca.updated && !isNaN(new Date(ca.updated)) ? stamp(ca.updated) : (ca.file && ca.file.updated_hkt) || '';
   const n = s => ca.recs.filter(x => x.st === s).length, sts = PW_ST.filter(s => n(s));
@@ -13988,9 +14049,9 @@ function viewPend() {
   if (PW.est && !pwEsts(ca).includes(PW.est)) { PW.est = ''; PW.house = ''; } if (PW.house && !pwHouses(ca, PW.est).includes(PW.house)) PW.house = '';
   const stBtn = (v, t) => `<button class="chip ${PW.st === v ? 'cur' : ''}" data-act="pwst" data-v="${esc(v)}">${esc(t)}</button>`;
   const hdl = PW.house ? pwDls(ca, PW.est, PW.house) : [];
-  return pwTop(`Defect list · ${ca.recs.length} 項 · ${ca.ests.length || new Set(ca.recs.map(x => x.est)).size} 個屋邨`) + `<main>${msg}${pwDlSum(ca)}
+  return pwTop(`Defect list · ${ca.recs.length} 項 · ${ca.ests.length || new Set(ca.recs.map(x => x.est)).size} 個屋邨`) + `<main><h2 class="phh">待處理工作（原系統）</h2><p class="phnote">共 ${ca.recs.length} 項（由原系統待處理工作 list表搬入；一覽唔顯示 WhatsApp 相，跟原 App 規則）</p>${msg}${pwDlSum(ca)}
+    <input class="ph-stick" data-pw="q" type="search" placeholder="搜尋屋邨／樓／事項…" value="${esc(PW.q)}" aria-label="搵待處理工作">
     <div class="card lkf">
-      <input data-pw="q" type="search" placeholder="搵缺陷／位置／單號（屋邨／大廈用下面下拉）" value="${esc(PW.q)}" aria-label="搵待處理工作" style="width:100%">
       <div class="pwsel"><select data-pw="est" aria-label="屋邨"><option value="">全部屋邨（${pwEsts(ca).length}）</option>${pwEsts(ca).map(v => `<option value="${esc(v)}" ${PW.est === v ? 'selected' : ''}>${esc(v)}（${ca.recs.filter(x => x.est === v).length}）</option>`).join('')}</select>
         <select data-pw="house" aria-label="大廈" ${PW.est ? '' : 'disabled'}><option value="">${PW.est ? `全部大廈（${pwHouses(ca, PW.est).length}）` : '大廈：先揀屋邨'}</option>${PW.est ? pwHouses(ca, PW.est).map(v => `<option value="${esc(v)}" ${PW.house === v ? 'selected' : ''}>${esc(v)}（${ca.recs.filter(x => x.est === PW.est && x.house === v).length}）</option>`).join('') : ''}</select></div>
       <div class="ecst" style="margin-top:8px">${stBtn('', `全部 ${ca.recs.length}`)}${sts.map(s => stBtn(s, `${s} ${n(s)}`)).join('')}</div>
@@ -21204,6 +21265,296 @@ async function importFile(f) {
     Store.recs.push(r); Store.flush(); toast('已匯入：' + recTitle(r)); go(`#/r/${r.id}/basic`);
   } catch (e) { toast('匯入失敗：' + e.message, 4000); }
 }
+
+
+/* ---------- v0.6.592 電話版面（殼）。資料仍然係公司 Apps Script／Drive／Sheets。 ---------- */
+const PHN_ICONS = {
+  home: '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/>',
+  pending: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/>',
+  dl: '<path d="M5 4h14v17H5z"/><path d="M9 9h6M9 13h6M9 17h4"/>',
+  intake: '<path d="M4 5h16v11H9l-5 4z"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.5 4.5l2 2M17.5 17.5l2 2M19.5 4.5l-2 2M6.5 17.5l-2 2"/>',
+  checklist: '<path d="M4 6l2 2 4-4M4 13l2 2 4-4M13 6h7M13 13h7M13 20h7"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  building: '<path d="M5 21V4h9v17M14 9h5v12M3 21h18"/><path d="M8 8h2M8 12h2M8 16h2"/>',
+  photos: '<rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M3 17l5-4 4 3 3-2 6 4"/>',
+  svpe: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/>',
+  ext: '<path d="M10 3h4M12 3v4M9 7h6l1 4v9a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-9z"/>',
+  meter: '<path d="M4 19a9 9 0 1 1 16 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14" r="1.5"/>',
+  receipt: '<path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M9 8h6M9 12h6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>',
+  ecall: '<path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+  hotline: '<path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-2.8L7 19l1-6-4-4 5.5-.5z"/>',
+  quote: '<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 14h6M9 18h4"/>',
+  stock: '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>'
+};
+const PHL = { dlf: 'all' };
+const PHN_HOT = ['待WO', '待FS251', '待補相', '待決定', '未處理WhatsApp紀錄'];
+const PHN_GROUPS = [
+  ['日常工作', [
+    ['clock', '打卡', '上班／落班', 'act', 'clock'],
+    ['intake', 'WhatsApp 紀錄匯入', '貼群組訊息轉 DL／E-call', 'go', '#/intake'],
+    ['ecall', 'E-call 紀錄', '緊急跟進', 'act', 'echist'],
+    ['receipt', '單據報銷', '影單據送出', 'act', 'expense']
+  ]],
+  ['檢查維修', [
+    ['pending', '待處理工作', '原系統清單', 'act', 'pend'],
+    ['dl', 'DL 工作', '階段／相片證明／計價', 'go', '#/dl'],
+    ['checklist', '消防檢查核對表', '年檢／半年檢／季檢', 'act', 'fire'],
+    ['calendar', '檢查日曆／WO', '排期同 Work Order', 'go', '#/calwo'],
+    ['ext', '滅火筒', '檢查及更換', 'act', 'pecheck'],
+    ['meter', '度數', '錶讀數', 'act', 'dosu']
+  ]],
+  ['資料查詢', [
+    ['building', '樓宇資料', '屋邨／座搜尋', 'act', 'bldg'],
+    ['photos', '尋找相片', '有相屋邨', 'act', 'phsearch'],
+    ['svpe', 'SV／PE 搜尋', '閘掣編號／Tag', 'act', 'svpe'],
+    ['hotline', '消防直線', '連結／電話', 'act', 'fsline']
+  ]],
+  ['管理', [
+    ['quote', '報價單', '私人客戶 F 編號', 'go', '#/gap/quote'],
+    ['stock', '物料庫存', '出入庫／低存貨', 'go', '#/gap/stock'],
+    ['settings', '設定', '公司／PIN／匯出匯入', 'go', '#/phset']
+  ]]
+];
+const PHN_LINKED = new Set(['fire', 'clock', 'sched', 'wo', 'pend', 'bldg', 'echist', 'settings', 'help', 'phsearch', 'fsline', 'svpe', 'pecheck', 'dosu', 'expense']);
+const PHN_GAP = {
+  quote: ['報價單', '私人客戶 F 編號', '雲端版未有報價單。唔會喺手機開另一套報價紀錄。'],
+  stock: ['物料庫存', '出入庫／低存貨', '雲端版未有物料庫存。唔會喺手機開另一套庫存紀錄。']
+};
+function phnIcon(k) {
+  const d = PHN_ICONS[k] || PHN_ICONS.dl;
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+}
+function phnCo() {
+  const d = (typeof DATA !== 'undefined' && DATA) || {};
+  return d.company || d.company_name || '杰信工程部 Kit Shun';
+}
+function phnContract() {
+  const c = (typeof DATA !== 'undefined' && DATA && DATA.contract) || '';
+  return c || '20259005';
+}
+function phnLabour() {
+  const d = (typeof DATA !== 'undefined' && DATA) || {};
+  const n = d.labour_pct != null ? d.labour_pct : d.labour;
+  if (n == null || n === '') return '17.3';
+  return String(n).replace(/^\s*-/, '').replace(/%$/, '');
+}
+function phnBcNum() {
+  const d = (typeof DATA !== 'undefined' && DATA) || {};
+  const n = d.bc != null ? d.bc : d.bc_amount;
+  const v = (n == null || n === '') ? 380 : Number(String(n).replace(/[$,\s]/g, ''));
+  return isFinite(v) ? v : 380;
+}
+function phnMoney(n) {
+  const v = Number(n) || 0;
+  return '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function phnBar(backAct) {
+  const back = backAct ? `<button type="button" data-act="${esc(backAct)}" aria-label="返回">‹</button>` : '';
+  const sub = `合約 ${esc(phnContract())} ・ 人工 -${esc(phnLabour())}% ・ BC ${esc(phnMoney(phnBcNum()))}`;
+  return `<div class="top phbar"><div class="bar"><div class="phbarin">${back}<div class="ttl">${esc(phnCo())}<small>${sub}</small></div></div></div></div>`;
+}
+function phnRow(ic, title, sub, kind, val) {
+  const attr = kind === 'act' ? `data-act="${esc(val)}"` : `data-phn="go" data-href="${esc(val)}"`;
+  return `<button type="button" class="phrow" ${attr}><span class="phic">${phnIcon(ic)}</span><span class="phtxt"><b>${esc(title)}</b><span class="phsub">${esc(sub)}</span></span><span class="phchev">›</span></button>`;
+}
+function phnTile(label, value, kind, val) {
+  const hot = typeof value === 'number' && value > 0 && PHN_HOT.indexOf(label) >= 0;
+  const attr = kind === 'act' ? `data-act="${esc(val)}"` : `data-phn="go" data-href="${esc(val)}"`;
+  const shown = typeof value === 'number' ? String(value) : esc(value);
+  return `<button type="button" class="phtile${hot ? ' hot' : ''}" ${attr}><div class="phmut">${esc(label)}</div><div class="phbig">${shown}</div></button>`;
+}
+function phnCounts() {
+  const ca = typeof pwCache === 'function' ? pwCache() : null;
+  const pend = !ca && typeof PW !== 'undefined' && PW.loading ? '…' : (ca && typeof pwCount === 'function' ? pwCount(ca) : 0);
+  const ests = (typeof DATA !== 'undefined' && DATA && DATA.estates) || [];
+  const blk = ests.reduce((n, e) => n + ((e && e.blocks && e.blocks.length) || 0), 0);
+  let clocks = 0;
+  try {
+    const day = typeof ckDay === 'function' ? ckDay() : (typeof hkDate === 'function' ? hkDate() : '');
+    clocks = (typeof ckLogGet === 'function' ? ckLogGet() : []).filter(x => x && x.d === day).length;
+  } catch (e) { clocks = 0; }
+  return { pend, est: ests.length, blk, clocks };
+}
+function phnExtra() {
+  const extra = (typeof TILES !== 'undefined' ? TILES : []).filter(t => t && !PHN_LINKED.has(t.act));
+  if (!extra.length) return '';
+  return `<div class="phsec">其他</div><div class="phmenu">${extra.map(t => phnRow('dl', t.name, t.sub || '', 'act', t.act)).join('')}</div>`;
+}
+function phnHome() {
+  const c = phnCounts();
+  const tiles = [
+    phnTile('待WO', 0, 'go', '#/dl'),
+    phnTile('待FS251', 0, 'go', '#/dl'),
+    phnTile('待補相', 0, 'go', '#/dl'),
+    phnTile('待決定', 0, 'go', '#/dl'),
+    phnTile('未上單金額', phnMoney(0), 'go', '#/dl'),
+    phnTile('已交未收款', phnMoney(0), 'go', '#/dl'),
+    phnTile('今日打卡', c.clocks, 'act', 'clock'),
+    phnTile('未處理WhatsApp紀錄', 0, 'go', '#/intake'),
+    phnTile('原系統待處理', c.pend, 'act', 'pend'),
+    phnTile('屋邨／座', c.est + ' / ' + c.blk, 'act', 'bldg')
+  ].join('');
+  const groups = PHN_GROUPS.map(g => `<div class="phsec">${esc(g[0])}</div><div class="phmenu">${g[1].map(m => phnRow(m[0], m[1], m[2], m[3], m[4])).join('')}</div>`).join('');
+  const warn = typeof storageWarn === 'function' ? storageWarn() : '';
+  const acc = typeof accHomeBar === 'function' ? accHomeBar() : '';
+  const ck = typeof ckHomeBar === 'function' ? ckHomeBar() : '';
+  return phnBar() + `<main>${warn}${acc}${ck}<h2 class="phh">今日總覽</h2><div class="phgrid">${tiles}</div>${groups}${phnExtra()}</main>`;
+}
+function viewPhDl() {
+  const filters = [['all', '全部'], ['待WO', '待WO'], ['待FS251', '待FS251'], ['待補相', '待補相'], ['待決定', '待決定']];
+  const f = PHL.dlf || 'all';
+  const chips = filters.map(([k, t]) => `<button type="button" class="${f === k ? '' : 'ghost'}" data-phn="dlf" data-v="${esc(k)}">${esc(t)}</button>`).join('');
+  const which = f === 'all' ? '' : `「${esc(f)}」`;
+  return phnBar('grid') + `<main><h2 class="phh">DL 待處理工作</h2><div class="phfilters">${chips}</div>
+    <div class="card"><p class="mut">未有紀錄${which ? ' — 篩選 ' + which : ''}。雲端版未有 DL 階段、相片證明同計價，所以呢度唔會新增本地 DL。原系統清單喺「待處理」（一覽唔顯示 WhatsApp 相）。</p></div></main>`;
+}
+function viewPhIntake() {
+  return phnBar('grid') + `<main><h2 class="phh">WhatsApp 紀錄匯入</h2>
+    <div class="card"><p class="mut">雲端版未有「貼群組訊息轉 DL／E-call」收件箱，唔會喺手機另外儲存訊息。WhatsApp 相仍然用「尋找相片」。待處理工作唔顯示 WhatsApp 相。</p>
+    <button type="button" class="btn pri" style="width:100%" data-act="phsearch">尋找相片</button></div></main>`;
+}
+function viewPhGap() {
+  const g = PHN_GAP[cur.id] || ['未有呢項', '', '雲端版未有呢項功能，唔會喺手機開另一套紀錄。'];
+  return phnBar('grid') + `<main><h2 class="phh">${esc(g[0])}</h2>${g[1] ? `<p class="phnote">${esc(g[1])}</p>` : ''}
+    <div class="card"><p class="mut">${esc(g[2])}</p></div></main>`;
+}
+function viewCalWo() {
+  return phnBar('grid') + `<main><h2 class="phh">檢查日曆／WO</h2><p class="phnote">排期同 Work Order 都係公司現有資料。</p>
+    <div class="phmenu">${phnRow('calendar', '消防檢日曆查詢', '預設全部 · Link／季檢／半年／年檢', 'act', 'sched')}${phnRow('dl', 'Work Order 查詢', '搵 WO、帳單狀態', 'act', 'wo')}</div></main>`;
+}
+function viewPhSet() {
+  const c = (typeof upCfg === 'function') ? upCfg() : { url: '', pin: '' };
+  const name = (typeof Store !== 'undefined' && Store.prefs && Store.prefs.ckName) || '';
+  const ests = ((typeof DATA !== 'undefined' && DATA && DATA.estates) || []).map(e => e && (e.zh || e.en)).filter(Boolean);
+  const chips = ests.map(n => `<span class="phchip">${esc(n)}</span>`).join('');
+  return phnBar('grid') + `<main class="phset"><h2 class="phh">設定</h2>
+    <div class="card"><h3>公司</h3>
+      <label>公司名</label><input value="${esc(phnCo())}" readonly aria-label="公司名">
+      <label>合約編號</label><input value="${esc(phnContract())}" readonly aria-label="合約編號">
+      <label>人工扣減 %</label><input value="${esc(phnLabour())}" readonly aria-label="人工扣減">
+      <label>BC 方案金額 $</label><input value="${esc(String(phnBcNum()))}" readonly aria-label="BC 方案金額">
+      <p class="mut">公司名、合約、人工、BC 跟公司資料顯示（未有欄位就用合約 20259005、人工 17.3%、BC $380）。呢度唔寫入另一套手機設定。</p>
+      <button type="button" class="btn pri" data-phn="cosave">儲存</button>
+    </div>
+    <div class="card"><h3>上傳</h3>
+      <label for="phnPin">師傅 PIN</label>
+      <div class="pinrow"><input id="phnPin" type="password" autocomplete="off" spellcheck="false" value="${esc(c.pin || '')}"><button type="button" class="btn" data-phn="eye">👁</button></div>
+      <p class="mut">PIN 由公司話你知；只存喺呢部手機，唔好喺 WhatsApp 傳。</p>
+      <label for="phnUrl">上傳網址（Apps Script「Web app URL」）</label>
+      <input id="phnUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(c.url || '')}">
+      <div class="phacts"><button type="button" class="btn" data-phn="test">測試連線</button><button type="button" class="btn pri" data-phn="setsave">儲存</button></div>
+    </div>
+    <div class="card"><h3>屋邨</h3>
+      <p class="mut">${ests.length} 個屋邨跟公司資料，唔可以喺手機刪改名。</p>
+      <div class="phchips">${chips || '<span class="mut">未載入公司屋邨清單。</span>'}</div>
+      <button type="button" class="btn" style="width:100%" data-act="bldg">樓宇資料</button>
+    </div>
+    <div class="card"><h3>員工</h3>
+      <label>打卡名</label><input value="${esc(name || '（未輸入）')}" readonly aria-label="打卡名">
+      <button type="button" class="btn" data-phn="ckname">${name ? '換名' : '輸入名'}</button>
+      <p class="mut">打卡、確認完成都用呢個名。職位名單唔喺雲端版。</p>
+    </div>
+    <div class="card"><h3>資料</h3>
+      <div class="phacts">
+        <button type="button" class="btn" data-phn="imp">匯入 JSON</button>
+        <button type="button" class="btn" data-act="lookup">查閱已上傳紀錄</button>
+      </div>
+      <p class="mut">匯入係之前提交嘅檢查檔（.json / .txt）。檢查紀錄提交去公司 Drive，呢度唔會匯出成個電話本地資料庫。測試版 v${esc(APP_VERSION)}。</p>
+      <button type="button" class="btn" style="width:100%;margin-top:8px" data-phn="go" data-href="#/accmgr">管理：批准手機</button>
+      <button type="button" class="btn" style="width:100%;margin-top:8px" data-phn="pwa">桌面安裝</button>
+      <button type="button" class="btn" style="width:100%;margin-top:8px" data-act="help">使用說明</button>
+      <p class="mut">登入係公司批准呢部手機加師傅 PIN，冇另一套電話登出。</p>
+    </div>
+  </main>`;
+}
+function phnSetSave(silent) {
+  const uEl = $('#phnUrl'), pEl = $('#phnPin');
+  if (!uEl || !pEl || typeof Store === 'undefined') return false;
+  const u = uEl.value.trim(), p = pEl.value.trim();
+  if (u && !/^https:\/\//i.test(u) && !/^http:\/\/(127\.0\.0\.1|localhost)[:/]/i.test(u)) { toast('網址要用 https:// 開頭'); return false; }
+  Store.prefs.upUrl = (typeof UPLOAD_URL_BUILTIN !== 'undefined' && u === UPLOAD_URL_BUILTIN) ? '' : u;
+  Store.prefs.upPin = p;
+  Store.flush();
+  if (typeof Store.recs !== 'undefined') Store.recs.forEach(r => { if (typeof upPending === 'function' && upPending(r) && r.upload && r.upload.state === 'error') r.upload.state = 'pending'; });
+  if (!silent) { toast('已儲存上傳設定 ✓'); if (typeof autoRetry === 'function') setTimeout(() => autoRetry(true), 300); }
+  return true;
+}
+function phnTab() {
+  if (!cur) return '';
+  if (cur.view === 'grid' || cur.view === 'calwo') return 'home';
+  if (cur.view === 'pend') return 'pending';
+  if (cur.view === 'dl') return 'dl';
+  if (cur.view === 'intake') return 'intake';
+  if (cur.view === 'phset') return 'settings';
+  return '';
+}
+function phnShowNav() {
+  if (typeof cur === 'undefined' || !cur) return false;
+  if (typeof accLocked === 'function' && accLocked() && cur.view !== 'accmgr') return false;
+  if (typeof APPD !== 'undefined' && !APPD.ready && cur.view !== 'accmgr') return false;
+  if (cur.view === 'rec' || cur.view === 'home') return false;
+  return true;
+}
+function phnMount() {
+  const show = phnShowNav();
+  document.body.classList.toggle('ph-nav', show);
+  document.body.classList.toggle('ph-hub', !!(cur && ['grid', 'dl', 'intake', 'phset', 'calwo', 'gap', 'pend'].includes(cur.view)));
+  let nav = document.getElementById('phnav');
+  if (!show) { if (nav) nav.remove(); return; }
+  if (!nav) {
+    nav = document.createElement('nav');
+    nav.id = 'phnav';
+    nav.className = 'phnav';
+    nav.setAttribute('aria-label', '主要');
+    document.body.appendChild(nav);
+  }
+  const on = phnTab();
+  const tabs = [['home', '總覽', '#/'], ['pending', '待處理', '#/pend'], ['dl', 'DL工作', '#/dl'], ['intake', '匯入', '#/intake'], ['settings', '設定', '#/phset']];
+  nav.innerHTML = tabs.map(([k, lab, href]) => `<button type="button" class="${on === k ? 'on' : ''}" data-phn="go" data-href="${href}" aria-current="${on === k ? 'page' : 'false'}">${phnIcon(k)}<span>${lab}</span></button>`).join('');
+}
+document.addEventListener('click', async e => {
+  const b = e.target && e.target.closest ? e.target.closest('[data-phn]') : null;
+  if (!b || b.disabled) return;
+  const a = b.dataset.phn;
+  if (a === 'go') { e.preventDefault(); return go(b.dataset.href || '#/'); }
+  if (a === 'dlf') { PHL.dlf = b.dataset.v || 'all'; return render(); }
+  if (a === 'cosave') return toast('公司名、合約、人工、BC 跟公司資料顯示，呢度改唔到');
+  if (a === 'setsave') return phnSetSave(false);
+  if (a === 'eye') { const i = $('#phnPin'); if (i) i.type = i.type === 'password' ? 'text' : 'password'; return; }
+  if (a === 'imp') { const i = $('#fImp'); if (i) i.click(); return; }
+  if (a === 'ckname') return (typeof ckChangeName === 'function') ? ckChangeName() : null;
+  if (a === 'pwa') { try { if (typeof pwaInstallManual === 'function') return pwaInstallManual(); } catch (err) { toast('請用瀏覽器選單加到主畫面', 3500); } return; }
+  if (a === 'test') {
+    if (!phnSetSave(true)) return;
+    toast('測試緊…');
+    try {
+      const o = await gasCall({ action: 'ping' }, 60000);
+      toast(o && o.ok ? '連線成功，PIN 正確' : ('連線失敗：' + (typeof upErrText === 'function' ? upErrText(o && o.error) : '')), 4000);
+    } catch (err) { toast(err && err.message ? err.message : '連線失敗', 4000); }
+  }
+});
+const parseHashRaw_phn = parseHash;
+parseHash = function () {
+  const gm = location.hash.match(/^#\/gap\/([^/?#]+)/);
+  if (/^#\/dl\b/.test(location.hash)) { cur = { view: 'dl', id: null, step: null }; lkReset(); return; }
+  if (/^#\/intake\b/.test(location.hash)) { cur = { view: 'intake', id: null, step: null }; lkReset(); return; }
+  if (/^#\/phset\b/.test(location.hash)) { cur = { view: 'phset', id: null, step: null }; lkReset(); return; }
+  if (/^#\/calwo\b/.test(location.hash)) { cur = { view: 'calwo', id: null, step: null }; lkReset(); return; }
+  if (gm) { cur = { view: 'gap', id: decodeURIComponent(gm[1]), step: null }; lkReset(); return; }
+  parseHashRaw_phn();
+};
+const viewGridRaw_phn = viewGrid;
+viewGrid = function () {
+  if (cur.view === 'dl') return viewPhDl();
+  if (cur.view === 'intake') return viewPhIntake();
+  if (cur.view === 'phset') return viewPhSet();
+  if (cur.view === 'calwo') return viewCalWo();
+  if (cur.view === 'gap') return viewPhGap();
+  return viewGridRaw_phn();
+};
+
 
 /* ---------- start ---------- */
 (async function start() {
