@@ -722,7 +722,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.591';
+const APP_VERSION = '0.6.592';
+/* v0.6.592：前線四項預覽（未部署、未改 Apps Script）。① 待處理工作可以逐個位置剔完成：剔咗劃刪除線，位置留低唔刪，剩餘數量跟未剔位置計，數量有單位（例如 set）就保留。成項仍然要「確認完成」先顯示已完成。位置剔暫存呢部手機，畫面標明預覽。② 今日要做：用消防檢日曆查詢今日嘅屋邨，一齊顯示嗰啲屋邨未完成缺陷。③ 冇網確認完成（連而家流程要嘅相）記喺手機，有網自動交返現有 pending_confirm；關 App 都唔會冇。④ 執料清單：由今日未完成缺陷計要帶嘅料同數量。待處理工作仍然唔顯示相片。Sheet 單獨已完成、未喺 App 確認，仍然顯示未處理。 */
 /* v0.6.591：單格 mode=y 答「是」改用 0.6.578 同一支手寫斜線（左下至右上、微彎、圓頭、色 #1565c0，每格跟種子唔同）。官方 PDF 疊線同紙本回退都改。花灑供水種類 1.a–d、偵測、火警鐘、栓轆同其他單格都係。不適用仍然係斜線，否仍然係叉。三欄是／否／不適用、表一、表二、頁腳、備註向右出界、問答掣、GAS 唔郁。 */
 /* v0.6.590：年檢核對表備註手寫再大少少（10.5pt，大過 0.6.589 水缸嗰隻 9pt）。盡量寫喺備註格入面；自己格寫唔晒先借下面一個冇備註嘅格。仍然多就向右邊出界，唔再寫到表格下面。唔截字，唔蓋剔號、題目、印刷「如不適用，跳往」。唔改 GAS、唔上傳 app_data。 */
 /* v0.6.589：年檢核對表備註手寫唔再縮到睇唔到。標準跟水缸備註嗰隻字（9pt）。短句原本寫得落自己格就維持，唔放大。長句至少用呢隻字，自己格兩行橫線寫唔晒，就寫去下一個冇備註嘅格，或者寫出備註格右邊／下面。唔截字，唔蓋剔號、題目、印刷「如不適用，跳往」。唔改 GAS、唔上傳 app_data。 */
@@ -2793,6 +2794,8 @@ function parseHash() {
   else if (/^#\/echist\b/.test(location.hash)) cur = { view: 'echist', id: null, step: null };
   else if (/^#\/wo\b/.test(location.hash)) cur = { view: 'wo', id: null, step: null };
   else if (/^#\/sched\b/.test(location.hash)) cur = { view: 'sched', id: null, step: null };
+  else if (/^#\/today\b/.test(location.hash)) cur = { view: 'today', id: null, step: null }; /* v0.6.592 今日要做 */
+  else if (/^#\/parts\b/.test(location.hash)) cur = { view: 'parts', id: null, step: null }; /* v0.6.592 執料清單 */
   else if (/^#\/pend\b/.test(location.hash)) { const pm = location.hash.match(/^#\/pend\/(.+)$/); cur = { view: 'pend', id: pm ? decodeURIComponent(pm[1]) : null, step: null }; } /* v0.6.10.1 🛠️ 待處理工作 */
   else if (/^#\/clock\b/.test(location.hash)) cur = { view: 'clock', id: null, step: null };
   else if (/^#\/bldg\b/.test(location.hash)) cur = { view: 'bldg', id: null, step: null }; /* v0.6.14 🏢 樓宇資料 */
@@ -2803,7 +2806,7 @@ function parseHash() {
   else cur = { view: 'grid', id: null, step: null }; /* v0.6.4 KitShun 主頁（功能格） */
   if (cur.view !== 'lookup') lkReset(); // 查閱紀錄只留喺記憶體，離開就清
 }
-window.addEventListener('hashchange', () => { Store.flush(); parseHash(); if (cur.view !== 'ecall') { EC.live = false; EC.err = ''; } if (cur.view !== 'wo') { WO.live = false; WO.err = ''; WO.perr = ''; WO.show = WO_PAGE; woPriceOff(); } if (cur.view !== 'clock') ckReset(); if (cur.view !== 'sched') { SC.live = false; SC.err = ''; } if (cur.view !== 'echist') { EH.err = ''; EH.show = EH_PAGE; if (typeof EH !== 'undefined') { EH.det = null; EH.fold = null; EH.ferr = ''; EH.ferrCode = ''; EH.thumbs = {}; } } if (cur.view !== 'pend') { PW.live = false; PW.err = ''; PW.y = null; } render(true); if ((typeof accLocked === 'function' && accLocked()) || (typeof APPD !== 'undefined' && !APPD.ready)) return; lkAuto(); ecAuto(); woAuto(); scAuto(); ehAuto(); pwAuto(); });
+window.addEventListener('hashchange', () => { Store.flush(); parseHash(); if (cur.view !== 'ecall') { EC.live = false; EC.err = ''; } if (cur.view !== 'wo') { WO.live = false; WO.err = ''; WO.perr = ''; WO.show = WO_PAGE; woPriceOff(); } if (cur.view !== 'clock') ckReset(); if (cur.view !== 'sched') { SC.live = false; SC.err = ''; } if (cur.view !== 'echist') { EH.err = ''; EH.show = EH_PAGE; if (typeof EH !== 'undefined') { EH.det = null; EH.fold = null; EH.ferr = ''; EH.ferrCode = ''; EH.thumbs = {}; } } if (cur.view !== 'pend') { PW.live = false; PW.err = ''; PW.y = null; } render(true); if ((typeof accLocked === 'function' && accLocked()) || (typeof APPD !== 'undefined' && !APPD.ready)) return; lkAuto(); ecAuto(); woAuto(); scAuto(); ehAuto(); pwAuto(); tdAuto(); });
 
 /* ---------- render ---------- */
 /* v0.6.133：消防檢查核對表（view=rec）每頁記住 scroll；key = 紀錄id|步驟（含 FSD-…）
@@ -2920,7 +2923,7 @@ function render(toTop) {
   const keep = toTop ? null : recScrollCapture(); /* 同頁重畫（揀答案等）：記住 haslive pane＋window */
   const LK = typeof accLocked === 'function' && accLocked() && cur.view !== 'accmgr'; /* v0.6.14.3 未批准：任何 hash 都只顯示鎖住頁 */
   const LD = !LK && typeof APPD !== 'undefined' && !APPD.ready && cur.view !== 'accmgr'; /* v0.6.15 未有公司資料：載入資料中／錯誤＋再試 */
-  $('#app').innerHTML = LK ? viewLock() : LD ? viewDataLoad() : cur.view === 'wait' ? viewGrid() : cur.view === 'rec' ? viewRec(Store.get(cur.id)) : cur.view === 'lookup' ? viewLookup() : cur.view === 'ecall' ? viewEcall() : cur.view === 'echist' ? viewEchist() : cur.view === 'wo' ? viewWo() : cur.view === 'clock' ? viewClock() : cur.view === 'sched' ? viewSched() : cur.view === 'pend' ? viewPend() : cur.view === 'bldg' ? viewBldg() : cur.view === 'wait' ? viewWait() : cur.view === 'accmgr' ? viewAccMgr() : cur.view === 'home' ? viewHome() : viewGrid();
+  $('#app').innerHTML = LK ? viewLock() : LD ? viewDataLoad() : cur.view === 'wait' ? viewGrid() : cur.view === 'rec' ? viewRec(Store.get(cur.id)) : cur.view === 'lookup' ? viewLookup() : cur.view === 'ecall' ? viewEcall() : cur.view === 'echist' ? viewEchist() : cur.view === 'wo' ? viewWo() : cur.view === 'clock' ? viewClock() : cur.view === 'sched' ? viewSched() : cur.view === 'today' ? viewToday() : cur.view === 'parts' ? viewParts() : cur.view === 'pend' ? viewPend() : cur.view === 'bldg' ? viewBldg() : cur.view === 'wait' ? viewWait() : cur.view === 'accmgr' ? viewAccMgr() : cur.view === 'home' ? viewHome() : viewGrid();
   /* v0.6.259：待處理工作詳情→清單還原 PW.y（含系統返回）；用完清走，避免之後由主頁再入誤跳 */
   /* v0.6.345：rec 用 {w,f,p}；pend 仍係 window Y */
   if (cur.view === 'rec' && toTop) {
@@ -2998,9 +3001,11 @@ const TILES = [
     note: () => { const n = Store.recs.filter(r => status(r) !== 'done').length; return n ? `${n} 份未完成／未上傳` : ''; } },
   { act: 'clock', icon: '⏱️', name: '打卡', sub: '上班／落班' },
   { act: 'sched', icon: '📅', name: '消防檢日曆查詢', sub: '預設全部 · Link／季檢／半年／年檢 · 唔顯示過期' },
+  { act: 'today', icon: '📌', name: '今日要做', sub: '今日排期屋邨同未完成缺陷' },
+  { act: 'parts', icon: '🧰', name: '執料清單', sub: '今日未完成缺陷要帶嘅料同數量' },
   { act: 'wo', icon: '📑', name: 'Work Order 查詢', sub: '搵 WO、帳單狀態' },
   { act: 'pend', icon: '🛠️', name: '待處理工作', sub: 'Defect list、按屋邨睇',
-    note: () => { const n = pwCount(pwCache()); return n ? `${n} 項未處理／跟進中` : ''; } },
+    note: () => { const n = pwCount(pwCache()); const q = typeof pwqSlim === 'function' ? pwqSlim().length : 0; return [n ? `${n} 項未處理／跟進中` : '', q ? `${q} 項等候上載` : ''].filter(Boolean).join(' · '); } },
   /* v0.6.14 FAN：拎走「E call 待跟進」格（「E call 紀錄」已經有 📌 待跟進）；#/ecall 頁仲喺度（舊連結照用） */
   { act: 'bldg', icon: '🏢', name: '樓宇資料', sub: 'Panel point、圖則' },
   { act: 'echist', icon: '📞', name: 'E call 紀錄', sub: '最近 6 個月、搵 K 號／屋邨' },
@@ -12653,11 +12658,12 @@ function scSave(o) {
     period: d.period && typeof d.period === 'object' ? { from: scIso(ecTxt(d.period.from)), to: scIso(ecTxt(d.period.to)) } : {}, records: scNorm(o.data) })); }
   catch (e) { toast('手機儲存空間唔夠，冇網時未必睇得到', 3000); }
 }
+const scViewOn = () => cur.view === 'sched' || cur.view === 'today' || cur.view === 'parts';
 async function scLoad() {
-  if (SC.loading) return; SC.loading = true; SC.err = ''; SC.errCode = ''; if (cur.view === 'sched') render();
+  if (SC.loading) return; SC.loading = true; SC.err = ''; SC.errCode = ''; if (scViewOn()) render();
   try { const o = await dataCall('fs_schedule'); scSave(o); SC.live = true; }
   catch (e) { SC.errCode = e.code || ''; SC.err = SC_MSG[e.code] || e.message; }
-  SC.loading = false; if (cur.view === 'sched') render();
+  SC.loading = false; if (scViewOn()) render();
 }
 function scAuto() { if (cur.view === 'sched' && upCfg().url && upCfg().pin && !SC.loading && !SC.live && !SC.err) scLoad(); }
 function scRange(ca) { /* 日曆期（月份）：檔案 period → 冇就用資料入面最早／最遲日子 */
@@ -13826,7 +13832,7 @@ const PW_MSG = {
   '.pwths{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.pwth{position:relative;width:88px;height:88px;border-radius:10px;overflow:hidden;background:#e2e8f0;border:0;padding:0}' +
   '.pwth img{width:100%;height:100%;object-fit:cover;display:block}.pwth .x{position:absolute;top:2px;right:2px;background:rgba(15,23,42,.75);color:#fff;border-radius:999px;width:26px;height:26px;line-height:26px;text-align:center;font-weight:800}' +
   '.pwth .ld{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:#475569}' +
-  '#pwcf{position:fixed;inset:0;z-index:60;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center}' +
+  '#pwcf{position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center}' +
   '#pwcf .box{background:#fff;width:100%;max-width:720px;border-radius:18px 18px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}' +
   '#pwcf h3{margin:0 0 8px;font-size:20px}#pwcf .lab{display:block;font-weight:700;margin:12px 0 4px}#pwcf textarea{width:100%;box-sizing:border-box;min-height:70px;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:10px}' +
   '#pwcf .row{display:flex;gap:8px}#pwcf .row .btn{flex:1}#pwcf .acts{display:flex;gap:10px;margin-top:14px}#pwcf .acts .btn{flex:1}.pwnames{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}' +
@@ -13843,7 +13849,16 @@ const PW_MSG = {
   '#pwwav .vn{flex:1;text-align:center;color:#ddd}#pwwav .vw{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;overflow:hidden}' +
   '#pwwav .vw img{max-width:100%;max-height:100%;object-fit:contain}#pwwav .vw img.lo{filter:blur(1px)}#pwwav .cap{padding:8px 12px 14px;background:#000;font-size:13px}' +
   '#pwwav .cap b{display:block;word-break:break-all}#pwwav .cap span{display:block;color:#ccc;margin-top:2px}#pwwav .msg{color:#ddd;text-align:center;padding:4px 8px}' +
-  '#pwwav .nav{position:absolute;top:50%;width:44px;height:64px;border:0;background:rgba(0,0,0,.4);color:#fff;font-size:30px}#pwwav .nav.l{left:0}#pwwav .nav.r{right:0}#pwwav .nav:disabled{opacity:.25}';
+  '#pwwav .nav{position:absolute;top:50%;width:44px;height:64px;border:0;background:rgba(0,0,0,.4);color:#fff;font-size:30px}#pwwav .nav.l{left:0}#pwwav .nav.r{right:0}#pwwav .nav:disabled{opacity:.25}' +
+  '.pwprev{background:#fff7ed;border:1px solid #fdba74;color:#9a3412;border-radius:12px;padding:8px 10px;font-size:14px;margin:8px 0;line-height:1.45}' +
+  '.pwq{background:#eff6ff;border:1px solid #93c5fd;color:#1e3a8a;border-radius:12px;padding:8px 10px;margin:8px 0;line-height:1.45}' +
+  '.pwlocbox{margin-top:10px;border:2px dashed #ca8a04;background:#fffbeb;border-radius:12px;padding:10px 12px}' +
+  '.pwlocbox>b{display:block;font-size:17px;margin-bottom:4px}.pwloc{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid #fde68a;font-size:17px;line-height:1.35}' +
+  '.pwloc input{width:26px;height:26px;margin-top:1px;flex:none}.pwloc em{display:block;font-style:normal;color:#92400e;font-size:12px;font-weight:700}' +
+  '.pwlocqty{margin-top:8px;font-size:16px}.pwlocqty b{font-size:18px}' +
+  '.tdtop .mut{margin-top:4px}.tdchip{display:inline-flex;align-items:center;gap:4px;background:#f1f5f9;border-radius:999px;padding:4px 10px;margin:4px 6px 0 0;font-size:14px}' +
+  '.tddef{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:#fff;padding:10px 2px;font:inherit;color:inherit}' +
+  '.tddef b{font-size:16px}.partrow{padding:12px 2px;border-top:1px solid var(--line)}.partrow .partqty{font-size:22px;font-weight:800;color:#9a3412;margin-top:2px}';
   document.head.appendChild(s); } catch (e) {} })();
 function pwNorm(data) { /* 只讀需要嘅欄；其他欄（就算有）唔要 */
   const d = data && !Array.isArray(data) ? data : { records: Array.isArray(data) ? data : [] };
@@ -13878,14 +13893,15 @@ function pwOverlay(x, r) { /* r = 呢項最新確認紀錄（已完成或已取�
   else { if (r) x.cfx = r; if (x.sheetDone) x.st = '未處理'; } /* 已取消，或者 Sheet 已完成但未確認 → 唔顯示已完成 */
 }
 function pwCache() { try { const c = JSON.parse(localStorage.getItem(LS_PW) || 'null'); if (!c || c.url !== upCfg().url) return null;
-  const cf = pwCfAll(); (c.recs || []).forEach(x => pwOverlay(x, cf[x.id]));
+  const cf = pwCfAll(); (c.recs || []).forEach(x => { pwOverlay(x, cf[x.id]); if (typeof pwQueueOverlay === 'function') pwQueueOverlay(x); });
   return c; } catch (e) { return null; } }
 function pwSave(o) { try { localStorage.setItem(LS_PW, JSON.stringify(Object.assign({ url: upCfg().url, at: new Date().toISOString(), file: o.file || {} }, pwNorm(o.data)))); } catch (e) { toast('手機儲存空間唔夠，冇網時未必睇得到', 3000); } }
+const pwViewOn = () => cur.view === 'pend' || cur.view === 'today' || cur.view === 'parts';
 async function pwLoad() {
-  if (PW.loading) return; PW.loading = true; PW.err = ''; PW.errCode = ''; if (cur.view === 'pend') render();
+  if (PW.loading) return; PW.loading = true; PW.err = ''; PW.errCode = ''; if (pwViewOn()) render();
   try { const o = await dataCall('pending_work'); pwSave(o); PW.live = true; PW.liveAt = Date.now(); await pwLoadCf(); }
   catch (e) { PW.errCode = e.code || ''; PW.err = PW_MSG[e.code] || e.message; }
-  PW.loading = false; if (cur.view === 'pend') render();
+  PW.loading = false; if (pwViewOn()) render();
 }
 async function pwLoadCf() { /* 完成紀錄（Apps Script v1.7）；舊版 → bad_action → 只係個掣顯示「伺服器未更新」 */
   PW.cfErr = '';
@@ -13913,17 +13929,126 @@ const pwBadge = s => `<span class="badge ${PW_CLS[s] || 'wona'}">${esc(s)}</span
 const PW_PART_SPLIT = /([,，、\n]+)/;
 const PW_PART_DONE = /(?:[(（]\s*(?:done|已完成|完成)\s*[)）])\s*$/i;
 const pwItemDone = x => !!(x && x.st === '已完成' && x.cf);
-function pwPartsHtml(text, itemDone) {
+/* v0.6.592：逐個位置剔完成。表上 (Done) 照舊劃線。師傅喺 App 剔嘅位置另外記喺手機（LS_PWLOC），唔改位置原文、唔刪位置。未部署 Apps Script，所以未寫返 Sheet。 */
+const LS_PWLOC = 'fsapp20259005.pending.loc.v1';
+const pwLocKey = s => String(s || '').replace(/[\s\u3000]+/g, '').replace(/鳯/g, '鳳').toLowerCase();
+function pwLocAll() {
+  try {
+    const c = JSON.parse(localStorage.getItem(LS_PWLOC) || 'null');
+    return c && c.url === upCfg().url && c.items && typeof c.items === 'object' ? c.items : {};
+  } catch (e) { return {}; }
+}
+function pwLocPut(id, keys) {
+  const m = pwLocAll();
+  if (!keys || !keys.length) delete m[id]; else m[id] = { keys: keys.slice(), at: new Date().toISOString() };
+  try { localStorage.setItem(LS_PWLOC, JSON.stringify({ url: upCfg().url, at: new Date().toISOString(), items: m })); } catch (e) { toast('手機儲存空間唔夠，位置剔可能記唔低', 3000); }
+}
+function pwLocDoneSet(id) {
+  const rec = pwLocAll()[id];
+  return new Set(rec && Array.isArray(rec.keys) ? rec.keys : []);
+}
+function pwLocParts(text) {
+  const segs = String(text == null ? '' : text).split(PW_PART_SPLIT);
+  const parts = [];
+  segs.forEach(seg => {
+    if (/^[,，、\n]+$/.test(seg)) return;
+    const trim = String(seg).trim();
+    if (!trim) return;
+    const sheet = PW_PART_DONE.test(trim);
+    const label = trim.replace(PW_PART_DONE, '').trim() || trim;
+    const i = parts.length;
+    parts.push({ i: i, label: label, sheet: sheet, key: i + ':' + pwLocKey(label) });
+  });
+  return parts;
+}
+function pwSegDone(seg, doneSet, idx) {
+  const t = String(seg).trim();
+  if (!t || /^[,，、\n]+$/.test(seg)) return false;
+  if (PW_PART_DONE.test(t)) return true;
+  if (!doneSet || !doneSet.size) return false;
+  const label = t.replace(PW_PART_DONE, '').trim() || t;
+  return doneSet.has(idx + ':' + pwLocKey(label));
+}
+function pwPartsHtml(text, itemDone, doneSet) {
   const s = String(text == null ? '' : text);
   if (!s) return '';
   if (itemDone) return `<span class="pwstrike">${esc(s)}</span>`;
   const segs = s.split(PW_PART_SPLIT);
-  if (!segs.some(seg => PW_PART_DONE.test(String(seg).trim()))) return esc(s);
+  let idx = 0;
+  const flags = segs.map(seg => {
+    if (/^[,，、\n]+$/.test(seg) || !String(seg).trim()) return false;
+    const on = pwSegDone(seg, doneSet, idx);
+    idx++;
+    return on;
+  });
+  if (!flags.some(Boolean)) return esc(s);
+  idx = 0;
   return segs.map(seg => {
-    if (!PW_PART_DONE.test(String(seg).trim())) return esc(seg);
+    if (/^[,，、\n]+$/.test(seg) || !String(seg).trim()) return esc(seg);
+    const hit = pwSegDone(seg, doneSet, idx);
+    idx++;
+    if (!hit) return esc(seg);
     const m = String(seg).match(/^(\s*)([\s\S]*?)(\s*)$/);
     return `${esc(m[1])}<span class="pwstrike">${esc(m[2])}</span>${esc(m[3])}`;
   }).join('');
+}
+function pwQtyParse(q) {
+  const raw = String(q == null ? '' : q).trim();
+  if (!raw) return null;
+  const m = raw.match(/^(\d+(?:\.\d+)?)(\s*)([\s\S]*)$/);
+  if (!m) return { n: null, unit: '', gap: '', raw: raw };
+  const n = Number(m[1]);
+  if (!isFinite(n)) return { n: null, unit: '', gap: '', raw: raw };
+  return { n: n, unit: (m[3] || '').trim(), gap: m[2] || '', raw: raw };
+}
+function pwQtyFmt(n, parsed) {
+  if (!parsed) return '';
+  if (parsed.n == null) return parsed.raw;
+  const num = Math.abs(n - Math.round(n)) < 1e-9 ? String(Math.round(n)) : String(Math.round(n * 10) / 10);
+  if (!parsed.unit) return num;
+  const gap = parsed.gap || (/^[A-Za-z]/.test(parsed.unit) ? ' ' : '');
+  return num + gap + parsed.unit;
+}
+function pwRemainQty(x) {
+  const parsed = pwQtyParse(x && x.qty);
+  const parts = pwLocParts(x && x.loc);
+  const full = parsed ? parsed.raw : String((x && x.qty) || '').trim();
+  if (!x || pwItemDone(x) || !parts.length || !parsed || parsed.n == null) return { text: full, full: full, open: parts.length, total: parts.length, changed: false };
+  const set = pwLocDoneSet(x.id);
+  const open = parts.filter(p => !(p.sheet || set.has(p.key))).length;
+  const total = parts.length;
+  if (open === total) return { text: full, full: full, open: open, total: total, changed: false };
+  const each = (total > 0 && parsed.n % total === 0) ? parsed.n / total : null;
+  const n = each != null ? each * open : Math.round((parsed.n * open / total) * 10) / 10;
+  return { text: pwQtyFmt(n, parsed), full: full, open: open, total: total, changed: true };
+}
+function pwLocBanner() {
+  const m = pwLocAll(), ids = Object.keys(m).filter(id => m[id] && m[id].keys && m[id].keys.length);
+  if (!ids.length) return '';
+  return `<div class="pwprev" id="pwlocprev">預覽：${ids.length} 項有逐個位置剔完成，暫存呢部手機。公司伺服器未有呢個寫入（之後 Apps Script 要新 action，先會把剔咗嘅位置寫成原有「 (Done)」）。位置唔會刪走。成項仍然要「確認完成」先算已完成。</div>`;
+}
+function pwLocBox(x) {
+  if (!x || pwItemDone(x)) return '';
+  const parts = pwLocParts(x.loc);
+  if (!parts.length) return '';
+  const set = pwLocDoneSet(x.id);
+  const rq = pwRemainQty(x);
+  const rows = parts.map(p => {
+    const on = p.sheet || set.has(p.key);
+    return `<label class="pwloc${on ? ' on' : ''}"><input type="checkbox" data-pwx="loc" data-id="${esc(x.id)}" data-k="${esc(p.key)}" ${on ? 'checked' : ''} ${p.sheet ? 'disabled' : ''} aria-label="${esc(p.label)}"><span><span class="${on ? 'pwstrike' : ''}">${esc(p.label)}</span>${p.sheet ? '<em>表上已寫 (Done)，留喺項目</em>' : ''}</span></label>`;
+  }).join('');
+  const left = rq.changed ? `剩餘 <b>${esc(rq.text)}</b>（未剔 ${rq.open}／${rq.total} 個位置）` : `未剔 ${rq.open} 個位置`;
+  return `<div class="pwlocbox" id="pwlocbox"><b>逐個位置剔完成</b><div class="mut">預覽：剔咗先記喺呢部手機，未寫入公司 Sheet。位置留低，唔會刪。成項要撳下面「確認完成」先算已完成。</div>${rows}<div class="pwlocqty" id="pwlocqty">數量 ${esc(rq.full || '—')} · ${left}</div></div>`;
+}
+function pwLocToggle(id, key) {
+  const ca = pwCache(), x = ca && ca.recs.find(r => r.id === id);
+  if (!x || pwItemDone(x)) return;
+  const part = pwLocParts(x.loc).find(p => p.key === key);
+  if (!part || part.sheet) return;
+  const set = pwLocDoneSet(id);
+  if (set.has(key)) set.delete(key); else set.add(key);
+  pwLocPut(id, [...set]);
+  render();
 }
 const pwQ = s => String(s || '').toLowerCase().replace(/[\s\-\/()（）.,，·]/g, '');
 const pwMatch = (x, q) => !q || pwQ([x.est, x.estEn, x.house, x.floor, x.loc, x.defect, x.wo, x.rem, x.done, x.cf ? x.cf.technician : ''].join('|')).includes(q);
@@ -13994,7 +14119,7 @@ function viewPend() {
       <div class="pwsel"><select data-pw="est" aria-label="屋邨"><option value="">全部屋邨（${pwEsts(ca).length}）</option>${pwEsts(ca).map(v => `<option value="${esc(v)}" ${PW.est === v ? 'selected' : ''}>${esc(v)}（${ca.recs.filter(x => x.est === v).length}）</option>`).join('')}</select>
         <select data-pw="house" aria-label="大廈" ${PW.est ? '' : 'disabled'}><option value="">${PW.est ? `全部大廈（${pwHouses(ca, PW.est).length}）` : '大廈：先揀屋邨'}</option>${PW.est ? pwHouses(ca, PW.est).map(v => `<option value="${esc(v)}" ${PW.house === v ? 'selected' : ''}>${esc(v)}（${ca.recs.filter(x => x.est === PW.est && x.house === v).length}）</option>`).join('') : ''}</select></div>
       <div class="ecst" style="margin-top:8px">${stBtn('', `全部 ${ca.recs.length}`)}${sts.map(s => stBtn(s, `${s} ${n(s)}`)).join('')}</div>
-      <div class="mut" style="margin-top:6px">資料更新：${esc(gen)} HKT · 手機上次讀取 ${stamp(ca.at)}</div>${pwSrc(ca)}
+      <div class="mut" style="margin-top:6px">資料更新：${esc(gen)} HKT · 手機上次讀取 ${stamp(ca.at)}</div>${pwSrc(ca)}${pwLocBanner()}${pwqBanner()}
       <button class="btn" style="width:100%;margin-top:6px" data-act="pwreload">🔄 重新載入</button></div>
     ${hdl.length ? `<div class="card" id="pwdlb"><b>${esc(PW.est)} · ${esc(hdl[0].bld)}</b><div class="pwdls">${hdl.map(d => pwDlChip(ca, d, true)).join('')}</div></div>` : ''}
     <div id="pwlist">${pwListHtml()}</div>
@@ -14017,9 +14142,11 @@ function pwListHtml() {
       ${e.en ? `<div class="mut">${esc(e.en)}</div>` : ''}<div class="mut">${esc((e.houses || [...new Set(xs.map(x => x.house))]).join('、'))}${e.period ? ' · 巡查期數 ' + esc(e.period) : ''}</div>
       ${(dl => dl.length ? `<div class="pwdls">${dl.map(d => pwDlChip(ca, d)).join('')}</div>` : '')(pwDls(ca, k, PW.est === k ? PW.house : ''))}
       <div class="pwcnt">${cnt.map(a => `<span class="badge ${PW_CLS[a[0]] || 'wona'}">${esc(a[0])} ${a[1]}</span>`).join('')}</div></button>
-      ${open ? pwWaEstNote(k) : ''}${open ? xs.map(x => { const done = pwItemDone(x); const title = done ? `<span class="pwstrike">${esc(x.house || '—')} · ${esc(x.defect || '—')}</span>` : `${pwPartsHtml(x.house || '—', false)} · ${pwPartsHtml(x.defect || '—', false)}`;
-        return `<div class="pwitem">${pwWaStrip(x)}<button class="pwrow" data-act="pwopen" data-id="${esc(x.id)}"><span class="pwno">${esc(x.no)}</span><span class="pwmain"><b>${title}</b>${x.qty ? ` <span class="mut">× ${esc(x.qty)}</span>` : ''}
-        <div class="mut">${x.loc ? pwPartsHtml(x.loc, done) : '—'}</div><div class="mut">${pwBadge(x.st)}${x.cf ? ` <span class="pwok">✅ ${esc(x.cf.technician)}</span>${x.cf.no_photo ? ' <span class="mut">（冇相）</span>' : ''}` : x.cfx ? ' <span class="mut">↩️ 已取消完成</span>' : ''}${x.done && !(x.sheetDone && !x.cf) ? ` 完成日期 ${esc(x.done)}` : ''}${x.wo ? ` · 單號 ${esc(x.wo)}` : ''}${x.rem ? ` · ${pwPartsHtml(x.rem, done)}` : ''}${x.flags.length ? ' · ⚠' : ''}</div></span><span class="pwgo">›</span></button></div>`; }).join('') : ''}</div>`;
+      ${open ? pwWaEstNote(k) : ''}${open ? xs.map(x => { const done = pwItemDone(x); const locSet = done ? null : pwLocDoneSet(x.id); const rq = pwRemainQty(x);
+        const title = done ? `<span class="pwstrike">${esc(x.house || '—')} · ${esc(x.defect || '—')}</span>` : `${pwPartsHtml(x.house || '—', false)} · ${pwPartsHtml(x.defect || '—', false)}`;
+        const qtyBit = rq.text ? (rq.changed ? ` <span class="mut">剩餘 × ${esc(rq.text)}</span>` : ` <span class="mut">× ${esc(rq.text)}</span>`) : '';
+        return `<div class="pwitem">${pwWaStrip(x)}<button class="pwrow" data-act="pwopen" data-id="${esc(x.id)}"><span class="pwno">${esc(x.no)}</span><span class="pwmain"><b>${title}</b>${qtyBit}
+        <div class="mut">${x.loc ? pwPartsHtml(x.loc, done, locSet) : '—'}</div><div class="mut">${pwBadge(x.st)}${x.qpend ? ' <span class="mut">⏳ 等候上載</span>' : ''}${x.cf && !x.qpend ? ` <span class="pwok">✅ ${esc(x.cf.technician)}</span>${x.cf.no_photo ? ' <span class="mut">（冇相）</span>' : ''}` : x.cfx ? ' <span class="mut">↩️ 已取消完成</span>' : ''}${x.done && !(x.sheetDone && !x.cf) ? ` 完成日期 ${esc(x.done)}` : ''}${x.wo ? ` · 單號 ${esc(x.wo)}` : ''}${x.rem ? ` · ${pwPartsHtml(x.rem, done)}` : ''}${x.flags.length ? ' · ⚠' : ''}</div></span><span class="pwgo">›</span></button></div>`; }).join('') : ''}</div>`;
   }).join('');
 }
 /* ---------- v0.6.499 待處理工作 × WhatsApp 相（AI 處理）----------
@@ -14509,7 +14636,8 @@ function pwDetail(ca, x) {
   pwWaSoon();
   const e = ca.ests.find(e => e.est === x.est) || {}, sib = ca.recs.filter(r => r.est === x.est), i = sib.indexOf(x), prev = sib[i - 1], next = sib[i + 1];
   const kv = (k, v) => `<b>${k}</b><span>${v}</span>`;
-  const done = pwItemDone(x), kvW = (k, v) => kv(k, v ? pwPartsHtml(v, done) : '<span class="pwnil">—</span>');
+  const done = pwItemDone(x), locSet = done ? null : pwLocDoneSet(x.id), rq = pwRemainQty(x);
+  const kvW = (k, v, loc) => kv(k, v ? pwPartsHtml(v, done, loc ? locSet : null) : '<span class="pwnil">—</span>');
   const dTitle = done ? `<span class="pwstrike">項目 ${esc(x.no)}：${esc(x.defect || '—')}</span>` : `項目 ${esc(x.no)}：${pwPartsHtml(x.defect || '—', false)}`;
   return pwTop(`${x.est} · 項目 ${x.no}／${sib.length}`, 'pwback') + `<main>
     <div class="card"><h3>${esc(x.est)}${e.en ? ` <span class="mut">${esc(e.en)}</span>` : ''}</h3><div class="pwhd">
@@ -14518,14 +14646,14 @@ function pwDetail(ca, x) {
       <b>報告編號</b><span>${pwV(x.rno || e.rno)}</span></div>${(dl => dl.length ? `<div class="pwdls" id="pwdldet">${dl.map(d => pwDlChip(ca, d, true)).join('')}</div>` : '')(pwDls(ca, x.est, x.house || '\u0000'))}${e.note ? `<div class="mut" style="margin-top:6px">ℹ️ ${esc(e.note)}</div>` : ''}</div>
     <div class="card">${pwWaSlot(x)}<div class="t" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:18px">${dTitle}</b>${pwBadge(x.st)}</div>
       <div class="pwkv" style="margin-top:8px">
-      ${kv('項目 No.', pwV(x.no))}${kvW('大廈/座數', x.house)}${kvW('樓層', x.floor)}${kvW('位置', x.loc)}${kv('消防裝置類別', pwV(x.type))}
-      ${kvW('缺陷描述', x.defect)}${kv('數量', pwV(x.qty))}${kv('相片編號/連結', /^https:\/\//.test(x.photo) ? `<a class="lnk" href="${esc(x.photo)}" target="_blank" rel="noopener noreferrer">開相片 ↗</a>` : pwV(x.photo))}
+      ${kv('項目 No.', pwV(x.no))}${kvW('大廈/座數', x.house)}${kvW('樓層', x.floor)}${kvW('位置', x.loc, true)}${kv('消防裝置類別', pwV(x.type))}
+      ${kvW('缺陷描述', x.defect)}${kv('數量', rq.changed ? `${esc(rq.text)} <span class="mut">（原 ${esc(rq.full)}，按未剔位置）</span>` : pwV(x.qty))}${kv('相片編號/連結', /^https:\/\//.test(x.photo) ? `<a class="lnk" href="${esc(x.photo)}" target="_blank" rel="noopener noreferrer">開相片 ↗</a>` : pwV(x.photo))}
       ${kv('嚴重程度', pwV(x.sev))}${kv('建議跟進/維修', pwV(x.act))}${kv('狀態', pwBadge(x.st))}${kv(x.sheetDone && !x.cf ? '原表完成日期' : '完成日期', pwV(x.done))}
       ${kv('Works Order／單號', pwV(x.wo))}${kvW('備註', x.rem)}</div>
       ${x.flags.length ? `<div class="pwflag"><b>⚠ 要確認</b><ul style="margin:4px 0;padding-left:18px">${x.flags.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div>` : ''}
       <div class="mut" style="margin-top:8px">來源：Defects List 第 ${esc(x.page || '—')} 頁 · ${esc(x.sheet)}!${esc(x.cells)}${x.colour.length ? ' · 顏色：' + esc(x.colour.join('；')) : ''}</div>
-      <div class="mut">「—」＝原表冇呢項資料（App 唔會估）。${x.cf ? `原表狀態：${esc(x.st0)}；已經 App 確認完成。` : x.sheetDone ? `原表寫「${esc(x.st0)}」，未喺 App 確認完成，所以顯示「未處理」。完成咗可以撳下面「✅ 確認完成」影相記錄。` : PW_CF_OK.includes(x.st) ? '完成咗可以撳下面「✅ 確認完成」影相記錄。' : ''}</div>
-      ${pwCfBtn(x)}</div>
+      <div class="mut">「—」＝原表冇呢項資料（App 唔會估）。${x.qpend ? '呢項確認已記低喺呢部手機，有網會自動提交。公司未收到之前，其他手機仍然見到未完成。' : x.cf ? `原表狀態：${esc(x.st0)}；已經 App 確認完成。` : x.sheetDone ? `原表寫「${esc(x.st0)}」，未喺 App 確認完成，所以顯示「未處理」。完成咗可以撳下面「✅ 確認完成」影相記錄。` : PW_CF_OK.includes(x.st) ? '完成咗可以撳下面「✅ 確認完成」影相記錄。位置可以先逐個剔。' : ''}</div>
+      ${pwLocBox(x)}${pwCfBtn(x)}</div>
     ${x.cf ? pwRecHtml(x.cf, x) : x.cfx ? pwRecHtml(x.cfx, x) : ''}
     <div class="pwnav"><button class="btn" data-act="pwopen" data-id="${prev ? esc(prev.id) : ''}" ${prev ? '' : 'disabled'}>‹ 上一項</button><button class="btn" data-act="pwopen" data-id="${next ? esc(next.id) : ''}" ${next ? '' : 'disabled'}>下一項 ›</button></div>
     <button class="btn" style="width:100%;margin-bottom:12px" data-act="pwback">‹ 返回清單</button></main>`;
@@ -14536,7 +14664,7 @@ document.addEventListener('input', e => { const el = e.target; if (!el.dataset |
 async function pwClear() {
   if (!(await ask('清除待處理工作資料？', '手機上儲存咗嘅待處理工作清單會刪走（公司 Drive 嗰份唔受影響）。之後要有網先睇得返。', '清除', '取消'))) return;
   pwWaClose(true);
-  try { localStorage.removeItem(LS_PW); localStorage.removeItem(LS_PWCF); } catch (e) {} PW.live = false; PW.err = ''; render(); toast('已清除');
+  try { localStorage.removeItem(LS_PW); localStorage.removeItem(LS_PWCF); localStorage.removeItem(LS_PWLOC); } catch (e) {} PW.live = false; PW.err = ''; render(); toast('已清除');
 }
 /* ---------- v0.6.11.1 ✅ 確認完成 ---------- */
 const PW_CF_MAX = 6, PWPH = new Map();
@@ -14556,13 +14684,13 @@ function pwCfBtn(x) {
 }
 function pwRecHtml(c, x) {
   const kv = (k, v) => `<b>${k}</b><span>${v}</span>`, ph = Array.isArray(c.photos) ? c.photos : [], cx = c.status === '已取消' ? (c.cancelled || {}) : null;
-  return `<div class="card pwrec ${cx ? 'pwrecx' : ''}" id="pwrec"><h3>${cx ? '↩️ 完成已取消' : '✅ 完成紀錄'}</h3>${cx ? `<div class="pwkv" id="pwcxkv">${kv('取消人', pwV(c.unconfirmed_by || cx.by))}${kv('取消時間', (c.unconfirmed_at || cx.hkt) ? esc(c.unconfirmed_at || cx.hkt) + ' HKT' : pwV(''))}${kv('取消手機', pwV([cx.device_label, cx.device_id].filter(Boolean).join(' · ')))}${kv('原因', pwV(String(cx.reason || '').replace(/^'/, '')))}</div><div class="mut" style="margin:8px 0 4px">之前嘅確認（相片保留）：</div>` : ''}<div class="pwkv">
+  return `<div class="card pwrec ${cx ? 'pwrecx' : ''}" id="pwrec"><h3>${cx ? '↩️ 完成已取消' : c.queued ? '⏳ 等候上載' : '✅ 完成紀錄'}</h3>${cx ? `<div class="pwkv" id="pwcxkv">${kv('取消人', pwV(c.unconfirmed_by || cx.by))}${kv('取消時間', (c.unconfirmed_at || cx.hkt) ? esc(c.unconfirmed_at || cx.hkt) + ' HKT' : pwV(''))}${kv('取消手機', pwV([cx.device_label, cx.device_id].filter(Boolean).join(' · ')))}${kv('原因', pwV(String(cx.reason || '').replace(/^'/, '')))}</div><div class="mut" style="margin:8px 0 4px">之前嘅確認（相片保留）：</div>` : ''}<div class="pwkv">
     ${kv('完成人', pwV(c.technician))}${kv('電話/裝置', pwV([c.device_label, c.device_id].filter(Boolean).join(' · ')))}${kv('時間', c.completed_hkt ? esc(c.completed_hkt) + ' HKT' : pwV(''))}
-    ${kv('完成日期', pwV(c.completed_date))}${kv('備註', pwV(String(c.remark || '').replace(/^'/, '')))}${kv('相片', ph.length ? ph.length + ' 張' : c.no_photo ? '<span id="pwnophoto">冇相片（師傅揀咗冇相提交）</span>' : pwV(''))}</div>
+    ${kv('完成日期', pwV(c.completed_date))}${kv('備註', pwV(String(c.remark || '').replace(/^'/, '')))}${kv('相片', ph.length ? ph.length + ' 張' : c.queued ? ((c.no_photo ? '冇相' : (c.photo_n || 0) + ' 張') + '（喺呢部手機）') : c.no_photo ? '<span id="pwnophoto">冇相片（師傅揀咗冇相提交）</span>' : pwV(''))}</div>
     ${ph.length ? '' : '<!-- 冇相：唔顯示相格 -->'}<div class="pwths">${ph.map((p, i) => `<button class="pwth" data-pwx="pv" data-i="${i}" aria-label="睇相 ${i + 1}"><img data-pwph="${esc(p.id)}" alt=""><span class="ld">載入緊…</span></button>`).join('')}</div>
     ${(c.flags || []).length ? `<div class="pwflag">${c.flags.map(esc).join('<br>')}</div>` : ''}
     ${/^https:\/\/drive\.google\.com\//.test(c.folder_url || '') ? `<a class="lnk" href="${esc(c.folder_url)}" target="_blank" rel="noopener noreferrer">喺公司 Drive 開${ph.length ? '相片' : '紀錄'}資料夾 ↗</a>` : ''}
-    ${cx || !x ? '' : pwSrvUn() ? `<button class="btn pwunbtn" id="pwunbtn" data-pwx="unopen" data-id="${esc(x.id)}">↩️ 取消完成</button>` : '<button class="btn pwunbtn" id="pwunbtn" disabled>↩️ 取消完成（伺服器未更新）</button><div class="mut">公司 Apps Script 要更新到 v1.8 先用得。</div>'}</div>`;
+    ${cx || !x ? '' : c.queued ? `<div class="pwq" id="pwqnote">已記低喺呢部手機${c.no_photo ? '（冇相）' : '（' + (c.photo_n || 0) + ' 張相）'}。有網會自動提交去公司。關 App 都唔會冇。完成時間暫用呢部手機香港時間，交到之後以公司伺服器為準。其他手機未見到。${c.queue_err ? '<br>' + esc(c.queue_err) : ''}</div><button class="btn pwunbtn" id="pwqdrop" data-pwx="qdrop" data-id="${esc(x.id)}">取消等候上載</button>` : pwSrvUn() ? `<button class="btn pwunbtn" id="pwunbtn" data-pwx="unopen" data-id="${esc(x.id)}">↩️ 取消完成</button>` : '<button class="btn pwunbtn" id="pwunbtn" disabled>↩️ 取消完成（伺服器未更新）</button><div class="mut">公司 Apps Script 要更新到 v1.8 先用得。</div>'}</div>`;
 }
 async function pwPhoto(id) {
   if (PWPH.has(id)) return PWPH.get(id);
@@ -14604,8 +14732,9 @@ function pwCfPaint() {
       <div class="mut">${pwSrvNp() ? '影唔到相先剔（例如冇得影、唔准影）；紀錄會寫「冇相」。' : '冇相提交要公司伺服器更新到 v1.10；而家要影最少一張相。'}</div>`}
     <span class="lab">備註（可以唔填）</span><textarea id="pwcfrem" maxlength="300" placeholder="例如：已更換、已維修">${esc(PWC.remark)}</textarea>
     ${PWC.err ? `<div class="errbox" id="pwcferr">${esc(PWC.err)}</div>` : ''}
-    <div class="mut" style="margin-top:6px">提交後：狀態變「已完成」，完成日期用公司伺服器香港時間；相片放公司 Drive「AI 處理 / Defect List / 完成相片」。</div>
-    <div class="acts"><button class="btn" data-pwx="cfclose" ${PWC.busy ? 'disabled' : ''}>取消</button><button class="btn pri" id="pwcfgo" data-pwx="cfgo" ${PWC.busy || !name ? 'disabled' : ''}>${PWC.busy ? '上傳緊…' : '提交'}</button></div></div>`;
+    ${navigator.onLine === false ? '<div class="pwq" id="pwqoff">而家冇網。撳下面會連相片記低喺呢部手機，有網自動提交。關 App 都唔會冇。</div>' : ''}
+    <div class="mut" style="margin-top:6px">有網：狀態變「已完成」，完成日期用公司伺服器香港時間；相片放公司 Drive「AI 處理 / Defect List / 完成相片」。冇網：先記喺呢部手機，有網自動交同一個確認。</div>
+    <div class="acts"><button class="btn" data-pwx="cfclose" ${PWC.busy ? 'disabled' : ''}>取消</button><button class="btn pri" id="pwcfgo" data-pwx="cfgo" ${PWC.busy || !name ? 'disabled' : ''}>${PWC.busy ? '處理緊…' : navigator.onLine === false ? '記低，有網再交' : '提交'}</button></div></div>`;
 }
 async function pwCfAdd(files) {
   if (!PWC || !files.length) return;
@@ -14622,17 +14751,33 @@ async function pwCfGo() {
   if (!PWC.photos.length && !nop) { PWC.err = pwSrvNp() ? PW_CF_MSG.pending_no_photo : PW_CF_MSG.np_old; return pwCfPaint(); }
   const rem = $('#pwcfrem'); if (rem) PWC.remark = rem.value;
   PWC.busy = true; PWC.err = ''; pwCfPaint(); const P = PWC;
+  const body = { action: 'pending_confirm', id: x.id, estate: x.est, house: x.house, defect: x.defect, location: x.loc, works_order: x.wo, floor: x.floor, k_no: x.k, arrival_no: x.arr, photo_folder_id: x.phf, prev_status: x.st0 || x.st, name, device_id: ckDev(), device_label: ckLabel(),
+    user_agent: navigator.userAgent || '', remark: P.remark.trim(), cid: P.cid, app_version: APP_VERSION,
+    photos: P.photos.map((p, i) => ({ name: x.id + '_' + (i + 1) + '.jpg', mime: 'image/jpeg', base64: p.dataUrl.split(',')[1] })), no_photo: nop };
+  const queued = async () => {
+    try {
+      const ok = await pwqEnqueue(body);
+      if (!ok) { if (PWC !== P) return; P.busy = false; P.err = '記唔低：手機儲存空間唔夠。相片仲喺度，請騰出空間再提交。'; pwCfPaint(); return; }
+      pwCfClose(); render(); toast('已記低喺呢部手機，有網會自動提交', 3500);
+    } catch (err) {
+      if (PWC !== P) return;
+      P.busy = false; P.err = '記低失敗：' + ((err && err.message) || err); pwCfPaint();
+    }
+  };
+  if (navigator.onLine === false) return queued();
   try {
-    const o = await gasCall({ action: 'pending_confirm', id: x.id, estate: x.est, house: x.house, defect: x.defect, location: x.loc, works_order: x.wo, floor: x.floor, k_no: x.k, arrival_no: x.arr, photo_folder_id: x.phf, prev_status: x.st0 || x.st, name, device_id: ckDev(), device_label: ckLabel(),
-      user_agent: navigator.userAgent || '', remark: P.remark.trim(), cid: P.cid, app_version: APP_VERSION,
-      photos: P.photos.map((p, i) => ({ name: x.id + '_' + (i + 1) + '.jpg', mime: 'image/jpeg', base64: p.dataUrl.split(',')[1] })), no_photo: nop }, 180000);
+    const o = await gasCall(body, 180000);
     if (!o || !o.ok || !o.confirm) { if (o && o.error === 'bad_action') PW.cfOld = true;
       if (o && o.error === 'pending_no_photo' && nop) { PW.npOld = true; P.nophoto = false; throw upErr('np_old', PW_CF_MSG.np_old); } /* v1.9：唔收冇相 */
       throw upErr(o && o.error || 'bad_reply'); }
     (o.confirm.photos || []).forEach((ph, i) => { if (ph && ph.id && P.photos[i]) PWPH.set(ph.id, P.photos[i].dataUrl); }); /* 自己影嘅相唔使再下載 */
     if (o.done_log_ok !== true) ckDoneQ(x.id); ckFlushQ(); /* v0.6.13.2：「完工紀錄」寫唔到／舊伺服器 → 排隊，之後再寫（唔阻完工） */
     pwCfPut([o.confirm]); pwCfClose(); render(); toast(o.duplicate ? '已確認（之前已經收到）✓' : '已確認完成 ✓', 2500);
-  } catch (e) { if (PWC !== P) return; P.busy = false; P.err = pwCfErrText(e); pwCfPaint(); if (PW.cfOld) render(); }
+  } catch (e) {
+    if (PWC !== P) return;
+    if (e && (e.code === 'offline' || e.code === 'network' || e.code === 'timeout')) return queued();
+    P.busy = false; P.err = pwCfErrText(e); pwCfPaint(); if (PW.cfOld) render();
+  }
 }
 function pwPv(i) {
   const ca = pwCache(), x = ca && ca.recs.find(r => r.id === cur.id), ph = x && (x.cf || x.cfx) && (x.cf || x.cfx).photos || []; if (!ph[i]) return;
@@ -14647,6 +14792,8 @@ document.addEventListener('click', e => {
   const el = e.target.closest && e.target.closest('[data-pwx]'); if (!el || el.disabled) return;
   const a = el.dataset.pwx; e.preventDefault();
   if (a === 'cfopen') return pwCfOpen(el.dataset.id);
+  if (a === 'loc') return pwLocToggle(el.dataset.id, el.dataset.k);
+  if (a === 'qdrop') return pwqDrop(el.dataset.id);
   if (a === 'unopen') return pwUnOpen(el.dataset.id);
   if (a === 'pv') return pwPv(+el.dataset.i);
   if (a === 'pvclose') { const v = $('#pwpv'); if (v) v.remove(); return; }
@@ -14699,6 +14846,297 @@ async function pwUnGo() {
     if (o.done_log_ok !== true) ckDoneQ(x.id); ckFlushQ(); /* v0.6.13.2 完工紀錄 */
     PW.srv = String(o.version || PW.srv); pwCfPut([o.confirm]); pwCfClose(); render(); toast(o.duplicate ? '已經取消咗 ✓' : '已取消完成，項目變返「' + pwOpenSt(x.st0) + '」', 3000);
   } catch (e) { if (PWC !== P) return; P.busy = false; P.err = PW_UN_MSG[e.code] || pwCfErrText(e).replace('未確認。相片仲喺度，有網再撳「提交」。', '未取消。'); pwCfPaint(); if (e.code === 'bad_action') render(); }
+}
+
+/* ---------- v0.6.592 冇網都可以先記 ----------
+   確認完成（連相片）喺冇網／連唔到時寫入手機：相片放 IndexedDB（kitshun_pwq，同樓宇資料咁分開存），
+   摘要放 localStorage，關 App 都喺度。有網自動交返現有 pending_confirm（唔使改 Apps Script）。
+   cid 同而家一樣，伺服器如果已經收過會答 duplicate。未交到之前呢部手機顯示「等候上載」，唔當公司已收到。 */
+const PWQ_LS = 'fsapp20259005.pending.q.v1';
+const PWQ_FULL = 'fsapp20259005.pending.qfull.v1';
+const PWQ = { dbp: null, busy: false };
+function pwqSlim() {
+  try {
+    const c = JSON.parse(localStorage.getItem(PWQ_LS) || 'null');
+    return c && c.url === upCfg().url && Array.isArray(c.items) ? c.items : [];
+  } catch (e) { return []; }
+}
+function pwqSlimPut(items) {
+  try { localStorage.setItem(PWQ_LS, JSON.stringify({ url: upCfg().url, at: new Date().toISOString(), items: items || [] })); } catch (e) {}
+}
+function pwqFull() {
+  try { const a = JSON.parse(localStorage.getItem(PWQ_FULL) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+function pwqFullPut(rows) {
+  try { localStorage.setItem(PWQ_FULL, JSON.stringify(rows || [])); return true; } catch (e) { return false; }
+}
+function pwqDb() {
+  if (PWQ.dbp) return PWQ.dbp;
+  PWQ.dbp = new Promise(res => {
+    try {
+      if (!window.indexedDB) return res(null);
+      const rq = indexedDB.open('kitshun_pwq', 1);
+      rq.onupgradeneeded = () => { const d = rq.result; if (!d.objectStoreNames.contains('q')) d.createObjectStore('q', { keyPath: 'cid' }); };
+      rq.onsuccess = () => res(rq.result);
+      rq.onerror = () => res(null);
+      rq.onblocked = () => res(null);
+    } catch (e) { res(null); }
+  });
+  return PWQ.dbp;
+}
+function pwqTx(mode, fn) {
+  return pwqDb().then(db => new Promise(res => {
+    if (!db) return res(undefined);
+    try {
+      const tx = db.transaction('q', mode), rq = fn(tx.objectStore('q'));
+      tx.oncomplete = () => res(rq ? rq.result : undefined);
+      tx.onerror = () => res(undefined);
+      tx.onabort = () => res(undefined);
+    } catch (e) { res(undefined); }
+  }));
+}
+function pwqMeta(body, atIso) {
+  let hkt = '';
+  if (atIso) { const t = new Date(atIso); if (!isNaN(t)) { const p = hk(t); hkt = p.y + '-' + p.m + '-' + p.d + ' ' + p.H + ':' + p.M + ':' + p.S; } }
+  if (!hkt && typeof ckHkt === 'function') hkt = ckHkt();
+  return { cid: body.cid, id: body.id, name: body.name || '', hkt: hkt, date: hkt.slice(0, 10), remark: body.remark || '', no_photo: !!body.no_photo, photoN: (body.photos || []).length, estate: body.estate || '', house: body.house || '', defect: body.defect || '', err: '' };
+}
+async function pwqIdbPut(rec) {
+  const db = await pwqDb(); if (!db) return false;
+  return new Promise(res => {
+    try {
+      const tx = db.transaction('q', 'readwrite');
+      tx.objectStore('q').put(rec);
+      tx.oncomplete = () => res(true);
+      tx.onerror = () => res(false);
+      tx.onabort = () => res(false);
+    } catch (e) { res(false); }
+  });
+}
+async function pwqRows() {
+  const idb = await pwqTx('readonly', s => s.getAll());
+  const out = [];
+  (idb || []).forEach(r => { if (r && r.cid && r.body) out.push(r); });
+  pwqFull().forEach(r => { if (r && r.cid && r.body && !out.some(x => x.cid === r.cid)) out.push(Object.assign({ store: 'ls' }, r)); });
+  return out;
+}
+async function pwqEnqueue(body) {
+  if (!body || !body.cid || !body.id) return false;
+  const at = new Date().toISOString();
+  const rec = { cid: body.cid, id: body.id, body: body, at: at, err: '' };
+  const idbOk = await pwqIdbPut(rec);
+  if (!idbOk) {
+    const rows = pwqFull().filter(r => r && r.id !== body.id);
+    rows.push(rec);
+    if (!pwqFullPut(rows)) return false;
+  } else pwqFullPut(pwqFull().filter(r => r && r.id !== body.id));
+  const slim = pwqSlim().filter(x => x.id !== body.id);
+  slim.push(pwqMeta(body, at));
+  pwqSlimPut(slim);
+  if (navigator.onLine !== false) setTimeout(() => { try { pwqFlush(); } catch (e) {} }, 4000);
+  return true;
+}
+async function pwqRemoveCid(cid) {
+  await pwqTx('readwrite', s => s.delete(cid));
+  pwqFullPut(pwqFull().filter(r => r && r.cid !== cid));
+  pwqSlimPut(pwqSlim().filter(x => x.cid !== cid));
+}
+async function pwqDrop(id) {
+  const rows = await pwqRows();
+  const cids = pwqSlim().filter(x => x.id === id).map(x => x.cid);
+  rows.forEach(r => { if (r && r.id === id && cids.indexOf(r.cid) < 0) cids.push(r.cid); });
+  for (const cid of cids) await pwqRemoveCid(cid);
+  pwqSlimPut(pwqSlim().filter(x => x.id !== id));
+  render(); toast('已取消等候上載', 2200);
+}
+function pwQueueOverlay(x) {
+  if (!x || x.cf) return;
+  const q = pwqSlim().find(i => i.id === x.id);
+  if (!q) return;
+  x.cf = { status: '已完成', item_id: x.id, technician: q.name, completed_hkt: q.hkt, completed_date: q.date, remark: q.remark || '', no_photo: !!q.no_photo, photos: [], queued: true, photo_n: q.photoN || 0, cid: q.cid, queue_err: q.err || '' };
+  x.st = '已完成'; x.done = q.date || x.done; x.qpend = true;
+}
+function pwqBanner() {
+  const n = pwqSlim().length;
+  if (!n) return '';
+  return `<div class="pwq" id="pwqban">${n} 項完成確認記咗喺呢部手機，有網會自動提交。關 App 都唔會冇。</div>`;
+}
+function pwqMarkErr(cid, err) {
+  const slim = pwqSlim(); const it = slim.find(x => x.cid === cid); if (!it) return;
+  it.err = err; pwqSlimPut(slim);
+}
+async function pwqFlush() {
+  if (PWQ.busy || navigator.onLine === false) return;
+  const c = upCfg(); if (!c.url || !c.pin) return;
+  const rows = await pwqRows(); if (!rows.length) return;
+  PWQ.busy = true; let changed = false;
+  try {
+    for (const rec of rows) {
+      if (navigator.onLine === false) break;
+      if (!rec || !rec.body) continue;
+      try {
+        const o = await gasCall(rec.body, 180000);
+        if (o && o.ok && o.confirm) {
+          pwCfPut([o.confirm]);
+          await pwqRemoveCid(rec.cid);
+          changed = true;
+        } else if (o && o.error === 'bad_action') {
+          pwqMarkErr(rec.cid, '公司伺服器未更新，確認仍然留喺呢部手機。');
+          changed = true; break;
+        } else {
+          pwqMarkErr(rec.cid, '暫時交唔到，確認仍然留喺呢部手機。');
+          changed = true;
+        }
+      } catch (e) {
+        if (e && (e.code === 'offline' || e.code === 'network' || e.code === 'timeout')) break;
+        pwqMarkErr(rec.cid, '暫時交唔到，確認仍然留喺呢部手機。');
+        changed = true;
+      }
+    }
+  } finally { PWQ.busy = false; }
+  if (changed && (pwViewOn() || cur.view === 'grid')) render();
+}
+async function pwqBoot() {
+  const rows = await pwqRows();
+  const slim = pwqSlim(); let changed = false;
+  rows.forEach(r => {
+    if (!r || !r.body || slim.some(s => s.cid === r.cid)) return;
+    slim.push(pwqMeta(r.body, r.at)); changed = true;
+  });
+  if (changed) pwqSlimPut(slim);
+  if (changed && pwViewOn()) render();
+  pwqFlush();
+}
+window.addEventListener('online', () => setTimeout(() => { try { pwqFlush(); if (typeof PWC !== 'undefined' && PWC && PWC.mode !== 'undo' && typeof pwCfPaint === 'function') pwCfPaint(); } catch (e) {} }, 800));
+window.addEventListener('offline', () => { try { if (PWC && PWC.mode !== 'undo') pwCfPaint(); } catch (e) {} });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { try { pwqFlush(); } catch (e) {} } });
+
+/* ---------- v0.6.592 今日要做／執料清單 ----------
+   今日排期用已經讀到嘅消防檢日曆查詢（fs_schedule）。未完成缺陷用待處理工作：
+   未處理、跟進中；Sheet 單獨已完成未 App 確認仍然當未處理。已 App 確認（包括等候上載）唔計。
+   執料清單只計呢啲今日屋邨嘅未完成缺陷，唔用物料庫存。 */
+function tdSameEst(a, b) {
+  if (!a || !b) return false;
+  if (a === b) return true;
+  try { if (typeof pwWaEstMatch === 'function' && pwWaEstMatch(a, b)) return true; } catch (e) {}
+  const n = s => String(s).replace(/鳯/g, '鳳').replace(/[\s\u3000]+/g, '').replace(/(屋苑|邨|村|苑)$/g, '');
+  const x = n(a), y = n(b);
+  return !!(x && y && x.length >= 2 && x === y);
+}
+function tdSameBlk(a, b) {
+  if (!a || !b) return false;
+  const n = s => String(s).replace(/[\s\u3000]+/g, '').replace(/樓$/, '').replace(/鳯/g, '鳳');
+  const x = n(a), y = n(b);
+  if (!x || !y) return false;
+  return x === y || (x.length >= 2 && y.length >= 2 && (x.indexOf(y) >= 0 || y.indexOf(x) >= 0));
+}
+function tdSchedToday(ca) {
+  if (!ca || !Array.isArray(ca.records)) return [];
+  const t = hkDate();
+  return ca.records.filter(x => x && !x.cx && Array.isArray(x.d) && x.d.indexOf(t) >= 0);
+}
+function tdEstatesOf(rows) {
+  const estates = [];
+  (rows || []).forEach(x => { if (x && x.est && !estates.some(e => tdSameEst(e, x.est))) estates.push(x.est); });
+  return estates;
+}
+function tdOpenItems(est) {
+  const ca = pwCache(); if (!ca) return [];
+  return (ca.recs || []).filter(x => x && tdSameEst(x.est, est) && (x.st === '未處理' || x.st === '跟進中'));
+}
+function tdNeedPin(title, sub) {
+  return `<div class="top"><div class="bar"><button data-act="home" aria-label="返主頁">‹ 主頁</button><div class="ttl">${title}<small>${esc(sub)}</small></div></div></div><main><div class="warnbox">未設定上傳網址／PIN。請喺 ☰ 選單 →「⚙️ 上傳設定」填好先。有網載入過一次，之後冇網都睇到上次嘅日曆同待處理工作。</div><button class="btn pri" style="width:100%" data-act="settings">⚙️ 上傳設定</button></main>`;
+}
+function tdMsgs() {
+  const sc = scCache(), pw = pwCache(), msg = [];
+  if (SC.loading && !sc) msg.push('<div class="card mut">載入緊日曆…</div>');
+  if (PW.loading && !pw) msg.push('<div class="card mut">載入緊待處理工作…</div>');
+  if (SC.err) msg.push(`<div class="${SC.errCode === 'bad_action' || SC.errCode === 'not_found' ? 'warnbox' : 'errbox'}" id="tdscerr">${esc(SC.err)}${sc ? '<br>下面用手機上次讀到嘅日曆。' : ''}</div>`);
+  if (PW.err) msg.push(`<div class="${PW.errCode === 'bad_action' || PW.errCode === 'not_found' ? 'warnbox' : 'errbox'}" id="tdpwerr">${esc(PW.err)}${pw ? '<br>下面用手機上次讀到嘅待處理工作。' : ''}</div>`);
+  return msg.join('');
+}
+function tdAuto() {
+  if (cur.view !== 'today' && cur.view !== 'parts') return;
+  const c = upCfg(); if (!c.url || !c.pin) return;
+  if (!PW.loading && !PW.live && !PW.err) pwLoad();
+  if (!SC.loading && !SC.live && !SC.err) scLoad();
+}
+function viewToday() {
+  const c = upCfg();
+  if (!c.url || !c.pin) return tdNeedPin('📌 今日要做', '今日排期屋邨同未完成缺陷');
+  const sc = scCache(), pw = pwCache(), today = hkDate();
+  const head = `<div class="top"><div class="bar"><button data-act="home" aria-label="返主頁">‹ 主頁</button><div class="ttl">📌 今日要做<small>${esc(today)}（香港）</small></div></div></div>`;
+  const rows = tdSchedToday(sc);
+  const estates = tdEstatesOf(rows);
+  let body = '';
+  if (!sc && (SC.loading || !SC.err)) body = '';
+  else if (!sc) body = '<div class="card mut" id="tdnone">未有日曆。有網撳重新載入。</div>';
+  else if (!rows.length) body = `<div class="card mut" id="tdnone">${esc(today)} 日曆未有未取消嘅排期。</div>`;
+  else body = estates.map(est => {
+    const jobs = rows.filter(x => tdSameEst(x.est, est));
+    const defs = pw ? tdOpenItems(est) : [];
+    const chips = jobs.map(x => {
+      const lab = (typeof scTypLabel === 'function' ? scTypLabel(scType(x)) : '') || x.kind || '';
+      const name = scBldgName(x);
+      const place = name && name !== '—' ? name : '';
+      if (!place && !lab) return '';
+      return `<span class="tdchip">${place ? esc(place) : ''}${place && lab ? ' · ' : ''}${lab ? esc(lab) : ''}</span>`;
+    }).join('');
+    const defHtml = !pw ? '<div class="mut">未有待處理工作清單。</div>' : !defs.length ? '<div class="mut">呢個屋邨未有未完成缺陷。</div>' : defs.map(x => {
+      const here = jobs.some(j => tdSameBlk(j.loc, x.house));
+      const rq = pwRemainQty(x);
+      const qty = rq.text ? (rq.changed ? '剩餘 ' + rq.text : rq.text) : '';
+      return `<button class="tddef" data-act="pwopen" data-id="${esc(x.id)}"><b>${esc(x.house || '—')} · ${esc(x.defect || x.type || '—')}</b><div class="mut">${esc([x.no ? '項目 ' + x.no : '', x.loc || '', qty, x.st].filter(Boolean).join(' · '))}${here ? ' · 今日呢座' : ''}</div></button>`;
+    }).join('');
+    return `<div class="card tdest"><div class="t"><b>${esc(est)}</b><span class="mut">${jobs.length} 個位置 · 未完成 ${defs.length} 項</span></div><div>${chips}</div>${defHtml}</div>`;
+  }).join('');
+  return head + `<main>${tdMsgs()}<div class="card tdtop"><b>今日 ${esc(today)}（香港）</b><div class="mut">排期來自「消防檢日曆查詢」。未完成缺陷來自「待處理工作」。Sheet 單獨寫已完成、未喺 App 確認，仍然當未處理。</div><button class="btn" style="width:100%;margin-top:8px" data-act="parts">🧰 執料清單</button><button class="btn" style="width:100%;margin-top:6px" data-act="tdreload">🔄 重新載入</button></div>${body}</main>`;
+}
+function tdPartRows() {
+  const sc = scCache();
+  const jobs = tdSchedToday(sc);
+  const estates = tdEstatesOf(jobs);
+  const seen = new Set(), items = [];
+  estates.forEach(est => tdOpenItems(est).forEach(x => { if (!x || seen.has(x.id)) return; seen.add(x.id); items.push(x); }));
+  const groups = new Map();
+  items.forEach(x => {
+    const name = String(x.defect || x.type || '').trim();
+    if (!name) return;
+    const rq = pwRemainQty(x);
+    const parsed = pwQtyParse(rq.text || '');
+    if (parsed && parsed.n === 0) return;
+    const unit = parsed && parsed.n != null ? parsed.unit : '';
+    const rawKey = !parsed || parsed.n == null ? (parsed ? parsed.raw : '') : '';
+    const key = name.replace(/[\s\u3000]+/g, '') + '\t' + unit + '\t' + rawKey;
+    let g = groups.get(key);
+    if (!g) { g = { name: name, unit: unit, n: 0, hasN: false, gap: '', raws: [], ests: [], nItem: 0 }; groups.set(key, g); }
+    g.nItem++;
+    if (x.est && g.ests.indexOf(x.est) < 0) g.ests.push(x.est);
+    if (parsed && parsed.n != null) { g.hasN = true; g.n += parsed.n; if (!g.gap && parsed.gap) g.gap = parsed.gap; }
+    else if (parsed && parsed.raw) g.raws.push(parsed.raw);
+  });
+  const rows = [...groups.values()].map(g => {
+    let qty = '';
+    if (g.hasN) qty = pwQtyFmt(g.n, { n: g.n, unit: g.unit, gap: g.gap, raw: '' });
+    if (g.raws.length) qty = [qty].concat(g.raws).filter(Boolean).join('、');
+    if (!qty) qty = g.nItem + ' 項（原表冇數量）';
+    return { name: g.name, qty: qty, ests: g.ests, nItem: g.nItem };
+  });
+  rows.sort((a, b) => String(a.name).localeCompare(String(b.name), 'zh-Hant'));
+  return { rows: rows, items: items, jobs: jobs.length, estates: estates, sc: sc };
+}
+function viewParts() {
+  const c = upCfg();
+  if (!c.url || !c.pin) return tdNeedPin('🧰 執料清單', '今日未完成缺陷要帶嘅料');
+  const today = hkDate(), pack = tdPartRows();
+  const head = `<div class="top"><div class="bar"><button data-act="today" aria-label="返今日要做">‹ 今日要做</button><div class="ttl">🧰 執料清單<small>${esc(today)}（香港）</small></div></div></div>`;
+  let body = '';
+  if (!pack.sc) body = '<div class="card mut" id="partnone">未有日曆，所以未知今日要去邊啲屋邨。</div>';
+  else if (!pack.jobs) body = `<div class="card mut" id="partnone">${esc(today)} 日曆未有排期，未有要帶嘅料。</div>`;
+  else if (!pack.items.length) body = '<div class="card mut" id="partnone">今日嘅屋邨未有未完成缺陷。</div>';
+  else if (!pack.rows.length) body = '<div class="card mut" id="partnone">今日未完成缺陷的位置已經剔晒，或者未寫缺陷描述。未確認完成嘅項仍然喺「今日要做」。</div>';
+  else body = `<div class="card" id="partlist">${pack.rows.map(r => `<div class="partrow"><b>${esc(r.name)}</b><div class="partqty">${esc(r.qty)}</div><div class="mut">${esc(r.ests.join('、') || '—')} · ${r.nItem} 項</div></div>`).join('')}</div>`;
+  return head + `<main>${tdMsgs()}<div class="card tdtop"><b>今日要帶</b><div class="mut">由今日排期屋邨嘅未完成缺陷計。同一款、同一單位先加總。數量寫住 set 或者其他單位會保留。已經逐個位置剔完、剩餘 0 嘅唔計。</div><button class="btn" style="width:100%;margin-top:8px" data-act="today">📌 今日要做</button><button class="btn" style="width:100%;margin-top:6px" data-act="tdreload">🔄 重新載入</button></div>${body}</main>`;
 }
 
 /* ---------- v0.6.14 🏢 樓宇資料（只讀）----------
@@ -14984,7 +15422,7 @@ function accApproved() {
 function accOpen() { /* 閘打開：顯示返而家個 hash 嘅頁，再行返開 App 嗰啲自動讀取 */
   if (typeof APPD !== 'undefined' && !APPD.ready) { setTimeout(() => { render(true); appDataFetch(); }, 0); return; } /* v0.6.15 未有公司資料 → 下載 */
   if (/^#\/wait\b/.test(location.hash)) return go('#/');
-  setTimeout(() => { render(true); try { lkAuto(); ecAuto(); woAuto(); scAuto(); ehAuto(); pwAuto(); } catch (e) {} try { ckBoot(); } catch (e) {} try { pwaMaybeInstall(); } catch (e) {} }, 0);
+  setTimeout(() => { render(true); try { lkAuto(); ecAuto(); woAuto(); scAuto(); ehAuto(); pwAuto(); tdAuto(); } catch (e) {} try { ckBoot(); } catch (e) {} try { pwqBoot(); } catch (e) {} try { pwaMaybeInstall(); } catch (e) {} }, 0);
 }
 /* v0.6.336 Fan：登入／批准後自動加去手機桌面（PWA install）——Chrome／Android 用 beforeinstallprompt；iOS 顯示「加至主畫面」步驟。已係桌面 App（standalone）就唔再煩。 */
 const PWA_LS = 'fsapp20259005.pwaInstall.v1';
@@ -20971,6 +21409,9 @@ document.addEventListener('click', async e => {
     case 'ehfu': EH.f.fu = !EH.f.fu; EH.show = EH_PAGE; return render();
     case 'ehclear': EH.f = { from: '', to: '', est: '', bld: '', dmo: '', k: '', q: '', fu: false }; EH.show = EH_PAGE; return render();
     case 'sched': $('#modal').classList.remove('show'); return go('#/sched');
+    case 'today': $('#modal').classList.remove('show'); return go('#/today');
+    case 'parts': $('#modal').classList.remove('show'); return go('#/parts');
+    case 'tdreload': PW.live = false; PW.err = ''; SC.live = false; SC.err = ''; pwLoad(); scLoad(); return;
     case 'pend': $('#modal').classList.remove('show'); return go('#/pend');
     case 'pwreload': pwWaReset(); PW.live = false; PW.err = ''; return pwLoad();
     case 'pwst': PW.st = el.dataset.v || ''; return render();
@@ -21124,6 +21565,8 @@ function menu() {
   <button class="btn" style="width:100%;margin:6px 0" data-act="bldg">🏢 樓宇資料（只讀）</button>
   <button class="btn" style="width:100%;margin:6px 0" data-act="echist">📞 E call 紀錄（最近 6 個月，只讀）</button>
   <button class="btn" style="width:100%;margin:6px 0" data-act="sched">📅 消防檢日曆查詢（只讀）</button>
+  <button class="btn" style="width:100%;margin:6px 0" data-act="today">📌 今日要做</button>
+  <button class="btn" style="width:100%;margin:6px 0" data-act="parts">🧰 執料清單</button>
   <button class="btn" style="width:100%;margin:6px 0" data-act="pend">🛠️ 待處理工作（Defect list，只讀）</button>
   <button class="btn" style="width:100%;margin:6px 0" data-act="wo">📑 Work Order 查詢（只讀）</button>
   <button class="btn" style="width:100%;margin:6px 0" data-act="clock">⏱️ 打卡（上班／落班）</button>
@@ -21268,7 +21711,7 @@ async function importFile(f) {
       location.reload();
     });
   }
-  parseHash(); accBoot(); await appDataBoot(); render(true); if (!accLocked() && APPD.ready) { lkAuto(); ecAuto(); woAuto(); scAuto(); ehAuto(); pwAuto(); try { setTimeout(() => { try { pwaMaybeInstall(); } catch (e) {} }, 800); } catch (e) {} } /* v0.6.14.3 開 App 閘；v0.6.15 公司資料；v0.6.336 登入後加桌面 */
+  parseHash(); accBoot(); await appDataBoot(); render(true); setTimeout(() => { try { pwqBoot(); } catch (e) {} }, 1500); if (!accLocked() && APPD.ready) { lkAuto(); ecAuto(); woAuto(); scAuto(); ehAuto(); pwAuto(); tdAuto(); try { setTimeout(() => { try { pwaMaybeInstall(); } catch (e) {} }, 800); } catch (e) {} } /* v0.6.14.3 開 App 閘；v0.6.15 公司資料；v0.6.336 登入後加桌面 */
   setTimeout(autoRetry, 2500);
 })();
 
