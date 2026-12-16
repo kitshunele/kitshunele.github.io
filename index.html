@@ -722,7 +722,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.592';
+const APP_VERSION = '0.6.593';
+/* v0.6.593：文職預覽（同一張未合併 PR，未部署、未改 Apps Script）。① 今日完工核對：今日 App 確認完成嘅項，加埋只做咗部分位置、仲有位置未做嘅項。顯示屋邨、大廈、缺陷、已做位置、未做位置、剩餘數量。唔顯示相片。② 部分完成待核：狀態仍然係未處理，但已經有位置剔咗，並列出仲剩幾多。完工後未收錢唔開：Work Order 有已收錢（ses_received）同完工限期，但完工限期係房署限期，唔係實際完工，亦冇「工作已完成」欄，所以唔當完工。待處理工作仍然唔顯示相片。 */
 /* v0.6.592：前線四項預覽（未部署、未改 Apps Script）。① 待處理工作可以逐個位置剔完成：剔咗劃刪除線，位置留低唔刪，剩餘數量跟未剔位置計，數量有單位（例如 set）就保留。成項仍然要「確認完成」先顯示已完成。位置剔暫存呢部手機，畫面標明預覽。② 今日要做：用消防檢日曆查詢今日嘅屋邨，一齊顯示嗰啲屋邨未完成缺陷。③ 冇網確認完成（連而家流程要嘅相）記喺手機，有網自動交返現有 pending_confirm；關 App 都唔會冇。④ 執料清單：由今日未完成缺陷計要帶嘅料同數量。待處理工作仍然唔顯示相片。Sheet 單獨已完成、未喺 App 確認，仍然顯示未處理。 */
 /* v0.6.591：單格 mode=y 答「是」改用 0.6.578 同一支手寫斜線（左下至右上、微彎、圓頭、色 #1565c0，每格跟種子唔同）。官方 PDF 疊線同紙本回退都改。花灑供水種類 1.a–d、偵測、火警鐘、栓轆同其他單格都係。不適用仍然係斜線，否仍然係叉。三欄是／否／不適用、表一、表二、頁腳、備註向右出界、問答掣、GAS 唔郁。 */
 /* v0.6.590：年檢核對表備註手寫再大少少（10.5pt，大過 0.6.589 水缸嗰隻 9pt）。盡量寫喺備註格入面；自己格寫唔晒先借下面一個冇備註嘅格。仍然多就向右邊出界，唔再寫到表格下面。唔截字，唔蓋剔號、題目、印刷「如不適用，跳往」。唔改 GAS、唔上傳 app_data。 */
@@ -2796,6 +2797,8 @@ function parseHash() {
   else if (/^#\/sched\b/.test(location.hash)) cur = { view: 'sched', id: null, step: null };
   else if (/^#\/today\b/.test(location.hash)) cur = { view: 'today', id: null, step: null }; /* v0.6.592 今日要做 */
   else if (/^#\/parts\b/.test(location.hash)) cur = { view: 'parts', id: null, step: null }; /* v0.6.592 執料清單 */
+  else if (/^#\/offdone\b/.test(location.hash)) cur = { view: 'offdone', id: null, step: null }; /* v0.6.593 今日完工核對 */
+  else if (/^#\/offpart\b/.test(location.hash)) cur = { view: 'offpart', id: null, step: null }; /* v0.6.593 部分完成待核 */
   else if (/^#\/pend\b/.test(location.hash)) { const pm = location.hash.match(/^#\/pend\/(.+)$/); cur = { view: 'pend', id: pm ? decodeURIComponent(pm[1]) : null, step: null }; } /* v0.6.10.1 🛠️ 待處理工作 */
   else if (/^#\/clock\b/.test(location.hash)) cur = { view: 'clock', id: null, step: null };
   else if (/^#\/bldg\b/.test(location.hash)) cur = { view: 'bldg', id: null, step: null }; /* v0.6.14 🏢 樓宇資料 */
@@ -2806,7 +2809,7 @@ function parseHash() {
   else cur = { view: 'grid', id: null, step: null }; /* v0.6.4 KitShun 主頁（功能格） */
   if (cur.view !== 'lookup') lkReset(); // 查閱紀錄只留喺記憶體，離開就清
 }
-window.addEventListener('hashchange', () => { Store.flush(); parseHash(); if (cur.view !== 'ecall') { EC.live = false; EC.err = ''; } if (cur.view !== 'wo') { WO.live = false; WO.err = ''; WO.perr = ''; WO.show = WO_PAGE; woPriceOff(); } if (cur.view !== 'clock') ckReset(); if (cur.view !== 'sched') { SC.live = false; SC.err = ''; } if (cur.view !== 'echist') { EH.err = ''; EH.show = EH_PAGE; if (typeof EH !== 'undefined') { EH.det = null; EH.fold = null; EH.ferr = ''; EH.ferrCode = ''; EH.thumbs = {}; } } if (cur.view !== 'pend') { PW.live = false; PW.err = ''; PW.y = null; } render(true); if ((typeof accLocked === 'function' && accLocked()) || (typeof APPD !== 'undefined' && !APPD.ready)) return; lkAuto(); ecAuto(); woAuto(); scAuto(); ehAuto(); pwAuto(); tdAuto(); });
+window.addEventListener('hashchange', () => { Store.flush(); parseHash(); if (cur.view !== 'ecall') { EC.live = false; EC.err = ''; } if (cur.view !== 'wo') { WO.live = false; WO.err = ''; WO.perr = ''; WO.show = WO_PAGE; woPriceOff(); } if (cur.view !== 'clock') ckReset(); if (cur.view !== 'sched') { SC.live = false; SC.err = ''; } if (cur.view !== 'echist') { EH.err = ''; EH.show = EH_PAGE; if (typeof EH !== 'undefined') { EH.det = null; EH.fold = null; EH.ferr = ''; EH.ferrCode = ''; EH.thumbs = {}; } } if (cur.view !== 'pend') { PW.live = false; PW.err = ''; PW.y = null; } render(true); if ((typeof accLocked === 'function' && accLocked()) || (typeof APPD !== 'undefined' && !APPD.ready)) return; lkAuto(); ecAuto(); woAuto(); scAuto(); ehAuto(); pwAuto(); tdAuto(); offAuto(); });
 
 /* ---------- render ---------- */
 /* v0.6.133：消防檢查核對表（view=rec）每頁記住 scroll；key = 紀錄id|步驟（含 FSD-…）
@@ -2923,7 +2926,7 @@ function render(toTop) {
   const keep = toTop ? null : recScrollCapture(); /* 同頁重畫（揀答案等）：記住 haslive pane＋window */
   const LK = typeof accLocked === 'function' && accLocked() && cur.view !== 'accmgr'; /* v0.6.14.3 未批准：任何 hash 都只顯示鎖住頁 */
   const LD = !LK && typeof APPD !== 'undefined' && !APPD.ready && cur.view !== 'accmgr'; /* v0.6.15 未有公司資料：載入資料中／錯誤＋再試 */
-  $('#app').innerHTML = LK ? viewLock() : LD ? viewDataLoad() : cur.view === 'wait' ? viewGrid() : cur.view === 'rec' ? viewRec(Store.get(cur.id)) : cur.view === 'lookup' ? viewLookup() : cur.view === 'ecall' ? viewEcall() : cur.view === 'echist' ? viewEchist() : cur.view === 'wo' ? viewWo() : cur.view === 'clock' ? viewClock() : cur.view === 'sched' ? viewSched() : cur.view === 'today' ? viewToday() : cur.view === 'parts' ? viewParts() : cur.view === 'pend' ? viewPend() : cur.view === 'bldg' ? viewBldg() : cur.view === 'wait' ? viewWait() : cur.view === 'accmgr' ? viewAccMgr() : cur.view === 'home' ? viewHome() : viewGrid();
+  $('#app').innerHTML = LK ? viewLock() : LD ? viewDataLoad() : cur.view === 'wait' ? viewGrid() : cur.view === 'rec' ? viewRec(Store.get(cur.id)) : cur.view === 'lookup' ? viewLookup() : cur.view === 'ecall' ? viewEcall() : cur.view === 'echist' ? viewEchist() : cur.view === 'wo' ? viewWo() : cur.view === 'clock' ? viewClock() : cur.view === 'sched' ? viewSched() : cur.view === 'today' ? viewToday() : cur.view === 'parts' ? viewParts() : cur.view === 'offdone' ? viewOffDone() : cur.view === 'offpart' ? viewOffPart() : cur.view === 'pend' ? viewPend() : cur.view === 'bldg' ? viewBldg() : cur.view === 'wait' ? viewWait() : cur.view === 'accmgr' ? viewAccMgr() : cur.view === 'home' ? viewHome() : viewGrid();
   /* v0.6.259：待處理工作詳情→清單還原 PW.y（含系統返回）；用完清走，避免之後由主頁再入誤跳 */
   /* v0.6.345：rec 用 {w,f,p}；pend 仍係 window Y */
   if (cur.view === 'rec' && toTop) {
@@ -3003,6 +3006,8 @@ const TILES = [
   { act: 'sched', icon: '📅', name: '消防檢日曆查詢', sub: '預設全部 · Link／季檢／半年／年檢 · 唔顯示過期' },
   { act: 'today', icon: '📌', name: '今日要做', sub: '今日排期屋邨同未完成缺陷' },
   { act: 'parts', icon: '🧰', name: '執料清單', sub: '今日未完成缺陷要帶嘅料同數量' },
+  { act: 'offdone', icon: '🗂️', name: '今日完工核對', sub: '文職：今日確認完成同部分位置已做' },
+  { act: 'offpart', icon: '🔍', name: '部分完成待核', sub: '文職：未處理但已有位置剔咗' },
   { act: 'wo', icon: '📑', name: 'Work Order 查詢', sub: '搵 WO、帳單狀態' },
   { act: 'pend', icon: '🛠️', name: '待處理工作', sub: 'Defect list、按屋邨睇',
     note: () => { const n = pwCount(pwCache()); const q = typeof pwqSlim === 'function' ? pwqSlim().length : 0; return [n ? `${n} 項未處理／跟進中` : '', q ? `${q} 項等候上載` : ''].filter(Boolean).join(' · '); } },
@@ -13858,7 +13863,8 @@ const PW_MSG = {
   '.pwlocqty{margin-top:8px;font-size:16px}.pwlocqty b{font-size:18px}' +
   '.tdtop .mut{margin-top:4px}.tdchip{display:inline-flex;align-items:center;gap:4px;background:#f1f5f9;border-radius:999px;padding:4px 10px;margin:4px 6px 0 0;font-size:14px}' +
   '.tddef{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:#fff;padding:10px 2px;font:inherit;color:inherit}' +
-  '.tddef b{font-size:16px}.partrow{padding:12px 2px;border-top:1px solid var(--line)}.partrow .partqty{font-size:22px;font-weight:800;color:#9a3412;margin-top:2px}';
+  '.tddef b{font-size:16px}.partrow{padding:12px 2px;border-top:1px solid var(--line)}.partrow .partqty{font-size:22px;font-weight:800;color:#9a3412;margin-top:2px}' +
+  '.offsec{margin:12px 2px 4px;font-size:16px}.offok{color:#166534;font-weight:700}.offleft{color:#9a3412;font-weight:700}';
   document.head.appendChild(s); } catch (e) {} })();
 function pwNorm(data) { /* 只讀需要嘅欄；其他欄（就算有）唔要 */
   const d = data && !Array.isArray(data) ? data : { records: Array.isArray(data) ? data : [] };
@@ -13896,7 +13902,7 @@ function pwCache() { try { const c = JSON.parse(localStorage.getItem(LS_PW) || '
   const cf = pwCfAll(); (c.recs || []).forEach(x => { pwOverlay(x, cf[x.id]); if (typeof pwQueueOverlay === 'function') pwQueueOverlay(x); });
   return c; } catch (e) { return null; } }
 function pwSave(o) { try { localStorage.setItem(LS_PW, JSON.stringify(Object.assign({ url: upCfg().url, at: new Date().toISOString(), file: o.file || {} }, pwNorm(o.data)))); } catch (e) { toast('手機儲存空間唔夠，冇網時未必睇得到', 3000); } }
-const pwViewOn = () => cur.view === 'pend' || cur.view === 'today' || cur.view === 'parts';
+const pwViewOn = () => cur.view === 'pend' || cur.view === 'today' || cur.view === 'parts' || cur.view === 'offdone' || cur.view === 'offpart';
 async function pwLoad() {
   if (PW.loading) return; PW.loading = true; PW.err = ''; PW.errCode = ''; if (pwViewOn()) render();
   try { const o = await dataCall('pending_work'); pwSave(o); PW.live = true; PW.liveAt = Date.now(); await pwLoadCf(); }
@@ -15139,6 +15145,68 @@ function viewParts() {
   return head + `<main>${tdMsgs()}<div class="card tdtop"><b>今日要帶</b><div class="mut">由今日排期屋邨嘅未完成缺陷計。同一款、同一單位先加總。數量寫住 set 或者其他單位會保留。已經逐個位置剔完、剩餘 0 嘅唔計。</div><button class="btn" style="width:100%;margin-top:8px" data-act="today">📌 今日要做</button><button class="btn" style="width:100%;margin-top:6px" data-act="tdreload">🔄 重新載入</button></div>${body}</main>`;
 }
 
+/* ---------- v0.6.593 文職：今日完工核對／部分完成待核 ----------
+   只用待處理工作同逐個位置剔（包括表上 (Done)）。唔顯示相片。
+   完工後未收錢唔做：Work Order 嘅 completion_date 係房署完工限期，唔係實際完工，亦冇「工作已完成」欄。已收錢（ses_received）有，但唔可以靠限期當完工。 */
+function offAuto() {
+  if (cur.view !== 'offdone' && cur.view !== 'offpart') return;
+  const c = upCfg(); if (!c.url || !c.pin) return;
+  if (!PW.loading && !PW.live && !PW.err) pwLoad();
+}
+function offCfDay(x) {
+  if (!x || !x.cf || x.cf.status === '已取消') return '';
+  return String(x.cf.completed_date || x.cf.completed_hkt || '').slice(0, 10);
+}
+function offRemainText(x, leftCount, whole) {
+  if (whole || leftCount === 0) {
+    const parsed = pwQtyParse(x && x.qty);
+    if (parsed && parsed.n != null) return pwQtyFmt(0, parsed);
+    return String((x && x.qty) || '').trim() ? '0' : '';
+  }
+  return (pwRemainQty(x).text || '');
+}
+function offLocInfo(x) {
+  const parts = pwLocParts(x && x.loc);
+  const whole = pwItemDone(x);
+  const set = !whole && x ? pwLocDoneSet(x.id) : new Set();
+  const done = [], left = [];
+  parts.forEach(p => { if (whole || p.sheet || set.has(p.key)) done.push(p); else left.push(p); });
+  if (!parts.length && whole && x && x.loc) done.push({ label: x.loc });
+  return { done: done, left: left, remain: offRemainText(x, left.length, whole), partial: !whole && done.length > 0 && left.length > 0, nDone: done.length, nLeft: left.length };
+}
+function offRow(x) {
+  const info = offLocInfo(x);
+  const doneTxt = info.done.length ? info.done.map(p => p.label).join('、') : '—';
+  const leftTxt = info.left.length ? info.left.map(p => p.label).join('、') : '冇';
+  const who = x.cf && x.cf.technician ? esc(x.cf.technician) : '';
+  return `<button class="tddef" data-act="pwopen" data-id="${esc(x.id)}"><b>${esc(x.est || '—')}${x.house ? ' · ' + esc(x.house) : ''}</b><div>${esc(x.defect || x.type || '—')}</div><div class="mut"><span class="offok">已做位置：${esc(doneTxt)}</span></div><div class="mut"><span class="offleft">未做位置：${esc(leftTxt)}</span>${info.remain ? ' · 剩餘 ' + esc(info.remain) : ''}${info.nLeft ? ' · 仲剩 ' + info.nLeft + ' 個位置' : ''}</div><div class="mut">${pwBadge(x.st)}${x.qpend ? ' ⏳ 等候上載' : ''}${who ? ' · ' + who : ''}${x.house ? '' : ' · 大廈 —'}</div></button>`;
+}
+function offHead(title, sub, back) {
+  return `<div class="top"><div class="bar"><button data-act="${back || 'home'}" aria-label="返回">${back === 'offdone' ? '‹ 今日完工核對' : '‹ 主頁'}</button><div class="ttl">${title}<small>${esc(sub)}</small></div></div></div>`;
+}
+function viewOffDone() {
+  const c = upCfg();
+  if (!c.url || !c.pin) return tdNeedPin('🗂️ 今日完工核對', '文職：今日確認同部分位置');
+  const ca = pwCache(), today = hkDate();
+  const head = offHead('🗂️ 今日完工核對', today + '（香港）');
+  if (!ca) return head + `<main>${PW.loading ? '<div class="card mut">載入緊…</div>' : ''}${PW.err ? `<div class="errbox">${esc(PW.err)}</div>` : ''}<button class="btn pri" style="width:100%" data-act="offreload">🔄 重新載入</button></main>`;
+  const recs = ca.recs || [];
+  const confirmed = recs.filter(x => offCfDay(x) === today);
+  const partial = recs.filter(x => !pwItemDone(x) && (x.st === '未處理' || x.st === '跟進中') && offLocInfo(x).partial);
+  const block = (id, title, rows, empty) => `<h2 class="offsec" id="${id}">${title}（${rows.length}）</h2>` + (rows.length ? `<div class="card">${rows.map(offRow).join('')}</div>` : `<div class="card mut">${empty}</div>`);
+  return head + `<main>${PW.err ? `<div class="errbox">${esc(PW.err)}</div>` : ''}<div class="card tdtop"><b>文職核對</b><div class="mut">今日成項確認，同埋只做咗部分位置、仲有位置未做嘅項。位置來自表上 (Done) 同師傅喺 App 剔嘅位置。呢版唔顯示相片。</div><button class="btn" style="width:100%;margin-top:8px" data-act="offpart">🔍 部分完成待核</button><button class="btn" style="width:100%;margin-top:6px" data-act="offreload">🔄 重新載入</button></div>${block('offfull', '今日成項確認', confirmed, '今日未有成項確認。')}${block('offsome', '部分位置已做', partial, '未有「做咗一部分、仲有位置未做」嘅項。')}</main>`;
+}
+function viewOffPart() {
+  const c = upCfg();
+  if (!c.url || !c.pin) return tdNeedPin('🔍 部分完成待核', '文職：未處理但已有位置剔咗');
+  const ca = pwCache();
+  const head = offHead('🔍 部分完成待核', '狀態仍然係未處理', 'offdone');
+  if (!ca) return head + `<main>${PW.loading ? '<div class="card mut">載入緊…</div>' : ''}${PW.err ? `<div class="errbox">${esc(PW.err)}</div>` : ''}<button class="btn pri" style="width:100%" data-act="offreload">🔄 重新載入</button></main>`;
+  const rows = (ca.recs || []).filter(x => x.st === '未處理' && offLocInfo(x).nDone > 0);
+  const body = rows.length ? `<div class="card" id="offpartlist">${rows.map(offRow).join('')}</div>` : '<div class="card mut" id="offpartnone">未有「未處理但已有位置剔咗」嘅項。</div>';
+  return head + `<main>${PW.err ? `<div class="errbox">${esc(PW.err)}</div>` : ''}<div class="card tdtop"><b>未處理，但已有位置完成</b><div class="mut">成項仍然顯示未處理（包括 Sheet 單獨寫已完成、未喺 App 確認）。已做位置同剩餘數量喺下面。唔使逐項打開。呢版唔顯示相片。</div><button class="btn" style="width:100%;margin-top:8px" data-act="offdone">🗂️ 今日完工核對</button><button class="btn" style="width:100%;margin-top:6px" data-act="offreload">🔄 重新載入</button></div>${body}</main>`;
+}
+
 /* ---------- v0.6.14 🏢 樓宇資料（只讀）----------
    Drive：「AI 處理 / 樓宇資料 / <屋邨中文名> / <大廈中文名> / 檔案」（屋邨資料夾直接放嘅檔＝全邨適用）。經公司 Apps Script v1.14（師傅 PIN）：
    bldg_list（清單）、bldg_thumbs（縮圖）、bldg_file（檔案 base64；相／PDF；Google 文件匯出 PDF；上限 15 MB）。
@@ -15422,7 +15490,7 @@ function accApproved() {
 function accOpen() { /* 閘打開：顯示返而家個 hash 嘅頁，再行返開 App 嗰啲自動讀取 */
   if (typeof APPD !== 'undefined' && !APPD.ready) { setTimeout(() => { render(true); appDataFetch(); }, 0); return; } /* v0.6.15 未有公司資料 → 下載 */
   if (/^#\/wait\b/.test(location.hash)) return go('#/');
-  setTimeout(() => { render(true); try { lkAuto(); ecAuto(); woAuto(); scAuto(); ehAuto(); pwAuto(); tdAuto(); } catch (e) {} try { ckBoot(); } catch (e) {} try { pwqBoot(); } catch (e) {} try { pwaMaybeInstall(); } catch (e) {} }, 0);
+  setTimeout(() => { render(true); try { lkAuto(); ecAuto(); woAuto(); scAuto(); ehAuto(); pwAuto(); tdAuto(); offAuto(); } catch (e) {} try { ckBoot(); } catch (e) {} try { pwqBoot(); } catch (e) {} try { pwaMaybeInstall(); } catch (e) {} }, 0);
 }
 /* v0.6.336 Fan：登入／批准後自動加去手機桌面（PWA install）——Chrome／Android 用 beforeinstallprompt；iOS 顯示「加至主畫面」步驟。已係桌面 App（standalone）就唔再煩。 */
 const PWA_LS = 'fsapp20259005.pwaInstall.v1';
@@ -21411,6 +21479,9 @@ document.addEventListener('click', async e => {
     case 'sched': $('#modal').classList.remove('show'); return go('#/sched');
     case 'today': $('#modal').classList.remove('show'); return go('#/today');
     case 'parts': $('#modal').classList.remove('show'); return go('#/parts');
+    case 'offdone': $('#modal').classList.remove('show'); return go('#/offdone');
+    case 'offpart': $('#modal').classList.remove('show'); return go('#/offpart');
+    case 'offreload': PW.live = false; PW.err = ''; return pwLoad();
     case 'tdreload': PW.live = false; PW.err = ''; SC.live = false; SC.err = ''; pwLoad(); scLoad(); return;
     case 'pend': $('#modal').classList.remove('show'); return go('#/pend');
     case 'pwreload': pwWaReset(); PW.live = false; PW.err = ''; return pwLoad();
@@ -21567,6 +21638,8 @@ function menu() {
   <button class="btn" style="width:100%;margin:6px 0" data-act="sched">📅 消防檢日曆查詢（只讀）</button>
   <button class="btn" style="width:100%;margin:6px 0" data-act="today">📌 今日要做</button>
   <button class="btn" style="width:100%;margin:6px 0" data-act="parts">🧰 執料清單</button>
+  <button class="btn" style="width:100%;margin:6px 0" data-act="offdone">🗂️ 今日完工核對（文職）</button>
+  <button class="btn" style="width:100%;margin:6px 0" data-act="offpart">🔍 部分完成待核（文職）</button>
   <button class="btn" style="width:100%;margin:6px 0" data-act="pend">🛠️ 待處理工作（Defect list，只讀）</button>
   <button class="btn" style="width:100%;margin:6px 0" data-act="wo">📑 Work Order 查詢（只讀）</button>
   <button class="btn" style="width:100%;margin:6px 0" data-act="clock">⏱️ 打卡（上班／落班）</button>
@@ -21711,7 +21784,7 @@ async function importFile(f) {
       location.reload();
     });
   }
-  parseHash(); accBoot(); await appDataBoot(); render(true); setTimeout(() => { try { pwqBoot(); } catch (e) {} }, 1500); if (!accLocked() && APPD.ready) { lkAuto(); ecAuto(); woAuto(); scAuto(); ehAuto(); pwAuto(); tdAuto(); try { setTimeout(() => { try { pwaMaybeInstall(); } catch (e) {} }, 800); } catch (e) {} } /* v0.6.14.3 開 App 閘；v0.6.15 公司資料；v0.6.336 登入後加桌面 */
+  parseHash(); accBoot(); await appDataBoot(); render(true); setTimeout(() => { try { pwqBoot(); } catch (e) {} }, 1500); if (!accLocked() && APPD.ready) { lkAuto(); ecAuto(); woAuto(); scAuto(); ehAuto(); pwAuto(); tdAuto(); offAuto(); try { setTimeout(() => { try { pwaMaybeInstall(); } catch (e) {} }, 800); } catch (e) {} } /* v0.6.14.3 開 App 閘；v0.6.15 公司資料；v0.6.336 登入後加桌面 */
   setTimeout(autoRetry, 2500);
 })();
 
