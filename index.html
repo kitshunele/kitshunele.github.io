@@ -722,7 +722,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.593';
+const APP_VERSION = '0.6.594';
+/* v0.6.594：待處理工作「確認完成」相片上限由 6 張改做 20 張（PW_CF_MAX）。標籤「最多 N 張」、滿額停「影相／相簿」、toast「最多 N 張相」、同 pending_bad_photo「最多 N 張」都跟呢個數。JPEG／PNG、每張 8MB 唔改。滅火筒仍然 8、單據報銷仍然 20、年檢草稿仍然 15、checklist 提交仍然冇呢度改（伺服器 80）。Apps Script PENDING_MAX_PHOTOS 要一齊改做 20（apps_script/pending_max_photos_20.gs）。呢個預覽未合併、未部署、未改線上 Apps Script。只改 App 仍然會被而家嘅伺服器拒絕。 */
 /* v0.6.593：文職預覽（同一張未合併 PR，未部署、未改 Apps Script）。① 今日完工核對：今日 App 確認完成嘅項，加埋只做咗部分位置、仲有位置未做嘅項。顯示屋邨、大廈、缺陷、已做位置、未做位置、剩餘數量。唔顯示相片。② 部分完成待核：狀態仍然係未處理，但已經有位置剔咗，並列出仲剩幾多。完工後未收錢唔開：Work Order 有已收錢（ses_received）同完工限期，但完工限期係房署限期，唔係實際完工，亦冇「工作已完成」欄，所以唔當完工。待處理工作仍然唔顯示相片。 */
 /* v0.6.592：前線四項預覽（未部署、未改 Apps Script）。① 待處理工作可以逐個位置剔完成：剔咗劃刪除線，位置留低唔刪，剩餘數量跟未剔位置計，數量有單位（例如 set）就保留。成項仍然要「確認完成」先顯示已完成。位置剔暫存呢部手機，畫面標明預覽。② 今日要做：用消防檢日曆查詢今日嘅屋邨，一齊顯示嗰啲屋邨未完成缺陷。③ 冇網確認完成（連而家流程要嘅相）記喺手機，有網自動交返現有 pending_confirm；關 App 都唔會冇。④ 執料清單：由今日未完成缺陷計要帶嘅料同數量。待處理工作仍然唔顯示相片。Sheet 單獨已完成、未喺 App 確認，仍然顯示未處理。 */
 /* v0.6.591：單格 mode=y 答「是」改用 0.6.578 同一支手寫斜線（左下至右上、微彎、圓頭、色 #1565c0，每格跟種子唔同）。官方 PDF 疊線同紙本回退都改。花灑供水種類 1.a–d、偵測、火警鐘、栓轆同其他單格都係。不適用仍然係斜線，否仍然係叉。三欄是／否／不適用、表一、表二、頁腳、備註向右出界、問答掣、GAS 唔郁。 */
@@ -13799,6 +13800,7 @@ function viewEhDetail(id) {
    v0.6.12.4（Apps Script v1.10）：相片改做可選（0–6 張）：剔「冇相，直接提交」→ no_photo:true ＋ photos:[]；冇相又冇剔 → 提示影相或者剔。
    伺服器版本用逐段比較（'1.10' > '1.9'）；伺服器 < 1.10（或者回 pending_no_photo）→ 冇相選項停用／講清楚要更新。v1.8 已經得；v1.9 伺服器再加 unconfirmed_by／unconfirmed_at／history 同試算表「取消完成」一行。
    （v0.6.45／v1.38 完工相檔名加工作內容：held／未使；0.6.46 唔包。）
+   v0.6.594：確認完成相片上限 6 → 20（PW_CF_MAX）。0–20 張；「冇相，直接提交」仍然可以 0 張。JPEG／PNG、每張 8MB 唔改。
    v0.6.12.7（Apps Script v1.11）：清單改由 Google Sheet「待處理工作 list表」讀（伺服器做，JSON 格式一樣）；顯示「資料來源」（Sheet／讀唔到 → pending_work.json 加提示）；
    由第二個 App 返嚟（visibilitychange）超過 1 分鐘自動再讀。請求係 POST + no-store，Service Worker 唔快取，所以「🔄 重新載入」一定係最新。 */
 const LS_PW = 'fsapp20259005.pending.v1';
@@ -14673,11 +14675,11 @@ async function pwClear() {
   try { localStorage.removeItem(LS_PW); localStorage.removeItem(LS_PWCF); localStorage.removeItem(LS_PWLOC); } catch (e) {} PW.live = false; PW.err = ''; render(); toast('已清除');
 }
 /* ---------- v0.6.11.1 ✅ 確認完成 ---------- */
-const PW_CF_MAX = 6, PWPH = new Map();
+const PW_CF_MAX = 20, PWPH = new Map(); /* v0.6.594：確認完成最多 20 張（之前 6）。JPEG／PNG、每張 8MB 唔改。 */
 let PWC = null; /* 開緊嘅確認視窗：{ id, cid, photos:[{dataUrl}], remark, names, nmOpen, busy, err } */
 const PW_CF_MSG = {
   bad_action: '公司伺服器（Apps Script）未更新（要 v1.7），暫時確認唔到。相片未上傳。',
-  pending_bad_photo: '相片有問題（只收 JPEG／PNG，每張 8MB 以下，最多 6 張）。',
+  pending_bad_photo: '相片有問題（只收 JPEG／PNG，每張 8MB 以下，最多 ' + PW_CF_MAX + ' 張）。',
   pending_no_photo: '請影最少一張相，或者剔「冇相，直接提交」。', np_old: '公司伺服器未更新（要 v1.10）先可以冇相提交。請影最少一張相再提交。', pending_no_name: '請輸入你個名。', pending_bad_id: '項目編號有問題，請重新載入清單。',
   pending_busy: '伺服器忙緊，未確認。請再撳「提交」。', pending_no_folder: 'Apps Script 讀唔到公司 Drive「AI 處理 / Defect List」資料夾。請通知公司。',
   pending_post_only: '伺服器設定有問題（要用 POST）。'
