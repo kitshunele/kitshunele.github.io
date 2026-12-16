@@ -722,7 +722,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.594';
+const APP_VERSION = '0.6.595';
+/* v0.6.595：尋找相片預覽（未合併、未部署、未改 Apps Script／伺服器）。① 頂部搜尋：打屋邨、樓、位置或相片名，唔使先揀屋邨，跨屋邨搵。② 「最新相片」入去就列出最近上傳。③ 日期捷徑「今日」「近 7 日」「近 30 日」；預設仍然近 93 日，唔會靜靜雞收窄。④ 揀咗屋邨就列出成個屋邨，唔使再揀樓或者「全部樓」。⑤ 縮圖分幾批同時載，唔再等上一批完。待處理工作仍然唔顯示相片。確認完成上限仍然 20（PW_CF_MAX）。 */
 /* v0.6.594：待處理工作「確認完成」相片上限由 6 張改做 20 張（PW_CF_MAX）。標籤「最多 N 張」、滿額停「影相／相簿」、toast「最多 N 張相」、同 pending_bad_photo「最多 N 張」都跟呢個數。JPEG／PNG、每張 8MB 唔改。滅火筒仍然 8、單據報銷仍然 20、年檢草稿仍然 15、checklist 提交仍然冇呢度改（伺服器 80）。Apps Script PENDING_MAX_PHOTOS 要一齊改做 20（apps_script/pending_max_photos_20.gs）。呢個預覽未合併、未部署、未改線上 Apps Script。只改 App 仍然會被而家嘅伺服器拒絕。 */
 /* v0.6.593：文職預覽（同一張未合併 PR，未部署、未改 Apps Script）。① 今日完工核對：今日 App 確認完成嘅項，加埋只做咗部分位置、仲有位置未做嘅項。顯示屋邨、大廈、缺陷、已做位置、未做位置、剩餘數量。唔顯示相片。② 部分完成待核：狀態仍然係未處理，但已經有位置剔咗，並列出仲剩幾多。完工後未收錢唔開：Work Order 有已收錢（ses_received）同完工限期，但完工限期係房署限期，唔係實際完工，亦冇「工作已完成」欄，所以唔當完工。待處理工作仍然唔顯示相片。 */
 /* v0.6.592：前線四項預覽（未部署、未改 Apps Script）。① 待處理工作可以逐個位置剔完成：剔咗劃刪除線，位置留低唔刪，剩餘數量跟未剔位置計，數量有單位（例如 set）就保留。成項仍然要「確認完成」先顯示已完成。位置剔暫存呢部手機，畫面標明預覽。② 今日要做：用消防檢日曆查詢今日嘅屋邨，一齊顯示嗰啲屋邨未完成缺陷。③ 冇網確認完成（連而家流程要嘅相）記喺手機，有網自動交返現有 pending_confirm；關 App 都唔會冇。④ 執料清單：由今日未完成缺陷計要帶嘅料同數量。待處理工作仍然唔顯示相片。Sheet 單獨已完成、未喺 App 確認，仍然顯示未處理。 */
@@ -16002,13 +16003,15 @@ ehAuto = function () { ehAutoRaw_ecr(); if (cur.view === 'echist' && !ER.busy &&
   '.ecrdet .ecphs{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.ecrfile{text-decoration:none;display:inline-block}.ecrempty{margin:6px 2px;font-size:13px}#ecrq{width:100%;margin-bottom:6px}#ecrdmo{width:100%}';
   document.head.appendChild(st); } catch (e) { } })();
 
-/* ---------- v0.6.497 🔍 尋找相片（FAN：有相嘅屋邨／樓先顯示）----------
-   主頁格「🔍 尋找相片」（#/phsearch）：先揀屋邨（邨／村）→ 再揀樓。
-   兩個下拉都只來自 photo_places（近 PS_MAXD 日「AI 處理」WhatsApp 樹有相嘅地方，包括天台等主題夾）。
-   合約打卡清單唔再塞入去：冇相嘅屋邨、同揀咗屋邨之後冇相嘅樓，都唔出現。
-   唔顯示日期：photo_search 固定掃最近 PS_MAXD（93）日。GAS dual-read 日期／屋邨／樓 同 舊樹屋邨／樓／日期。
-   預設只睇 WhatsApp（src=wa）。「全部樓」同「搵相」照舊。結果按 日期 → 屋邨 → 樓 分組。 */
-const PS_PAGE = 60, PS_FIRST = 24, PS_THB = 12, PS_THB0 = 6, PS_KEEP = 6, PS_MAXD = 93; /* PS_FIRST：第一頁細啲快出；再載入用 PS_PAGE */
+/* ---------- v0.6.595 🔍 尋找相片（預覽：快啲搵到、快啲睇到）----------
+   主頁格「🔍 尋找相片」（#/phsearch）。
+   頂部搜尋：打屋邨、樓、位置或相片名就跨屋邨搵，唔使先揀屋邨。對到唯一一個有相嘅屋邨／樓先收窄；否則用現有 photo_search 嘅 q，唔傳 estate。
+   「最新相片」：唔傳 estate／block／q，列出而家日期範圍入面最近上傳（客戶端再按日期新到舊排）。
+   日期捷徑：今日／近 7 日／近 30 日。預設仍然近 PS_MAXD（93）日；唔再每次搜尋都強制拉返 93 日。
+   揀咗屋邨就即刻列出成個屋邨，唔使再揀樓或者「全部樓」。樓下拉仍然可以再收窄。
+   下拉只來自 photo_places（近 93 日有 WhatsApp 相嘅地方）。縮圖幾批同時載。
+   預設只睇 WhatsApp（src=wa）。第一頁 24，再載入 60。結果按 日期 → 屋邨 → 樓 分組。唔改 GAS。 */
+const PS_PAGE = 60, PS_FIRST = 24, PS_THP = 3, PS_THN = 4, PS_KEEP = 6, PS_MAXD = 93; /* PS_FIRST：第一頁細啲快出；再載入用 PS_PAGE。PS_THP 批縮圖同時載，每批 PS_THN 張 */
 const PS = { f: null, items: [], next: null, busy: false, err: '', errCode: '', old: false, done: false, thumbs: {}, full: new Map(), urls: [], tok: 0, from: '', to: '', idx: -1, hist: false, more: false, places: null, placesBusy: false, placesOld: false, placesErr: '', placesStale: false, fb: null, waitAt: 0, pref: false, ver: '', pageN: PS_FIRST }; /* v0.6.21-test7：places 有結果就唔退回合約全表；fb＝成邨後備 */
 const PS_MSG = {
   bad_action: '公司伺服器（Apps Script）未更新到 v1.19，未有「尋找相片」。Work Order 部署 v1.19 之後就用得，唔使改任何設定。（當日相仍然可以喺 TR-G2／TR-H2「📷 查看當日照片」睇。）',
@@ -16019,7 +16022,7 @@ const PS_MSG = {
 };
 const psErr = e => PS_MSG[e && e.code] || upErrText(e && e.code) || (e && e.message) || '出錯';
 async function psCall(body, ms) { const o = await gasCall(body, ms || 90000); if (!o || !o.ok) { const e = upErr(o && o.error || 'bad_reply'); e.o = o; throw e; } return o; }
-function psDef() { const t = hkDate(); return { from: phAddDay(t, -(PS_MAXD - 1)), to: t, est: '', estT: false, blk: '', blkT: false, tech: '', src: 'wa', q: '', estLooseOk: true }; } /* v0.6.496：預設只 WhatsApp；日期仍固定最近 PS_MAXD 日 */
+function psDef() { const t = hkDate(); return { from: phAddDay(t, -(PS_MAXD - 1)), to: t, est: '', estT: false, blk: '', blkT: false, tech: '', src: 'wa', q: '', find: '', findAsQ: false, latest: false, estLooseOk: true }; } /* v0.6.595：預設仍然近 93 日、只 WhatsApp；find＝頂部跨屋邨搜尋；latest＝最新相片 */
 function psClearMem() { PS.tok++; PS.urls.forEach(u => URL.revokeObjectURL(u)); PS.urls = []; PS.thumbs = {}; PS.full = new Map(); }
 function psWipe() { psClearMem(); PS.items = []; PS.next = null; PS.done = false; PS.err = ''; PS.errCode = ''; PS.fb = null; psBigClose(true); }
 const appDataWipeRaw_ps = appDataWipe;
@@ -16101,8 +16104,93 @@ function psBody(f, lim) {
   if (f.est) { b.estate = f.est; if (f.estT) b.estate_typed = true; else { const d = pkEstDef(f.est); if (d) b.estate_alt = [d.zh, d.en, d.en_official].filter(x => x && x !== f.est); } }
   if (f.blk) { b.block = f.blk; if (f.blkT) b.block_typed = true; else { const d = f.est && !f.estT ? pkEstDef(f.est) : null, n = pkN(f.blk), bb = d && d.blocks.find(x => [x.zh, x.en].some(y => y && pkN(y) === n)); if (bb) b.block_alt = [bb.zh, bb.en].filter(x => x && x !== f.blk); } }
   if (f.blk && f.estLooseOk !== false) b.include_estate = true; /* v0.6.32／GAS v1.30：連未分座；舊伺服器會忽略 */
-  if (f.tech.trim()) b.tech = f.tech.trim(); if (f.q.trim()) b.q = f.q.trim();
+  if (f.tech.trim()) b.tech = f.tech.trim();
+  const q = psQueryText(f);
+  if (q) b.q = q;
   return b;
+}
+/* 頂部搜尋未對到唯一屋邨／樓 → 用 q 跨屋邨。關鍵字欄照舊可以再收窄。 */
+function psQueryText(f) {
+  const a = [];
+  if (f && f.findAsQ && String(f.find || '').trim()) a.push(String(f.find).trim());
+  if (f && String(f.q || '').trim()) a.push(String(f.q).trim());
+  return a.join(' ');
+}
+function psCanSearch(f) {
+  if (!f) return false;
+  if (f.latest) return true;
+  if (String(f.est || '').trim()) return true;
+  if (f.findAsQ && String(f.find || '').trim()) return true;
+  if (String(f.q || '').trim()) return true;
+  return false;
+}
+/* 用 photo_places 已經有相嘅名（唔發明樓名）。唯一對到先收窄；否則交俾 q 跨屋邨。 */
+function psResolveFind(text) {
+  const raw = String(text || '').trim(), n = pkN(raw), none = { est: '', blk: '', asQ: true };
+  if (n.length < 2) return none;
+  const places = PS.places || [], estates = [], blocks = [];
+  places.forEach(e => {
+    if (!psHasPhotos(e)) return;
+    const name = psPlaceNm(e); if (!name) return;
+    const nn = pkN(name), lab = pkN(psPlaceLabel(name));
+    const exact = nn === n || lab === n, part = !exact && (nn.includes(n) || lab.includes(n));
+    if (exact || part) estates.push({ name: name, exact: exact });
+    (e.blocks || []).forEach(b => {
+      if (b && typeof b === 'object' && !psHasPhotos(b)) return;
+      const bn = psPlaceNm(b), nb = pkN(bn);
+      if (nb && nb === n) blocks.push({ est: name, blk: bn });
+    });
+  });
+  const exactEst = estates.filter(e => e.exact);
+  if (exactEst.length === 1 && !blocks.length) return { est: exactEst[0].name, blk: '', asQ: false };
+  if (blocks.length === 1 && !exactEst.length) return { est: blocks[0].est, blk: blocks[0].blk, asQ: false };
+  const partial = estates.filter(e => !e.exact);
+  if (!exactEst.length && !blocks.length && partial.length === 1) return { est: partial[0].name, blk: '', asQ: false };
+  return none;
+}
+function psRunFind() {
+  const f = PS.f; if (!f) return;
+  const text = String(f.find || '').trim();
+  f.find = text;
+  if (!text) return;
+  const hit = psResolveFind(text);
+  f.latest = false; f.findAsQ = !!hit.asQ;
+  if (hit.asQ) { f.est = ''; f.estT = false; f.blk = ''; f.blkT = false; }
+  else { f.est = hit.est; f.estT = false; f.blk = hit.blk || ''; f.blkT = false; delete PK.open.ps_est; delete PK.open.ps_blk; }
+  return psSearch();
+}
+function psOpenLatest() {
+  const f = PS.f; if (!f) return;
+  f.latest = true; f.find = ''; f.findAsQ = false; f.q = ''; f.tech = '';
+  f.est = ''; f.estT = false; f.blk = ''; f.blkT = false;
+  delete PK.open.ps_est; delete PK.open.ps_blk;
+  return psSearch();
+}
+function psRangeKind(f) {
+  const today = hkDate(); if (!f) return '93';
+  if (f.from === today && f.to === today) return '0';
+  if (f.to === today && f.from === phAddDay(today, -6)) return '7';
+  if (f.to === today && f.from === phAddDay(today, -29)) return '30';
+  if (f.to === today && f.from === phAddDay(today, -(PS_MAXD - 1))) return '93';
+  return '';
+}
+function psApplyRange(kind) {
+  const f = PS.f; if (!f) return;
+  const t = hkDate(), back = kind === '0' ? 0 : kind === '7' ? 6 : kind === '30' ? 29 : (PS_MAXD - 1);
+  f.to = t; f.from = phAddDay(t, -back);
+}
+function psOrderLatest(items) {
+  return (items || []).map((x, i) => [x, i]).sort((a, b) => {
+    const d = String(b[0].date || '').localeCompare(String(a[0].date || ''));
+    if (d) return d;
+    const e = String(a[0].estate || '').localeCompare(String(b[0].estate || ''), 'zh-HK');
+    if (e) return e;
+    const bl = String(a[0].block || '').localeCompare(String(b[0].block || ''), 'zh-HK');
+    if (bl) return bl;
+    const h = String(b[0].hkt || '').localeCompare(String(a[0].hkt || ''));
+    if (h) return h;
+    return a[1] - b[1];
+  }).map(x => x[0]);
 }
 /* v0.6.32：而家用緊嘅篩選（空結果／計數用） */
 function psFiltBits(f) {
@@ -16111,8 +16199,10 @@ function psFiltBits(f) {
   if (f.from === today && f.to === today) bits.push('今日');
   else if (f.to === today && f.from === phAddDay(today, -6)) bits.push('近 7 日');
   else if (f.to === today && f.from === phAddDay(today, -29)) bits.push('近 30 日');
-  else if (f.to === today && f.from === phAddDay(today, -(PS_MAXD - 1))) bits.push('全部（' + PS_MAXD + ' 日）');
+  else if (f.to === today && f.from === phAddDay(today, -(PS_MAXD - 1))) bits.push('近 ' + PS_MAXD + ' 日');
   else bits.push((f.from === f.to ? f.from : f.from + '～' + f.to));
+  if (f.latest) bits.push('最新相片');
+  if (f.findAsQ && String(f.find || '').trim()) bits.push('搜尋「' + String(f.find).trim() + '」');
   if (f.est) bits.push(f.estT ? ('地方「' + f.est + '」') : (psPlaceLabel(f.est) || f.est));
   if (f.blk) bits.push(f.blkT ? ('樓「' + f.blk + '」') : f.blk);
   if ((f.tech || '').trim()) bits.push('師傅 ' + f.tech.trim());
@@ -16123,7 +16213,6 @@ function psFiltBits(f) {
 }
 function psClearFilt() { PS.f = psDef(); psWipe(); return psPaint(); }
 function psWidenAll() { const t = hkDate(); PS.f.to = t; PS.f.from = phAddDay(t, -(PS_MAXD - 1)); return psPaint('form'), psSearch(); }
-function psSyncRange(f) { const t = hkDate(); f.to = t; f.from = phAddDay(t, -(PS_MAXD - 1)); return f; }
 function psCheck(f) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(f.from) || !/^\d{4}-\d{2}-\d{2}$/.test(f.to)) { const t = hkDate(); f.from = phAddDay(t, -(PS_MAXD - 1)); f.to = t; }
   if (f.from > f.to) { const sw = f.from; f.from = f.to; f.to = sw; }
@@ -16145,15 +16234,16 @@ function psPrefetch(tok) { /* 第一頁出咗、仲有 next → 閒時背景攞�
   }).catch(() => {}).finally(() => { if (tok === PS.tok) PS.pref = false; });
 }
 async function psSearch(more) {
-  if (PS.busy) return; if ((typeof accLocked === 'function' && accLocked()) || (typeof APPD !== 'undefined' && !APPD.ready)) return;
+  if (PS.busy && more) return; if ((typeof accLocked === 'function' && accLocked()) || (typeof APPD !== 'undefined' && !APPD.ready)) return;
   const c = upCfg(); if (!c.url || !c.pin) { PS.err = '要先喺 ☰ →「⚙️ 上傳設定」填好公司網址同 PIN。'; PS.errCode = 'cfg'; return psPaint(); }
-  psSyncRange(PS.f); const bad = psCheck(PS.f); if (bad) { PS.err = bad; PS.errCode = 'form'; return psPaint(); }
-  if (!more && !(PS.f.est || '').trim()) { PS.err = '請先揀屋邨（邨／村），再揀樓。'; PS.errCode = 'form'; PS.done = false; return psPaint(); }
+  const bad = psCheck(PS.f); if (bad) { PS.err = bad; PS.errCode = 'form'; return psPaint(); }
+  if (!more && !psCanSearch(PS.f) && String(PS.f.find || '').trim()) return psRunFind();
+  if (!more && !psCanSearch(PS.f)) { PS.err = '請打屋邨、樓、位置或相片名，或者揀屋邨，或者開「最新相片」。'; PS.errCode = 'form'; PS.done = false; return psPaint(); }
   if (!more) { psClearMem(); PS.items = []; PS.next = null; PS.done = false; PS.fb = null; PS._pref = null; PS.pref = false; PS.pageN = PS_FIRST; PS.q = JSON.stringify(PS.f); }
   /* 有預取好嘅下一頁 → 即刻用，唔使再等 */
   if (more && PS._pref) {
     const pre = PS._pref; PS._pref = null;
-    PS.items = PS.items.concat(pre.items || []); PS.next = pre.next; PS.done = true; PS.busy = false; PS.more = false;
+    PS.items = PS.items.concat(pre.items || []); if (PS.f && PS.f.latest) PS.items = psOrderLatest(PS.items); PS.next = pre.next; PS.done = true; PS.busy = false; PS.more = false;
     psPaint(); psThumbs(PS.tok); if (PS.next) setTimeout(() => psPrefetch(PS.tok), 400);
     return;
   }
@@ -16177,25 +16267,49 @@ async function psSearch(more) {
         }
       } catch (e2) { /* 後備失敗就沿用原 0 結果 */ }
     }
-    PS.old = false; PS.items = PS.items.concat(o.items || []); PS.next = o.next || null; PS.done = true; PS.from = o.from || PS.f.from; PS.to = o.to || PS.f.to; PS.moreTime = !!o.more_time; PS.elapsed = o.elapsed_ms;
+    PS.old = false; PS.items = PS.items.concat(o.items || []); if (PS.f && PS.f.latest) PS.items = psOrderLatest(PS.items); PS.next = o.next || null; PS.done = true; PS.from = o.from || PS.f.from; PS.to = o.to || PS.f.to; PS.moreTime = !!o.more_time; PS.elapsed = o.elapsed_ms;
   } catch (e) { if (tok !== PS.tok) return; if (e.code === 'bad_action') PS.old = true; PS.err = psErr(e); PS.errCode = e.code || ''; }
   finally { clearInterval(tick); if (tok === PS.tok) PS.busy = false; }
+  if (tok !== PS.tok) return;
   psPaint(); psThumbs(tok);
   if (tok === PS.tok && PS.next && !PS.err) setTimeout(() => psPrefetch(tok), 300);
 }
-async function psThumbs(tok) {
-  const need = PS.items.map(x => x.id).filter(id => PS.thumbs[id] === undefined);
-  let i = 0, first = true;
-  while (i < need.length) {
-    if (tok !== PS.tok || cur.view !== 'phsearch') return;
-    const n = first ? PS_THB0 : PS_THB; first = false;
-    const ids = need.slice(i, i + n); i += ids.length;
-    ids.forEach(id => { PS.thumbs[id] = null; }); let o;
-    try { o = await psCall({ action: 'photo_thumbs', ids }, 90000); }
-    catch (e) { ids.forEach(id => { PS.thumbs[id] = ''; psSetThumb(id); }); if (['offline', 'network', 'timeout'].includes(e.code)) return; continue; }
+async function psThumbBatch(tok, ids) {
+  if (tok !== PS.tok || cur.view !== 'phsearch') return;
+  ids.forEach(id => { if (PS.thumbs[id] === undefined) PS.thumbs[id] = null; });
+  let o;
+  try { o = await psCall({ action: 'photo_thumbs', ids }, 90000); }
+  catch (e) {
     if (tok !== PS.tok) return;
-    (o.items || []).forEach(x => { if (x.base64) { const u = psUrl(x.base64, x.mime); PS.thumbs[x.id] = u; if (x.full) PS.full.set(x.id, u); } else PS.thumbs[x.id] = ''; psSetThumb(x.id); });
+    ids.forEach(id => { PS.thumbs[id] = ''; psSetThumb(id); });
+    if (['offline', 'network', 'timeout'].includes(e.code)) throw e;
+    return;
   }
+  if (tok !== PS.tok) return;
+  const got = {};
+  (o.items || []).forEach(x => {
+    got[x.id] = 1;
+    if (x.base64) { const u = psUrl(x.base64, x.mime); PS.thumbs[x.id] = u; if (x.full) PS.full.set(x.id, u); }
+    else PS.thumbs[x.id] = '';
+    psSetThumb(x.id);
+  });
+  ids.forEach(id => { if (!got[id]) { PS.thumbs[id] = ''; psSetThumb(id); } });
+}
+async function psThumbs(tok) { /* 幾批同時載。下一批唔等上一批完。 */
+  const need = PS.items.map(x => x.id).filter(id => PS.thumbs[id] === undefined);
+  const batches = [];
+  for (let i = 0; i < need.length; i += PS_THN) batches.push(need.slice(i, i + PS_THN));
+  let cursor = 0, stop = false;
+  async function worker() {
+    while (!stop && cursor < batches.length) {
+      if (tok !== PS.tok || cur.view !== 'phsearch') return;
+      const ids = batches[cursor++];
+      try { await psThumbBatch(tok, ids); }
+      catch (e) { stop = true; return; }
+    }
+  }
+  const n = Math.min(PS_THP, batches.length);
+  if (n) await Promise.all(Array.from({ length: n }, () => worker()));
 }
 function psSetThumb(id) {
   const u = PS.thumbs[id]; document.querySelectorAll(`img[data-psid="${CSS.escape(id)}"]`).forEach(im => { const t = im.parentNode;
@@ -16205,13 +16319,18 @@ function psSetThumb(id) {
 const PS_WD = '日一二三四五六';
 const psDay = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); if (!m) return d || ''; const w = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay(); return `${+m[2]}月${+m[3]}號（${PS_WD[w]}）`; };
 function psGoBtn() { return `<button class="btn pri" style="width:100%" data-ps="go" id="psgo" ${PS.busy && !PS.more ? 'disabled' : ''}>${PS.busy && !PS.more ? '搵緊…' : '🔍 搵相'}</button>`; }
+function psDayChips(f) {
+  const k = psRangeKind(f);
+  const b = (v, t) => `<button type="button" class="chip${k === v ? ' on' : ''}" data-ps="range" data-v="${v}">${t}</button>`;
+  return `<div class="psdays" id="psdays"><span class="mut">日期</span>${b('0', '今日')}${b('7', '近 7 日')}${b('30', '近 30 日')}${b('93', '近 93 日')}</div>`;
+}
 function psForm() {
   const f = PS.f;
   const estItems = psEstItems();
   const blkItems = f.est ? psBlkItems(f.est) : [];
   const nPl = estItems.length;
   const estNote = PS.placesBusy && !PS.places ? '<div class="mut psnote">載入緊近 ' + PS_MAXD + ' 日有相嘅屋邨／樓…</div>'
-    : (PS.places ? '<div class="mut psnote">只顯示近 ' + PS_MAXD + ' 日「AI 處理」有 WhatsApp 相嘅屋邨' + (nPl ? '（' + nPl + ' 個）' : '（呢段日子暫時冇）') + '。冇相嘅屋邨／樓唔列出。<a class="jump" href="#" data-ps="places">重新整理</a>' + (PS.placesStale ? ' · 清單可能舊咗' : '') + '</div>'
+    : (PS.places ? '<div class="mut psnote">下拉只顯示近 ' + PS_MAXD + ' 日「AI 處理」有 WhatsApp 相嘅屋邨' + (nPl ? '（' + nPl + ' 個）' : '（呢段日子暫時冇）') + '。冇相嘅屋邨／樓唔列出。<a class="jump" href="#" data-ps="places">重新整理</a>' + (PS.placesStale ? ' · 清單可能舊咗' : '') + '</div>'
     : (PS.placesOld ? '<div class="mut psnote">伺服器未更新 photo_places，暫時列唔到有相嘅屋邨。</div>'
     : (PS.placesErr ? `<div class="mut psnote">載入有相屋邨失敗：${esc(PS.placesErr)} <a class="jump" href="#" data-ps="places">再試</a></div>` : '<div class="mut psnote">載入緊近 ' + PS_MAXD + ' 日有相嘅屋邨／樓…</div>')));
   const est = pkSel('ps_est', estItems, f.est, { ph: nPl || PS.placesBusy || !PS.places ? '— 揀屋邨 —' : '— 近 ' + PS_MAXD + ' 日未有屋邨有相 —', label: '屋邨', id: 'psest', oph: '自己打邨／村名' });
@@ -16219,8 +16338,12 @@ function psForm() {
   const chip = (v, t) => `<button class="chip${f.src === v ? ' on' : ''}" data-ps="src" data-v="${v}">${t}</button>`;
   const bits = psFiltBits(f);
   const filtBar = bits.length ? `<div class="psfilt" id="psfilt"><span class="mut">而家：</span><span class="psfiltbits">${bits.map(x => `<span class="psftag">${esc(x)}</span>`).join('')}</span><button type="button" class="chip" data-ps="clear" id="psclear">🧹 清除篩選</button></div>` : '';
+  const dayOn = psDayChips(f);
   return `<div class="card psform" id="psform">
-    <div class="mut psnote">先揀屋邨，再揀樓。下拉只列出近 ${PS_MAXD} 日有相嘅地方。唔使打關鍵字，亦唔使揀日期——自動搵公司 Drive「AI 處理」入面嘅 WhatsApp 相（日期／屋邨／樓，同舊樹屋邨／樓／日期）。</div>
+    <label class="psfind">搜尋<input id="psfind" data-psf="find" value="${esc(f.find || '')}" placeholder="屋邨、樓、位置或相片名" maxlength="60" autocomplete="off" enterkeyhint="search" aria-label="搜尋屋邨、樓、位置或相片名"></label>
+    <button type="button" class="pslatest${f.latest ? ' on' : ''}" data-ps="latest" id="pslatest"><b>最新相片</b><span>最近上傳，跨屋邨</span></button>
+    ${dayOn}
+    <div class="mut psnote">打上面就可以跨屋邨搵，唔使先揀屋邨。揀咗屋邨就列出成個屋邨。日期預設近 ${PS_MAXD} 日。</div>
     <div class="pkrow"><label>屋邨（邨／村）${est}</label><label>樓${blk}</label></div>
     ${estNote}
     <label class="pschk"><input type="checkbox" data-psf="estLooseOk" id="psestloose" ${f.estLooseOk !== false ? 'checked' : ''}> 揀咗樓都顯示成邨／未分座相</label>
@@ -16228,7 +16351,7 @@ function psForm() {
     <div class="pschips" id="pssrc"><span class="mut">來源</span>${chip('wa', '💬 WhatsApp')}${chip('all', '全部')}${chip('app', '📱 App')}</div>
     ${filtBar}
     ${psGoBtn()}
-    <div class="mut psnote">樓下拉只列呢個屋邨近 ${PS_MAXD} 日有相嘅樓同主題夾（天台／商場／泵房）。冇相嘅樓唔會出現。「全部樓」睇成個屋邨。關鍵字可留空。</div></div>`;
+    <div class="mut psnote">樓下拉只列呢個屋邨近 ${PS_MAXD} 日有相嘅樓同主題夾。揀屋邨唔使再揀樓。「全部樓」仍然可以再撳。關鍵字可留空。</div></div>`;
 }
 function psTile(x, i) {
   const cap = x.src === 'app' ? String(x.name || '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/^App_/, '') : phCap(x.name), th = PS.thumbs[x.id];
@@ -16240,7 +16363,7 @@ function psResults() {
   let h = PS.err && PS.errCode !== 'form' ? `<div class="${['offline', 'network', 'timeout', 'cfg'].includes(PS.errCode) ? 'warnbox' : 'errbox'}" id="pserr">${esc(PS.err)}</div>${PS.errCode !== 'cfg' ? '<button class="btn" style="width:100%" data-ps="retry">🔄 再試</button>' : ''}` : '';
   if (!PS.done) {
     const wait = PS.busy ? '<div class="card mut" id="psload">搵緊「AI 處理」WhatsApp 相…' + (PS.waitAt ? (' ' + Math.max(0, Math.round((Date.now() - PS.waitAt) / 1000)) + ' 秒') : '') + '</div>' : '';
-    const need = !PS.busy && !PS.err ? `<div class="card psnone" id="psneed"><b>${PS.f && PS.f.est ? '再揀樓' : '先揀屋邨，再揀樓'}</b><div class="mut" style="margin-top:6px">${PS.f && PS.f.est ? '揀樓之後會列出呢座喺「AI 處理」入面嘅 WhatsApp 相。想睇成個屋邨，揀「全部樓」或者撳「搵相」。' : '下拉只列出近 ' + PS_MAXD + ' 日有相嘅屋邨同樓。相喺公司 Drive「AI 處理」。'}</div></div>` : '';
+    const need = !PS.busy && !PS.err ? `<div class="card psnone" id="psneed"><b>搵相</b><div class="mut" style="margin-top:6px">打上面嘅搜尋（屋邨、樓、位置或相片名），或者開「最新相片」。揀咗屋邨就列出成個屋邨，唔使再揀樓。下拉只列近 ${PS_MAXD} 日有相嘅地方。</div></div>` : '';
     return h + wait + need;
   }
   const n = PS.items.length, nv = PS.items.filter(x => x.kind === 'video').length;
@@ -16253,8 +16376,9 @@ function psResults() {
   if (!n) {
     const sug = [];
     if (PS.f && PS.f.from !== phAddDay(hkDate(), -(PS_MAXD - 1))) sug.push('<button type="button" class="btn" style="width:100%;margin-top:8px" data-ps="widen">📅 放寬至全部 ' + PS_MAXD + ' 日</button>');
-    if (PS.f && (PS.f.blk || PS.f.q || PS.f.tech || PS.f.src !== 'wa')) sug.push('<button type="button" class="btn" style="width:100%;margin-top:8px" data-ps="clear">🧹 清除樓／關鍵字（保留要再揀屋邨）</button>');
-    return h + `<div class="card psnone" id="psnone"><b>呢個屋邨／樓近 ${PS_MAXD} 日冇合條件嘅 WhatsApp 相</b>
+    if (PS.f && (PS.f.blk || PS.f.q || PS.f.tech || PS.f.find || PS.f.src !== 'wa' || PS.f.latest)) sug.push('<button type="button" class="btn" style="width:100%;margin-top:8px" data-ps="clear">🧹 清除篩選</button>');
+    const noneTitle = PS.f && PS.f.latest ? '呢段日子未有最新相片' : (PS.f && PS.f.findAsQ ? '跨屋邨搵唔到合條件嘅相' : '呢個屋邨／樓喺而家嘅日期範圍搵唔到合條件嘅相');
+    return h + `<div class="card psnone" id="psnone"><b>${noneTitle}</b>
       <div class="mut" style="margin-top:6px">而家篩選：${bits.length ? bits.map(x => esc(x)).join(' · ') : '（無額外篩選）'}</div>
       <ul class="pshint"><li>樓改「全部樓」，或者揀主題夾（天台／商場／泵房）</li><li>開住「成邨／未分座」——相有時未分到座</li><li>房署外用「其他（自己打）」邨名／樓名</li></ul>
       ${sug.join('')}</div>`;
@@ -16276,7 +16400,7 @@ function psMain() { return `${PS.err && PS.errCode === 'form' ? `<div class="err
 function viewPhs() {
   if (!PS.f) PS.f = psDef();
   if (upCfg().url && upCfg().pin && !PS.placesBusy && psPlacesDue()) setTimeout(() => { if (cur.view === 'phsearch') psLoadPlaces(); }, 0);
-  return `<div class="top"><div class="bar"><button data-act="home" aria-label="返主頁">‹ 主頁</button><div class="ttl">🔍 尋找相片<small>揀邨再揀樓 · AI 處理 WhatsApp 相 · 只讀</small></div></div></div><main id="psmain">${psMain()}</main>`;
+  return `<div class="top"><div class="bar"><button data-act="home" aria-label="返主頁">‹ 主頁</button><div class="ttl">🔍 尋找相片<small>搜尋 · 最新相 · 揀邨即睇 · 只讀</small></div></div></div><main id="psmain">${psMain()}</main>`;
 }
 function psPaint(formToo) {
   if (cur.view !== 'phsearch') return; const y = window.scrollY;
@@ -16284,32 +16408,39 @@ function psPaint(formToo) {
   else { const m = $('#psmain'); if (!m) return; const a = document.activeElement, keep = a && a.dataset && a.dataset.psf; if (keep) { const r = $('#psres'); if (r) r.innerHTML = psResults(); const ge = $('#psgo'); if (ge) ge.outerHTML = psGoBtn(); } else m.innerHTML = psMain(); }
   window.scrollTo(0, y);
 }
-PKH.ps_est = (v, how) => { const f = PS.f; if (!f) return;
+PKH.ps_est = (v, how) => { const f = PS.f; if (!f) return; clearTimeout(psFindTimer);
   if (how === 'type') { f.est = v; f.estT = true; return; }
   if (how === 'other') { f.est = ''; f.estT = true; f.blk = ''; f.blkT = false; psWipe(); return psPaint(); }
-  if (how === 'done') { f.est = v; f.estT = !!v; f.blk = ''; f.blkT = false; psWipe(); psPaint(); if (v) return psSearch(); return; }
-  f.est = v; f.estT = false; f.blk = ''; f.blkT = false; psWipe(); psPaint(); };
+  if (how === 'done') { f.est = v; f.estT = !!v; f.blk = ''; f.blkT = false; f.latest = false; f.findAsQ = false; psWipe(); psPaint(); if (v) return psSearch(); return; }
+  f.est = v; f.estT = false; f.blk = ''; f.blkT = false; f.latest = false; f.find = ''; f.findAsQ = false; psWipe(); psPaint(); if (v) return psSearch(); };
 PKH.ps_blk = (v, how) => { const f = PS.f; if (!f) return;
   if (how === 'type') { f.blk = v; f.blkT = true; return; }
   if (how === 'done') { f.blk = v; f.blkT = true; if (f.est) psSearch(); return; }
   if (how === 'other') { f.blk = ''; f.blkT = true; return psPaint('form'); }
   f.blk = v; f.blkT = false; if (f.est) psSearch(); };
+let psFindTimer = 0;
 document.addEventListener('input', e => { const el = e.target; if (!el || !el.dataset || !el.dataset.psf || !PS.f) return;
   if (el.type === 'checkbox') { PS.f[el.dataset.psf] = !!el.checked; return; }
-  PS.f[el.dataset.psf] = el.value; });
+  PS.f[el.dataset.psf] = el.value;
+  if (el.dataset.psf === 'find') { clearTimeout(psFindTimer); const v = el.value; if (!String(v || '').trim()) return; psFindTimer = setTimeout(() => { if (PS.f && PS.f.find === v && cur.view === 'phsearch') psRunFind(); }, 450); } });
 document.addEventListener('change', e => { const el = e.target; if (!el || !el.dataset || !el.dataset.psf || !PS.f) return;
   if (el.type === 'checkbox') { PS.f[el.dataset.psf] = !!el.checked; return psPaint('form'); }
   if (PS.f[el.dataset.psf] === el.value) return; PS.f[el.dataset.psf] = el.value; if (el.type === 'date') psPaint('form'); });
-document.addEventListener('keydown', e => { const el = e.target; if (e.key === 'Enter' && el && el.dataset && (el.dataset.psf === 'q' || el.dataset.psf === 'tech')) { e.preventDefault(); el.blur(); psSearch(); } });
+document.addEventListener('keydown', e => { const el = e.target; if (e.key !== 'Enter' || !el || !el.dataset) return;
+  if (el.dataset.psf === 'find') { e.preventDefault(); clearTimeout(psFindTimer); el.blur(); return psRunFind(); }
+  if (el.dataset.psf === 'q' || el.dataset.psf === 'tech') { e.preventDefault(); el.blur(); return psSearch(); } });
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act="phsearch"]'); if (t && !t.disabled) { const m = $('#modal'); if (m) m.classList.remove('show'); return go('#/phsearch'); }
   const b = e.target.closest('[data-ps]'); if (!b || cur.view !== 'phsearch' || b.closest('#psv')) return; const a = b.dataset.ps;
-  if (a === 'go' || a === 'retry') return psSearch();
+  if (a === 'go') { if (String(PS.f && PS.f.find || '').trim()) return psRunFind(); return psSearch(); }
+  if (a === 'retry') return psSearch();
   if (a === 'more') return psSearch(true);
   if (a === 'places') { e.preventDefault(); return psLoadPlaces(true); }
-  if (a === 'clear') { e.preventDefault(); return psClearFilt(); }
+  if (a === 'clear') { e.preventDefault(); clearTimeout(psFindTimer); return psClearFilt(); }
   if (a === 'widen') { e.preventDefault(); return psWidenAll(); }
-  if (a === 'src') { PS.f.src = b.dataset.v; psPaint('form'); if (PS.f.est) psSearch(); return; }
+  if (a === 'latest') { clearTimeout(psFindTimer); return psOpenLatest(); }
+  if (a === 'range') { clearTimeout(psFindTimer); psApplyRange(b.dataset.v); psPaint('form'); if (psCanSearch(PS.f)) return psSearch(); return; }
+  if (a === 'src') { PS.f.src = b.dataset.v; psPaint('form'); if (psCanSearch(PS.f)) psSearch(); return; }
   if (a === 'big') return psBig(+b.dataset.i);
 });
 /* ----- 大圖 ----- */
@@ -16374,7 +16505,10 @@ viewGrid = function () { return cur.view === 'phsearch' ? viewPhs() : viewGridRa
 window.addEventListener('hashchange', () => { if (cur.view !== 'phsearch') { psBigClose(true); if (PS.urls.length) { PS.items = []; PS.done = false; PS.next = null; psClearMem(); } } });
 if (/^#\/phsearch\b/.test(location.hash)) { try { parseHash(); } catch (e) {} }
 (function () { try { const s = document.createElement('style'); s.textContent =
-  '.psform label{display:block;font-size:13px;color:#555}.psrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}.psrow input{width:100%;box-sizing:border-box;font-size:16px;min-height:44px;margin-top:2px;border:1px solid #d1d5db;border-radius:8px;padding:0 8px}' +
+  '.psform label{display:block;font-size:13px;color:#555}.psfind{margin:0 0 8px}.psfind input{width:100%;box-sizing:border-box;font-size:16px;min-height:48px;margin-top:4px;border:2px solid #1d4ed8;border-radius:10px;padding:0 12px}' +
+  '.pslatest{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:52px;margin:0 0 8px;padding:8px 12px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;font:inherit;color:#0f172a}.pslatest b{font-size:16px}.pslatest span{font-size:12px;color:#64748b}.pslatest.on{border-color:#1d4ed8;background:#eff6ff;box-shadow:0 0 0 1px #1d4ed8 inset}' +
+  '.psdays{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px}.psdays .chip.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}' +
+  '.psrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}.psrow input{width:100%;box-sizing:border-box;font-size:16px;min-height:44px;margin-top:2px;border:1px solid #d1d5db;border-radius:8px;padding:0 8px}' +
   '.pschips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.pschips .chip.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}.psnote{font-size:12px;margin-top:6px}.pscount{margin:12px 2px 4px;font-weight:700}' +
   '.psd{font-size:17px;margin:16px 2px 4px;border-bottom:2px solid #e5e7eb;padding-bottom:4px}.pse{font-size:15px;margin:10px 2px 2px;color:#1e3a8a}.psg h4{font-size:14px;margin:6px 2px;font-weight:700}' +
   '.psgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pstile{position:relative;aspect-ratio:1;border:0;padding:0;border-radius:8px;overflow:hidden;background:#e5e7eb;font:inherit}' +
