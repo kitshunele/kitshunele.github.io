@@ -722,8 +722,9 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.597';
-/* v0.6.597：房署入機清單改簡潔（預覽，未合併、未部署、未改 Apps Script）。仍然按屋邨分組。每項顯示換咗乜或者做過咩，加埋紀錄有嘅位置（樓同具體位置）。長缺陷句只抽原文入面嘅更換／做過短句，位置另計，唔估零件、唔估位置。已過期先出一個「已過期」標記。唔列日期、數量、WO 編號、限期。已入房署仍然係剔選，只記喺呢部手機。待處理工作仍然唔顯示相片。確認完成上限仍然 20。尋找相片唔郁。 */
+const APP_VERSION = '0.6.598';
+/* v0.6.598：房署入機清單唔再列 E call 同 E call 紀錄（預覽，未合併、未部署、未改 Apps Script）。仍然按屋邨分組。保留待處理工作 App 確認完成（包括等候上載）、已剔完或表上 (Done) 的位置、滅火筒「需更換」。每項仍然係換咗乜或做過咩加位置。已過期只留短標記。已入房署剔選只記喺呢部手機。待處理工作仍然唔顯示相片。確認完成上限仍然 20。尋找相片唔郁。 */
+/* v0.6.597：房署入機清單改簡潔。每項顯示換咗乜或者做過咩，加埋紀錄有嘅位置。 */
 /* v0.6.596：房署入機清單預覽。前線按屋邨睇做過嘅事同換過嘅零件。0.6.597 起畫面收短，背後仍然用同一啲紀錄對 Work Order 限期。 */
 /* v0.6.594：待處理工作「確認完成」相片上限由 6 張改做 20 張（PW_CF_MAX）。標籤「最多 N 張」、滿額停「影相／相簿」、toast「最多 N 張相」、同 pending_bad_photo「最多 N 張」都跟呢個數。JPEG／PNG、每張 8MB 唔改。滅火筒仍然 8、單據報銷仍然 20、年檢草稿仍然 15、checklist 提交仍然冇呢度改（伺服器 80）。Apps Script PENDING_MAX_PHOTOS 要一齊改做 20（apps_script/pending_max_photos_20.gs）。呢個預覽未合併、未部署、未改線上 Apps Script。只改 App 仍然會被而家嘅伺服器拒絕。 */
 /* v0.6.593：文職預覽（同一張未合併 PR，未部署、未改 Apps Script）。① 今日完工核對：今日 App 確認完成嘅項，加埋只做咗部分位置、仲有位置未做嘅項。顯示屋邨、大廈、缺陷、已做位置、未做位置、剩餘數量。唔顯示相片。② 部分完成待核：狀態仍然係未處理，但已經有位置剔咗，並列出仲剩幾多。完工後未收錢唔開：Work Order 有已收錢（ses_received）同完工限期，但完工限期係房署限期，唔係實際完工，亦冇「工作已完成」欄，所以唔當完工。待處理工作仍然唔顯示相片。 */
@@ -11895,12 +11896,12 @@ function ecNorm(data) { /* 接受 {records:[…]}／{items|rows|data:[…]}／�
 function ecCache() { try { const c = JSON.parse(localStorage.getItem(LS_ECALL) || 'null'); return c && c.url === upCfg().url ? c : null; } catch (e) { return null; } }
 function ecSave(o) { try { localStorage.setItem(LS_ECALL, JSON.stringify({ url: upCfg().url, at: new Date().toISOString(), file: o.file || {}, generated_at: (o.data && !Array.isArray(o.data) && (o.data.updated || o.data.generated_at)) || '', records: ecNorm(o.data) })); } catch (e) {} }
 async function ecLoad() {
-  if (EC.loading) return; EC.loading = true; EC.err = ''; EC.errCode = ''; if (cur.view === 'ecall' || cur.view === 'halist') render();
+  if (EC.loading) return; EC.loading = true; EC.err = ''; EC.errCode = ''; if (cur.view === 'ecall') render();
   try {
     const o = await dataCall('ecall');
     ecSave(o); EC.live = true;
   } catch (e) { EC.errCode = e.code || ''; EC.err = EC_MSG[e.code] || e.message; }
-  EC.loading = false; if (cur.view === 'ecall' || cur.view === 'halist') render();
+  EC.loading = false; if (cur.view === 'ecall') render();
 }
 function ecAuto() { if (cur.view === 'ecall' && upCfg().url && upCfg().pin && !EC.loading && !EC.live && !EC.err) ecLoad(); }
 function ecRow(x) {
@@ -13558,10 +13559,10 @@ function ehBldSel() {
   return `<select data-eh="bld" id="ehbld" aria-label="大廈" ${e ? '' : 'disabled'}><option value="">全部</option>${e ? e.blds.map(b => `<option value="${esc(b.key)}" ${EH.f.bld === b.key ? 'selected' : ''}>${esc(b.lab)}（${b.n}）</option>`).join('') : ''}</select>`;
 }
 async function ehLoad() {
-  EH.loading = true; EH.err = ''; EH.errCode = ''; if (cur.view === 'echist' || cur.view === 'halist') render();
+  EH.loading = true; EH.err = ''; EH.errCode = ''; if (cur.view === 'echist') render();
   try { const o = await dataCall('ecall_history'); const d = o.data && typeof o.data === 'object' ? o.data : {}; d._file = o.file || null; EH.data = d; EH.live = true; EH.show = EH_PAGE; }
   catch (e) { EH.errCode = e.code || ''; EH.err = EH_MSG[e.code] || (e.code === 'offline' || e.code === 'network' || e.code === 'timeout' ? '手機冇網／連唔到公司伺服器（E call 紀錄要有網先睇到）' : e.message); }
-  EH.loading = false; if (cur.view === 'echist' || cur.view === 'halist') render();
+  EH.loading = false; if (cur.view === 'echist') render();
 }
 function ehAuto() { if (cur.view === 'echist' && upCfg().url && upCfg().pin && !EH.loading && !EH.live && !EH.err) ehLoad(); }
 function ehCard(x) {
@@ -15218,7 +15219,7 @@ function viewOffPart() {
    前線跟住清單，逐條屋邨去電話房署 App 入機同上載。呢版唔影相、唔上傳。
    做過：待處理工作 App「確認完成」（包括等候上載）。未確認但已經有位置剔完／表上 (Done) 的位置另列，標「部分位置」。Sheet 單獨寫已完成、未確認，唔算做過。
    更換：上面呢啲文字如果寫住更換／換咗／需更換，就標更換（煙霧頭、喉轆、模組等都跟原文，唔限滅火筒）。
-   另加：呢部手機同公司 pe_list 入面的滅火筒「需更換」或更換檢查；E call／E call 紀錄入面維修或備註寫住已更換／換咗的項（有 WO 編號就用來對限期）。
+   另加：呢部手機同公司 pe_list 入面的滅火筒「需更換」或更換檢查。v0.6.598 起唔再列 E call 同 E call 紀錄。
    Work Order 清單只用來對編號同完工限期（completion_date＝房署限期）。工單冇「工作已完成」欄，所以唔把每張工單都當成做完。
    執料清單係未完成缺陷要帶的料，唔係做完／換完的紀錄，唔列入。
    限期早過香港今日＝已過期；限期係今日或之後＝未過期。冇編號、清單未讀到、或者編號對唔到＝「未對到 Work Order」。對到但限期唔係日期＝「冇限期」。唔估。
@@ -15350,38 +15351,6 @@ function haPeRows() {
   });
   return rows;
 }
-function haEcTextDone(s) { return /已更換|換咗|換左|更換了/.test(String(s || '')); }
-function haEcRows() {
-  const rows = [];
-  let have = false;
-  try {
-    const ca = typeof ecCache === 'function' ? ecCache() : null;
-    if (ca && Array.isArray(ca.records)) {
-      have = true;
-      ca.records.forEach((x, i) => {
-        const text = [x.fault, x.issue, x.item].map(haTxt).filter(Boolean).join(' · ');
-        if (!haEcTextDone(text + ' ' + haTxt(x.loc))) return;
-        rows.push(haRow({ id: 'ec:' + (x.ref || i), estate: x.estate, block: x.building, spot: x.loc, date: x.date, what: text || x.loc, qty: '', wo: '', src: '更換（E call）' }));
-      });
-    }
-  } catch (e) {}
-  try {
-    if (typeof EH !== 'undefined' && EH.data && typeof ehRecs === 'function') {
-      have = true;
-      ehRecs().forEach((x, i) => {
-        const doneTxt = [x.desc, x.notes, x.fuNote].map(haTxt).filter(Boolean).join(' · ');
-        const job = haTxt(x.desc);
-        if (!(haEcTextDone(doneTxt) || (/更換/.test(job) && !/建議更換/.test(job)))) return;
-        const what = [x.nature, x.desc, x.notes, x.fuNote].map(haTxt).filter(Boolean);
-        const uniq = what.filter((b, n) => what.indexOf(b) === n).join(' · ');
-        const bld = haTxt(x.building || x.bLab), loc = haTxt(x.loc);
-        const spot = loc && loc !== bld && loc !== haTxt(x.estate) ? loc : '';
-        rows.push(haRow({ id: 'eh:' + (x.id || i), estate: x.estate || x.eLab, block: bld, spot: spot, date: x.date, what: uniq, qty: '', wo: x.wo, src: '更換（E call 紀錄）' }));
-      });
-    }
-  } catch (e) {}
-  return { have: have, rows: rows };
-}
 function haBrief(what) {
   const s = haTxt(what).replace(/\s+/g, ' ').trim();
   if (!s) return '（未寫做過咩）';
@@ -15425,7 +15394,8 @@ function haSampleRows() {
     row('sample:2', '（樣本）甲邨', '2座', '天台泵房', '更換喉轆', 'ok', 20),
     row('sample:3', '（樣本）乙邨', '3座', '地下消防控制室', '更換 Ziton module', 'nomatch', 0),
     row('sample:4', '（樣本）乙邨', '4座', '4樓喉轆箱', '更換龍頭同撳手', 'nodeadline', 0),
-    row('sample:5', '（樣本）乙邨', '3座', '地下控制室', '復位火警鐘', 'ok', 20)
+    row('sample:5', '（樣本）乙邨', '3座', '地下控制室', '復位火警鐘', 'ok', 20),
+    row('sample:6', '（樣本）甲邨', '5座', '天台', '更換滅火筒', 'ok', 20)
   ];
 }
 function haSampleDue(r, today) {
@@ -15437,25 +15407,23 @@ function haPack() {
   const today = hkDate();
   const pw = haPwRows();
   const pe = haPeRows();
-  const ec = haEcRows();
-  const real = pw.rows.concat(pe, ec.rows);
+  const real = pw.rows.concat(pe);
   const c = upCfg();
   const woCa = typeof woCache === 'function' ? woCache() : null;
   const woReady = !!(woCa && Array.isArray(woCa.records));
   const pin = !!(c.url && c.pin);
   const pendingPw = pin && !pw.have && !PW.err;
   const pendingWo = pin && !woReady && !WO.err;
-  const pendingEc = pin && !ec.have && !EC.err && !(typeof EH !== 'undefined' && EH.data) && !EH.err;
   const pendingPe = pin && HA.pe == null && !HA.peErr;
-  const loading = PW.loading || WO.loading || EC.loading || (typeof EH !== 'undefined' && EH.loading) || HA.peBusy;
-  const waiting = (pendingPw || pendingWo || pendingEc || pendingPe || loading) && !real.length;
-  const sample = !waiting && !real.length && !pw.have && !ec.have && HA.pe == null;
+  const loading = PW.loading || WO.loading || HA.peBusy;
+  const waiting = (pendingPw || pendingWo || pendingPe || loading) && !real.length;
+  const sample = !waiting && !real.length && !pw.have && HA.pe == null;
   const ticks = haTicks();
   const rows = (sample ? haSampleRows() : real).map(r => {
     const due = r.sample ? haSampleDue(r, today) : haDueOf(r, today, woReady, woCa && woCa.records);
     return Object.assign({}, r, { ticked: !!ticks[r.id], due: due });
   });
-  return { today: today, rows: rows, sample: sample, waiting: waiting, woReady: woReady, pwErr: PW.err || '', woErr: WO.err || '', ecErr: (EC.err || (typeof EH !== 'undefined' && EH.err) || ''), peErr: HA.peErr || '' };
+  return { today: today, rows: rows, sample: sample, waiting: waiting, woReady: woReady, pwErr: PW.err || '', woErr: WO.err || '', peErr: HA.peErr || '' };
 }
 function haShow(rows) {
   if (HA.f === 'late') return rows.filter(r => r.due && r.due.kind === 'late');
@@ -15505,18 +15473,14 @@ function haAuto() {
   const c = upCfg(); if (!c.url || !c.pin) return;
   if (!PW.loading && !PW.live && !PW.err) pwLoad();
   if (!WO.loading && !WO.live && !WO.err) woLoad();
-  if (!EC.loading && !EC.live && !EC.err) ecLoad();
-  if (typeof EH !== 'undefined' && !EH.loading && !EH.live && !EH.err) ehLoad();
   if (HA.pe == null && !HA.peBusy && !HA.peErr) haPeCloud();
 }
 function haReload() {
   const c = upCfg();
   if (!c.url || !c.pin) { toast('未設定上傳網址／PIN，未讀到公司紀錄', 3200); return render(); }
   PW.live = false; PW.err = ''; WO.live = false; WO.err = '';
-  EC.live = false; EC.err = '';
-  if (typeof EH !== 'undefined') { EH.live = false; EH.err = ''; EH.data = null; }
   HA.pe = null; HA.peErr = '';
-  pwLoad(); woLoad(); ecLoad(); if (typeof ehLoad === 'function') ehLoad(); haPeCloud();
+  pwLoad(); woLoad(); haPeCloud();
 }
 function viewHaList() {
   const p = haPack();
@@ -15524,9 +15488,9 @@ function viewHaList() {
   const chip = (v, t) => `<button class="chip ${HA.f === v ? 'cur' : ''}" data-act="hafilt" data-v="${v}">${t}</button>`;
   const intro = `<div class="hachips" id="hafilt">${chip('open', '未入房署')}${chip('all', '全部')}${chip('late', '已過期')}</div>`;
   if (p.waiting) return head + `<main>${intro}<div class="card mut" id="hawait">載入緊…</div></main>`;
-  const err = [p.pwErr, p.woErr, p.ecErr, p.peErr].filter(Boolean);
+  const err = [p.pwErr, p.woErr, p.peErr].filter(Boolean);
   const errHtml = err.length ? `<div class="warnbox" id="haerr">${esc(err.join(' '))}</div>` : '';
-  const sampleHtml = p.sample ? '<div class="warnbox" id="hasample">預覽樣本。下面係（樣本），唔係真實屋邨。</div>' : '';
+  const sampleHtml = p.sample ? '<div class="warnbox" id="hasample">預覽樣本。清單唔包括 E call。下面係（樣本），唔係真實屋邨。</div>' : '';
   const shown = haShow(p.rows);
   let body = '';
   if (!p.rows.length) body = '<div class="card mut" id="hanone">未有已做或已換嘅紀錄。</div>';
