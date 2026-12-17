@@ -722,7 +722,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.594';
+const APP_VERSION = '0.6.596';
+/* v0.6.596：房署入機清單預覽（未合併、未部署、未改 Apps Script）。前線按屋邨睇做過嘅事同換過嘅零件，再自己去電話房署 App 入機同上載。每行有日期、樓、做過／更換、數量（有先顯示）、Work Order 編號（有編號先對）、完工限期、以及限期對香港今日係已過期定未過期。對唔到顯示「未對到 Work Order」；對到但冇限期顯示「冇限期」。唔估限期、唔影相、唔上載。已入房署只記喺呢部手機。待處理工作仍然唔顯示相片。確認完成上限仍然 20。尋找相片唔郁。 */
 /* v0.6.594：待處理工作「確認完成」相片上限由 6 張改做 20 張（PW_CF_MAX）。標籤「最多 N 張」、滿額停「影相／相簿」、toast「最多 N 張相」、同 pending_bad_photo「最多 N 張」都跟呢個數。JPEG／PNG、每張 8MB 唔改。滅火筒仍然 8、單據報銷仍然 20、年檢草稿仍然 15、checklist 提交仍然冇呢度改（伺服器 80）。Apps Script PENDING_MAX_PHOTOS 要一齊改做 20（apps_script/pending_max_photos_20.gs）。呢個預覽未合併、未部署、未改線上 Apps Script。只改 App 仍然會被而家嘅伺服器拒絕。 */
 /* v0.6.593：文職預覽（同一張未合併 PR，未部署、未改 Apps Script）。① 今日完工核對：今日 App 確認完成嘅項，加埋只做咗部分位置、仲有位置未做嘅項。顯示屋邨、大廈、缺陷、已做位置、未做位置、剩餘數量。唔顯示相片。② 部分完成待核：狀態仍然係未處理，但已經有位置剔咗，並列出仲剩幾多。完工後未收錢唔開：Work Order 有已收錢（ses_received）同完工限期，但完工限期係房署限期，唔係實際完工，亦冇「工作已完成」欄，所以唔當完工。待處理工作仍然唔顯示相片。 */
 /* v0.6.592：前線四項預覽（未部署、未改 Apps Script）。① 待處理工作可以逐個位置剔完成：剔咗劃刪除線，位置留低唔刪，剩餘數量跟未剔位置計，數量有單位（例如 set）就保留。成項仍然要「確認完成」先顯示已完成。位置剔暫存呢部手機，畫面標明預覽。② 今日要做：用消防檢日曆查詢今日嘅屋邨，一齊顯示嗰啲屋邨未完成缺陷。③ 冇網確認完成（連而家流程要嘅相）記喺手機，有網自動交返現有 pending_confirm；關 App 都唔會冇。④ 執料清單：由今日未完成缺陷計要帶嘅料同數量。待處理工作仍然唔顯示相片。Sheet 單獨已完成、未喺 App 確認，仍然顯示未處理。 */
@@ -2800,6 +2801,7 @@ function parseHash() {
   else if (/^#\/parts\b/.test(location.hash)) cur = { view: 'parts', id: null, step: null }; /* v0.6.592 執料清單 */
   else if (/^#\/offdone\b/.test(location.hash)) cur = { view: 'offdone', id: null, step: null }; /* v0.6.593 今日完工核對 */
   else if (/^#\/offpart\b/.test(location.hash)) cur = { view: 'offpart', id: null, step: null }; /* v0.6.593 部分完成待核 */
+  else if (/^#\/halist\b/.test(location.hash)) cur = { view: 'halist', id: null, step: null }; /* v0.6.596 房署入機清單 */
   else if (/^#\/pend\b/.test(location.hash)) { const pm = location.hash.match(/^#\/pend\/(.+)$/); cur = { view: 'pend', id: pm ? decodeURIComponent(pm[1]) : null, step: null }; } /* v0.6.10.1 🛠️ 待處理工作 */
   else if (/^#\/clock\b/.test(location.hash)) cur = { view: 'clock', id: null, step: null };
   else if (/^#\/bldg\b/.test(location.hash)) cur = { view: 'bldg', id: null, step: null }; /* v0.6.14 🏢 樓宇資料 */
@@ -2810,7 +2812,7 @@ function parseHash() {
   else cur = { view: 'grid', id: null, step: null }; /* v0.6.4 KitShun 主頁（功能格） */
   if (cur.view !== 'lookup') lkReset(); // 查閱紀錄只留喺記憶體，離開就清
 }
-window.addEventListener('hashchange', () => { Store.flush(); parseHash(); if (cur.view !== 'ecall') { EC.live = false; EC.err = ''; } if (cur.view !== 'wo') { WO.live = false; WO.err = ''; WO.perr = ''; WO.show = WO_PAGE; woPriceOff(); } if (cur.view !== 'clock') ckReset(); if (cur.view !== 'sched') { SC.live = false; SC.err = ''; } if (cur.view !== 'echist') { EH.err = ''; EH.show = EH_PAGE; if (typeof EH !== 'undefined') { EH.det = null; EH.fold = null; EH.ferr = ''; EH.ferrCode = ''; EH.thumbs = {}; } } if (cur.view !== 'pend') { PW.live = false; PW.err = ''; PW.y = null; } render(true); if ((typeof accLocked === 'function' && accLocked()) || (typeof APPD !== 'undefined' && !APPD.ready)) return; lkAuto(); ecAuto(); woAuto(); scAuto(); ehAuto(); pwAuto(); tdAuto(); offAuto(); });
+window.addEventListener('hashchange', () => { Store.flush(); parseHash(); if (cur.view !== 'ecall') { EC.live = false; EC.err = ''; } if (cur.view !== 'wo') { WO.live = false; WO.err = ''; WO.perr = ''; WO.show = WO_PAGE; woPriceOff(); } if (cur.view !== 'clock') ckReset(); if (cur.view !== 'sched') { SC.live = false; SC.err = ''; } if (cur.view !== 'echist') { EH.err = ''; EH.show = EH_PAGE; if (typeof EH !== 'undefined') { EH.det = null; EH.fold = null; EH.ferr = ''; EH.ferrCode = ''; EH.thumbs = {}; } } if (cur.view !== 'pend') { PW.live = false; PW.err = ''; PW.y = null; } render(true); if ((typeof accLocked === 'function' && accLocked()) || (typeof APPD !== 'undefined' && !APPD.ready)) return; lkAuto(); ecAuto(); woAuto(); scAuto(); ehAuto(); pwAuto(); tdAuto(); offAuto(); haAuto(); });
 
 /* ---------- render ---------- */
 /* v0.6.133：消防檢查核對表（view=rec）每頁記住 scroll；key = 紀錄id|步驟（含 FSD-…）
@@ -2927,7 +2929,7 @@ function render(toTop) {
   const keep = toTop ? null : recScrollCapture(); /* 同頁重畫（揀答案等）：記住 haslive pane＋window */
   const LK = typeof accLocked === 'function' && accLocked() && cur.view !== 'accmgr'; /* v0.6.14.3 未批准：任何 hash 都只顯示鎖住頁 */
   const LD = !LK && typeof APPD !== 'undefined' && !APPD.ready && cur.view !== 'accmgr'; /* v0.6.15 未有公司資料：載入資料中／錯誤＋再試 */
-  $('#app').innerHTML = LK ? viewLock() : LD ? viewDataLoad() : cur.view === 'wait' ? viewGrid() : cur.view === 'rec' ? viewRec(Store.get(cur.id)) : cur.view === 'lookup' ? viewLookup() : cur.view === 'ecall' ? viewEcall() : cur.view === 'echist' ? viewEchist() : cur.view === 'wo' ? viewWo() : cur.view === 'clock' ? viewClock() : cur.view === 'sched' ? viewSched() : cur.view === 'today' ? viewToday() : cur.view === 'parts' ? viewParts() : cur.view === 'offdone' ? viewOffDone() : cur.view === 'offpart' ? viewOffPart() : cur.view === 'pend' ? viewPend() : cur.view === 'bldg' ? viewBldg() : cur.view === 'wait' ? viewWait() : cur.view === 'accmgr' ? viewAccMgr() : cur.view === 'home' ? viewHome() : viewGrid();
+  $('#app').innerHTML = LK ? viewLock() : LD ? viewDataLoad() : cur.view === 'wait' ? viewGrid() : cur.view === 'rec' ? viewRec(Store.get(cur.id)) : cur.view === 'lookup' ? viewLookup() : cur.view === 'ecall' ? viewEcall() : cur.view === 'echist' ? viewEchist() : cur.view === 'wo' ? viewWo() : cur.view === 'clock' ? viewClock() : cur.view === 'sched' ? viewSched() : cur.view === 'today' ? viewToday() : cur.view === 'parts' ? viewParts() : cur.view === 'offdone' ? viewOffDone() : cur.view === 'offpart' ? viewOffPart() : cur.view === 'halist' ? viewHaList() : cur.view === 'pend' ? viewPend() : cur.view === 'bldg' ? viewBldg() : cur.view === 'wait' ? viewWait() : cur.view === 'accmgr' ? viewAccMgr() : cur.view === 'home' ? viewHome() : viewGrid();
   /* v0.6.259：待處理工作詳情→清單還原 PW.y（含系統返回）；用完清走，避免之後由主頁再入誤跳 */
   /* v0.6.345：rec 用 {w,f,p}；pend 仍係 window Y */
   if (cur.view === 'rec' && toTop) {
@@ -3010,6 +3012,8 @@ const TILES = [
   { act: 'offdone', icon: '🗂️', name: '今日完工核對', sub: '文職：今日確認完成同部分位置已做' },
   { act: 'offpart', icon: '🔍', name: '部分完成待核', sub: '文職：未處理但已有位置剔咗' },
   { act: 'wo', icon: '📑', name: 'Work Order 查詢', sub: '搵 WO、帳單狀態' },
+  { act: 'halist', icon: '📋', name: '房署入機清單', sub: '按屋邨：做過／換過、Work Order 限期',
+    note: () => { try { const p = haPack(); if (p.sample) return '預覽樣本'; const n = p.rows.filter(r => !r.ticked).length; return n ? n + ' 項未入房署' : ''; } catch (e) { return ''; } } },
   { act: 'pend', icon: '🛠️', name: '待處理工作', sub: 'Defect list、按屋邨睇',
     note: () => { const n = pwCount(pwCache()); const q = typeof pwqSlim === 'function' ? pwqSlim().length : 0; return [n ? `${n} 項未處理／跟進中` : '', q ? `${q} 項等候上載` : ''].filter(Boolean).join(' · '); } },
   /* v0.6.14 FAN：拎走「E call 待跟進」格（「E call 紀錄」已經有 📌 待跟進）；#/ecall 頁仲喺度（舊連結照用） */
@@ -12050,10 +12054,10 @@ window.addEventListener('pagehide', () => woPriceOff());
 function woCache() { try { const c = JSON.parse(localStorage.getItem(LS_WO) || 'null'); return c && c.url === upCfg().url ? c : null; } catch (e) { return null; } }
 function woSave(o) { try { localStorage.setItem(LS_WO, JSON.stringify({ url: upCfg().url, at: new Date().toISOString(), file: o.file || {}, updated: (o.data && !Array.isArray(o.data) && o.data.updated) || '', records: woNorm(o.data) })); } catch (e) { toast('手機儲存空間唔夠，冇網時未必睇得到', 3000); } }
 async function woLoad() {
-  if (WO.loading) return; WO.loading = true; WO.err = ''; WO.errCode = ''; if (cur.view === 'wo') render();
+  if (WO.loading) return; WO.loading = true; WO.err = ''; WO.errCode = ''; if (cur.view === 'wo' || cur.view === 'halist') render();
   try { const o = await dataCall('workorders'); woSave(o); WO.live = true; }
   catch (e) { WO.errCode = e.code || ''; WO.err = WO_MSG[e.code] || e.message; }
-  WO.loading = false; if (cur.view === 'wo') render();
+  WO.loading = false; if (cur.view === 'wo' || cur.view === 'halist') render();
 }
 function woAuto() { if (cur.view === 'wo' && upCfg().url && upCfg().pin && !WO.loading && !WO.live && !WO.err) woLoad(); }
 /* v0.6.3：真資料屋邨係英文 → 用 App 屋邨清單配返中文（顯示＋可以用中文搜尋） */
@@ -13904,7 +13908,7 @@ function pwCache() { try { const c = JSON.parse(localStorage.getItem(LS_PW) || '
   const cf = pwCfAll(); (c.recs || []).forEach(x => { pwOverlay(x, cf[x.id]); if (typeof pwQueueOverlay === 'function') pwQueueOverlay(x); });
   return c; } catch (e) { return null; } }
 function pwSave(o) { try { localStorage.setItem(LS_PW, JSON.stringify(Object.assign({ url: upCfg().url, at: new Date().toISOString(), file: o.file || {} }, pwNorm(o.data)))); } catch (e) { toast('手機儲存空間唔夠，冇網時未必睇得到', 3000); } }
-const pwViewOn = () => cur.view === 'pend' || cur.view === 'today' || cur.view === 'parts' || cur.view === 'offdone' || cur.view === 'offpart';
+const pwViewOn = () => cur.view === 'pend' || cur.view === 'today' || cur.view === 'parts' || cur.view === 'offdone' || cur.view === 'offpart' || cur.view === 'halist';
 async function pwLoad() {
   if (PW.loading) return; PW.loading = true; PW.err = ''; PW.errCode = ''; if (pwViewOn()) render();
   try { const o = await dataCall('pending_work'); pwSave(o); PW.live = true; PW.liveAt = Date.now(); await pwLoadCf(); }
@@ -15209,6 +15213,188 @@ function viewOffPart() {
   return head + `<main>${PW.err ? `<div class="errbox">${esc(PW.err)}</div>` : ''}<div class="card tdtop"><b>未處理，但已有位置完成</b><div class="mut">成項仍然顯示未處理（包括 Sheet 單獨寫已完成、未喺 App 確認）。已做位置同剩餘數量喺下面。唔使逐項打開。呢版唔顯示相片。</div><button class="btn" style="width:100%;margin-top:8px" data-act="offdone">🗂️ 今日完工核對</button><button class="btn" style="width:100%;margin-top:6px" data-act="offreload">🔄 重新載入</button></div>${body}</main>`;
 }
 
+/* ---------- v0.6.596 📋 房署入機清單（預覽）----------
+   前線跟住清單，逐條屋邨去電話房署 App 入機同上載。呢版唔影相、唔上傳。
+   做過：待處理工作入面，只有 App「確認完成」（包括呢部手機等候上載）先列入。Sheet 單獨寫已完成、未確認，唔算做過。
+   更換：呢部手機滅火筒檢查剔咗「需更換」嘅筒（一筒一項，數量 1）。唔顯示筒身編號。
+   Work Order：只用項目上已有嘅 works_order／WO 編號，對現有 workorders 清單（只讀）。
+   完工限期用 Work Order 嘅 completion_date（房署限期，唔係實際做完嗰日）。
+   限期早過香港今日＝已過期；限期係今日或之後＝未過期。冇編號、清單未讀到、或者編號對唔到＝「未對到 Work Order」。對到但限期唔係日期＝「冇限期」。唔估。
+   「已入房署」只寫呢部手機（localStorage）。公司伺服器未有呢個欄，呢個預覽唔部署 Apps Script。
+   讀唔到公司待處理工作、又冇本地更換紀錄時，先顯示標明（樣本）嘅行。 */
+const LS_HA = 'fsapp20259005.haentry.v1';
+const HA = { f: 'open' };
+(function () { try { const s = document.createElement('style'); s.textContent =
+  '.haest{margin:16px 2px 6px;font-size:20px;font-weight:800;line-height:1.25}.haest small{display:block;font-weight:600;color:#5b6b80;font-size:14px;margin-top:2px}' +
+  '.hacard{padding:0;overflow:hidden}.harow{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:#fff;padding:12px 12px;font:inherit;color:inherit}' +
+  '.harow input{width:28px;height:28px;margin-top:2px;flex:none}.harow.on{background:#f0fdf4}.habody{flex:1;min-width:0}' +
+  '.habody b{font-size:17px}.hameta{font-size:15px;margin-top:3px;word-break:break-word}.halate{color:#9c0006;font-weight:800}.haok{color:#006100;font-weight:800}' +
+  '.hachips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}';
+  document.head.appendChild(s); } catch (e) {} })();
+function haTicks() { try { const c = JSON.parse(localStorage.getItem(LS_HA) || 'null'); return c && c.items && typeof c.items === 'object' ? c.items : {}; } catch (e) { return {}; } }
+function haTicked(id) { return !!haTicks()[id]; }
+function haTickSet(id, on) {
+  if (!id) return;
+  const items = haTicks();
+  if (on) items[id] = { at: new Date().toISOString() }; else delete items[id];
+  try { localStorage.setItem(LS_HA, JSON.stringify({ at: new Date().toISOString(), items: items })); } catch (e) { toast('手機儲存空間唔夠，已入房署可能記唔低', 3000); }
+}
+function haDueState(deadline, today) {
+  const d = String(deadline || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return 'nodeadline';
+  return d < String(today || '') ? 'late' : 'ok';
+}
+function haFindWo(num, records) {
+  const n = typeof woNum === 'function' ? woNum(num) : String(num || '').toLowerCase().replace(/[\s\-\/]/g, '');
+  if (!n) return null;
+  return (records || []).find(w => w && (typeof woNum === 'function' ? woNum(w.wo) : String(w.wo || '').toLowerCase().replace(/[\s\-\/]/g, '')) === n) || null;
+}
+function haDueOf(row, today, woReady, records) {
+  const num = String(row.wo || '').trim();
+  if (!num) return { kind: 'nomatch', why: 'nowo', deadline: '', woText: '' };
+  if (!woReady) return { kind: 'nomatch', why: 'nolist', deadline: '', woText: num };
+  const hit = haFindWo(num, records);
+  if (!hit) return { kind: 'nomatch', why: 'miss', deadline: '', woText: num };
+  const st = haDueState(hit.done, today);
+  return { kind: st, why: '', deadline: st === 'nodeadline' ? '' : String(hit.done || '').trim(), woText: hit.wo || num };
+}
+function haPwRows() {
+  const ca = typeof pwCache === 'function' ? pwCache() : null;
+  if (!ca || !Array.isArray(ca.recs)) return { have: false, rows: [] };
+  const rows = [];
+  ca.recs.forEach(x => {
+    if (!x || !pwItemDone(x)) return;
+    const cf = x.cf || {};
+    const raw = String(cf.completed_date || cf.completed_hkt || '').slice(0, 10);
+    const what = [x.defect || x.type || '', x.loc || ''].filter(Boolean).join(' · ');
+    rows.push({
+      id: 'pw:' + x.id, sample: false, estate: String(x.est || '').trim() || '（未寫屋邨）', block: String(x.house || '').trim(),
+      date: /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : '', what: what || '（未寫做過咩）', qty: String(x.qty || '').trim(), wo: String(x.wo || '').trim(),
+      src: x.qpend ? '做過（等候上載）' : '做過'
+    });
+  });
+  return { have: true, rows: rows };
+}
+function haPeRows() {
+  let recs = {};
+  try { recs = typeof pecRecsAll === 'function' ? pecRecsAll() : {}; } catch (e) { recs = {}; }
+  const rows = [];
+  Object.keys(recs || {}).forEach(rid => {
+    const s = recs[rid]; if (!s || !s.rows || typeof s.rows !== 'object') return;
+    Object.keys(s.rows).forEach(k => {
+      const row = s.rows[k] || {};
+      if (row.removed || !(typeof pecHasRepl === 'function' && pecHasRepl(row))) return;
+      const bit = [row.kind, row.loc].map(v => String(v || '').trim()).filter(Boolean).join(' · ');
+      const raw = String(s.date || '').trim();
+      rows.push({
+        id: 'pe:' + rid + ':' + k, sample: false, estate: String(s.estate || '').trim() || '（未寫屋邨）', block: String(s.block || '').trim(),
+        date: /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : '', what: bit ? '更換滅火筒 · ' + bit : '更換滅火筒', qty: '1', wo: '', src: '更換'
+      });
+    });
+  });
+  return rows;
+}
+function haSampleRows() {
+  const row = (id, estate, block, what, qty, wo, due) => ({ id: id, sample: true, sampleDue: due, estate: estate, block: block, date: '（樣本）', what: what, qty: qty, wo: wo, src: '（樣本）' });
+  return [
+    row('sample:1', '（樣本）樣本邨', 'A座（樣本）', '做過一件事（樣本）', '1（樣本）', '（樣本，冇真實編號）', 'late'),
+    row('sample:2', '（樣本）樣本邨', 'B座（樣本）', '更換零件（樣本）', '2（樣本）', '（樣本，冇真實編號）', 'ok'),
+    row('sample:3', '（樣本）第二邨', 'C座（樣本）', '做過一件事（樣本）', '', '', 'nomatch'),
+    row('sample:4', '（樣本）第二邨', 'D座（樣本）', '更換配件（樣本）', '', '（樣本，冇真實編號）', 'nodeadline')
+  ];
+}
+function haPack() {
+  const today = hkDate();
+  const pw = haPwRows();
+  const pe = haPeRows();
+  const real = pw.rows.concat(pe);
+  const c = upCfg();
+  const woCa = typeof woCache === 'function' ? woCache() : null;
+  const woReady = !!(woCa && Array.isArray(woCa.records));
+  const pendingPw = !!(c.url && c.pin && !pw.have && !PW.err);
+  const pendingWo = !!(c.url && c.pin && !woReady && !WO.err);
+  const waiting = (pendingPw || pendingWo || PW.loading || WO.loading) && !real.length;
+  const sample = !waiting && !real.length && !pw.have && !pe.length;
+  const ticks = haTicks();
+  const rows = (sample ? haSampleRows() : real).map(r => {
+    const due = r.sample ? { kind: r.sampleDue, why: r.sampleDue === 'nomatch' ? 'nowo' : '', deadline: (r.sampleDue === 'late' || r.sampleDue === 'ok') ? '（樣本限期）' : '', woText: r.wo || '' } : haDueOf(r, today, woReady, woCa && woCa.records);
+    return Object.assign({}, r, { ticked: !!ticks[r.id], due: due });
+  });
+  return { today: today, rows: rows, sample: sample, waiting: waiting, pwHave: pw.have, woReady: woReady, pwErr: PW.err || '', woErr: WO.err || '' };
+}
+function haShow(rows) {
+  if (HA.f === 'late') return rows.filter(r => r.due && r.due.kind === 'late');
+  if (HA.f === 'all') return rows;
+  return rows.filter(r => !r.ticked);
+}
+function haGroups(rows) {
+  const map = new Map();
+  rows.forEach(r => { const k = r.estate || '（未寫屋邨）'; if (!map.has(k)) map.set(k, []); map.get(k).push(r); });
+  const groups = [...map.entries()].map(([estate, list]) => ({ estate: estate, rows: list }));
+  groups.sort((a, b) => String(a.estate).localeCompare(String(b.estate), 'zh-HK'));
+  groups.forEach(g => g.rows.sort((a, b) => {
+    const la = a.due && a.due.kind === 'late' ? 0 : 1, lb = b.due && b.due.kind === 'late' ? 0 : 1;
+    if (la !== lb) return la - lb;
+    return String(b.date || '').localeCompare(String(a.date || '')) || String(a.block || '').localeCompare(String(b.block || ''), 'zh-HK');
+  }));
+  return groups;
+}
+function haStatusHtml(due, sample) {
+  const tag = sample ? '（樣本）' : '';
+  if (!due || due.kind === 'nomatch') return `<span class="badge wona">未對到 Work Order${tag}</span>`;
+  if (due.kind === 'nodeadline') return `<span class="badge wona">冇限期${tag}</span>`;
+  if (due.kind === 'late') return `<span class="badge pwa">已過期${tag}</span>`;
+  return `<span class="badge pwc">未過期${tag}</span>`;
+}
+function haRowHtml(r) {
+  const due = r.due || { kind: 'nomatch', woText: '', deadline: '' };
+  const woLine = due.woText ? 'WO ' + due.woText : 'WO：未有編號';
+  let dead = '完工限期：未對到 Work Order';
+  if (due.kind === 'late' || due.kind === 'ok') dead = '完工限期 ' + (due.deadline || '—') + (r.sample ? '' : '（房署限期）');
+  else if (due.kind === 'nodeadline') dead = '完工限期：冇限期';
+  else if (due.why === 'nolist') dead = '完工限期：未讀到 Work Order 清單';
+  const qty = r.qty ? '數量 ' + r.qty : '數量：未有';
+  const when = r.date ? '日期 ' + r.date : '日期：未有';
+  const blk = r.block ? '樓 ' + r.block : '樓：未有';
+  return `<label class="harow${r.ticked ? ' on' : ''}"><input type="checkbox" data-ha="tick" data-id="${esc(r.id)}" ${r.ticked ? 'checked' : ''} aria-label="已入房署"><span class="habody"><b>${esc(r.what)}</b><div class="hameta">${esc(when)} · ${esc(blk)}</div><div class="hameta">${esc(qty)} · ${esc(r.src)}</div><div class="hameta">${esc(woLine)}</div><div class="hameta ${due.kind === 'late' ? 'halate' : due.kind === 'ok' ? 'haok' : ''}">${esc(dead)} ${haStatusHtml(due, r.sample)}</div>${r.ticked ? '<div class="hameta haok">已入房署（只記喺呢部手機）</div>' : '<div class="hameta">未入房署</div>'}</span></label>`;
+}
+function haAuto() {
+  if (cur.view !== 'halist') return;
+  const c = upCfg(); if (!c.url || !c.pin) return;
+  if (!PW.loading && !PW.live && !PW.err) pwLoad();
+  if (!WO.loading && !WO.live && !WO.err) woLoad();
+}
+function haReload() {
+  const c = upCfg();
+  if (!c.url || !c.pin) { toast('未設定上傳網址／PIN，未讀到公司紀錄', 3200); return render(); }
+  PW.live = false; PW.err = ''; WO.live = false; WO.err = '';
+  pwLoad(); woLoad();
+}
+function viewHaList() {
+  const p = haPack(), today = p.today;
+  const head = `<div class="top"><div class="bar"><button data-act="home" aria-label="返主頁">‹ 主頁</button><div class="ttl">📋 房署入機清單<small>逐條屋邨 · 測試版 v${APP_VERSION}</small></div></div></div>`;
+  const chip = (v, t) => `<button class="chip ${HA.f === v ? 'cur' : ''}" data-act="hafilt" data-v="${v}">${t}</button>`;
+  const intro = `<div class="card tdtop" id="haintro"><b>跟住清單，逐條屋邨去房署 App 入機</b><div class="mut">做一件事或者換任何零件配件，都要喺電話房署 App 入機同上載紀錄。呢張清單按屋邨分好，方便逐條屋邨做。呢版唔影相、唔代你上載。</div><div class="mut">日期係 App 確認完成，或者滅火筒更換紀錄嘅日期。完工限期係 Work Order 嘅房署限期，唔係實際做完嗰日。今日 ${esc(today)}（香港）：限期早過今日＝已過期；限期係今日或之後＝未過期。</div><div class="mut">剔「已入房署」只記喺呢部手機。公司伺服器未有呢個寫入，其他手機睇唔到。</div><div class="hachips">${chip('open', '未入房署')}${chip('all', '全部')}${chip('late', '已過期')}</div><button class="btn" style="width:100%;margin-top:8px" data-act="hareload">🔄 重新載入</button></div>`;
+  if (p.waiting) return head + `<main>${intro}<div class="card mut" id="hawait">載入緊待處理工作同 Work Order…</div></main>`;
+  const err = [p.pwErr, p.woErr].filter(Boolean);
+  const errHtml = err.length ? `<div class="warnbox" id="haerr">${esc(err.join(' '))}${p.sample ? '<br>下面用樣本，唔係公司紀錄。' : ''}</div>` : '';
+  const sampleHtml = p.sample ? '<div class="warnbox" id="hasample">預覽樣本。呢部機未讀到公司待處理工作，亦未有本地更換紀錄，所以下面每行都係（樣本），唔係真實屋邨、日期、數量或 Work Order。</div>' : '';
+  const shown = haShow(p.rows);
+  let body = '';
+  if (!p.rows.length) body = '<div class="card mut" id="hanone">未有已做或已換嘅紀錄。只計 App 確認完成嘅待處理工作，同埋呢部手機滅火筒檢查剔咗「需更換」嘅筒。Sheet 單獨寫已完成、未喺 App 確認，唔會出現。</div>';
+  else if (!shown.length) body = `<div class="card mut" id="hanone">${HA.f === 'late' ? '未有已過期嘅項。' : HA.f === 'open' ? '未入房署嘅項已經冇。可以撳「全部」睇返。' : '未有項目。'}</div>`;
+  else body = haGroups(shown).map(g => {
+    const left = g.rows.filter(r => !r.ticked).length, late = g.rows.filter(r => r.due && r.due.kind === 'late').length;
+    return `<h2 class="haest">${esc(g.estate)}<small>${g.rows.length} 項 · 未入房署 ${left}${late ? ' · 已過期 ' + late : ''}</small></h2><div class="card hacard">${g.rows.map(haRowHtml).join('')}</div>`;
+  }).join('');
+  const nLeft = p.rows.filter(r => !r.ticked).length;
+  return head + `<main>${intro}${errHtml}${sampleHtml}<div class="mut" id="hacount" style="margin:8px 2px">${p.sample ? '樣本' : '公司／手機紀錄'} ${p.rows.length} 項 · 未入房署 ${nLeft}${p.woReady ? '' : ' · Work Order 清單未讀到'}</div><div id="halist">${body}</div></main>`;
+}
+document.addEventListener('change', e => {
+  const el = e.target; if (!el || !el.dataset || el.dataset.ha !== 'tick') return;
+  haTickSet(el.dataset.id, el.checked); if (cur.view === 'halist') render();
+});
+
 /* ---------- v0.6.14 🏢 樓宇資料（只讀）----------
    Drive：「AI 處理 / 樓宇資料 / <屋邨中文名> / <大廈中文名> / 檔案」（屋邨資料夾直接放嘅檔＝全邨適用）。經公司 Apps Script v1.14（師傅 PIN）：
    bldg_list（清單）、bldg_thumbs（縮圖）、bldg_file（檔案 base64；相／PDF；Google 文件匯出 PDF；上限 15 MB）。
@@ -15492,7 +15678,7 @@ function accApproved() {
 function accOpen() { /* 閘打開：顯示返而家個 hash 嘅頁，再行返開 App 嗰啲自動讀取 */
   if (typeof APPD !== 'undefined' && !APPD.ready) { setTimeout(() => { render(true); appDataFetch(); }, 0); return; } /* v0.6.15 未有公司資料 → 下載 */
   if (/^#\/wait\b/.test(location.hash)) return go('#/');
-  setTimeout(() => { render(true); try { lkAuto(); ecAuto(); woAuto(); scAuto(); ehAuto(); pwAuto(); tdAuto(); offAuto(); } catch (e) {} try { ckBoot(); } catch (e) {} try { pwqBoot(); } catch (e) {} try { pwaMaybeInstall(); } catch (e) {} }, 0);
+  setTimeout(() => { render(true); try { lkAuto(); ecAuto(); woAuto(); scAuto(); ehAuto(); pwAuto(); tdAuto(); offAuto(); haAuto(); } catch (e) {} try { ckBoot(); } catch (e) {} try { pwqBoot(); } catch (e) {} try { pwaMaybeInstall(); } catch (e) {} }, 0);
 }
 /* v0.6.336 Fan：登入／批准後自動加去手機桌面（PWA install）——Chrome／Android 用 beforeinstallprompt；iOS 顯示「加至主畫面」步驟。已係桌面 App（standalone）就唔再煩。 */
 const PWA_LS = 'fsapp20259005.pwaInstall.v1';
@@ -21484,6 +21670,9 @@ document.addEventListener('click', async e => {
     case 'offdone': $('#modal').classList.remove('show'); return go('#/offdone');
     case 'offpart': $('#modal').classList.remove('show'); return go('#/offpart');
     case 'offreload': PW.live = false; PW.err = ''; return pwLoad();
+    case 'halist': $('#modal').classList.remove('show'); return go('#/halist');
+    case 'hareload': return haReload();
+    case 'hafilt': HA.f = el.dataset.v || 'open'; return render();
     case 'tdreload': PW.live = false; PW.err = ''; SC.live = false; SC.err = ''; pwLoad(); scLoad(); return;
     case 'pend': $('#modal').classList.remove('show'); return go('#/pend');
     case 'pwreload': pwWaReset(); PW.live = false; PW.err = ''; return pwLoad();
@@ -21642,6 +21831,7 @@ function menu() {
   <button class="btn" style="width:100%;margin:6px 0" data-act="parts">🧰 執料清單</button>
   <button class="btn" style="width:100%;margin:6px 0" data-act="offdone">🗂️ 今日完工核對（文職）</button>
   <button class="btn" style="width:100%;margin:6px 0" data-act="offpart">🔍 部分完成待核（文職）</button>
+  <button class="btn" style="width:100%;margin:6px 0" data-act="halist">📋 房署入機清單（按屋邨）</button>
   <button class="btn" style="width:100%;margin:6px 0" data-act="pend">🛠️ 待處理工作（Defect list，只讀）</button>
   <button class="btn" style="width:100%;margin:6px 0" data-act="wo">📑 Work Order 查詢（只讀）</button>
   <button class="btn" style="width:100%;margin:6px 0" data-act="clock">⏱️ 打卡（上班／落班）</button>
@@ -21786,7 +21976,7 @@ async function importFile(f) {
       location.reload();
     });
   }
-  parseHash(); accBoot(); await appDataBoot(); render(true); setTimeout(() => { try { pwqBoot(); } catch (e) {} }, 1500); if (!accLocked() && APPD.ready) { lkAuto(); ecAuto(); woAuto(); scAuto(); ehAuto(); pwAuto(); tdAuto(); offAuto(); try { setTimeout(() => { try { pwaMaybeInstall(); } catch (e) {} }, 800); } catch (e) {} } /* v0.6.14.3 開 App 閘；v0.6.15 公司資料；v0.6.336 登入後加桌面 */
+  parseHash(); accBoot(); await appDataBoot(); render(true); setTimeout(() => { try { pwqBoot(); } catch (e) {} }, 1500); if (!accLocked() && APPD.ready) { lkAuto(); ecAuto(); woAuto(); scAuto(); ehAuto(); pwAuto(); tdAuto(); offAuto(); haAuto(); try { setTimeout(() => { try { pwaMaybeInstall(); } catch (e) {} }, 800); } catch (e) {} } /* v0.6.14.3 開 App 閘；v0.6.15 公司資料；v0.6.336 登入後加桌面 */
   setTimeout(autoRetry, 2500);
 })();
 
