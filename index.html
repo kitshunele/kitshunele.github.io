@@ -11894,12 +11894,12 @@ function ecNorm(data) { /* 接受 {records:[…]}／{items|rows|data:[…]}／�
 function ecCache() { try { const c = JSON.parse(localStorage.getItem(LS_ECALL) || 'null'); return c && c.url === upCfg().url ? c : null; } catch (e) { return null; } }
 function ecSave(o) { try { localStorage.setItem(LS_ECALL, JSON.stringify({ url: upCfg().url, at: new Date().toISOString(), file: o.file || {}, generated_at: (o.data && !Array.isArray(o.data) && (o.data.updated || o.data.generated_at)) || '', records: ecNorm(o.data) })); } catch (e) {} }
 async function ecLoad() {
-  if (EC.loading) return; EC.loading = true; EC.err = ''; EC.errCode = ''; if (cur.view === 'ecall') render();
+  if (EC.loading) return; EC.loading = true; EC.err = ''; EC.errCode = ''; if (cur.view === 'ecall' || cur.view === 'halist') render();
   try {
     const o = await dataCall('ecall');
     ecSave(o); EC.live = true;
   } catch (e) { EC.errCode = e.code || ''; EC.err = EC_MSG[e.code] || e.message; }
-  EC.loading = false; if (cur.view === 'ecall') render();
+  EC.loading = false; if (cur.view === 'ecall' || cur.view === 'halist') render();
 }
 function ecAuto() { if (cur.view === 'ecall' && upCfg().url && upCfg().pin && !EC.loading && !EC.live && !EC.err) ecLoad(); }
 function ecRow(x) {
@@ -13557,10 +13557,10 @@ function ehBldSel() {
   return `<select data-eh="bld" id="ehbld" aria-label="大廈" ${e ? '' : 'disabled'}><option value="">全部</option>${e ? e.blds.map(b => `<option value="${esc(b.key)}" ${EH.f.bld === b.key ? 'selected' : ''}>${esc(b.lab)}（${b.n}）</option>`).join('') : ''}</select>`;
 }
 async function ehLoad() {
-  EH.loading = true; EH.err = ''; EH.errCode = ''; if (cur.view === 'echist') render();
+  EH.loading = true; EH.err = ''; EH.errCode = ''; if (cur.view === 'echist' || cur.view === 'halist') render();
   try { const o = await dataCall('ecall_history'); const d = o.data && typeof o.data === 'object' ? o.data : {}; d._file = o.file || null; EH.data = d; EH.live = true; EH.show = EH_PAGE; }
   catch (e) { EH.errCode = e.code || ''; EH.err = EH_MSG[e.code] || (e.code === 'offline' || e.code === 'network' || e.code === 'timeout' ? '手機冇網／連唔到公司伺服器（E call 紀錄要有網先睇到）' : e.message); }
-  EH.loading = false; if (cur.view === 'echist') render();
+  EH.loading = false; if (cur.view === 'echist' || cur.view === 'halist') render();
 }
 function ehAuto() { if (cur.view === 'echist' && upCfg().url && upCfg().pin && !EH.loading && !EH.live && !EH.err) ehLoad(); }
 function ehCard(x) {
@@ -15215,15 +15215,15 @@ function viewOffPart() {
 
 /* ---------- v0.6.596 📋 房署入機清單（預覽）----------
    前線跟住清單，逐條屋邨去電話房署 App 入機同上載。呢版唔影相、唔上傳。
-   做過：待處理工作入面，只有 App「確認完成」（包括呢部手機等候上載）先列入。Sheet 單獨寫已完成、未確認，唔算做過。
-   更換：呢部手機滅火筒檢查剔咗「需更換」嘅筒（一筒一項，數量 1）。唔顯示筒身編號。
-   Work Order：只用項目上已有嘅 works_order／WO 編號，對現有 workorders 清單（只讀）。
-   完工限期用 Work Order 嘅 completion_date（房署限期，唔係實際做完嗰日）。
+   做過：待處理工作 App「確認完成」（包括等候上載）。未確認但已經有位置剔完／表上 (Done) 的位置另列，標「部分位置」。Sheet 單獨寫已完成、未確認，唔算做過。
+   更換：上面呢啲文字如果寫住更換／換咗／需更換，就標更換（煙霧頭、喉轆、模組等都跟原文，唔限滅火筒）。
+   另加：呢部手機同公司 pe_list 入面的滅火筒「需更換」或更換檢查；E call／E call 紀錄入面維修或備註寫住已更換／換咗的項（有 WO 編號就用來對限期）。
+   Work Order 清單只用來對編號同完工限期（completion_date＝房署限期）。工單冇「工作已完成」欄，所以唔把每張工單都當成做完。
+   執料清單係未完成缺陷要帶的料，唔係做完／換完的紀錄，唔列入。
    限期早過香港今日＝已過期；限期係今日或之後＝未過期。冇編號、清單未讀到、或者編號對唔到＝「未對到 Work Order」。對到但限期唔係日期＝「冇限期」。唔估。
-   「已入房署」只寫呢部手機（localStorage）。公司伺服器未有呢個欄，呢個預覽唔部署 Apps Script。
-   讀唔到公司待處理工作、又冇本地更換紀錄時，先顯示標明（樣本）嘅行。 */
+   「已入房署」只寫呢部手機。讀唔到上述紀錄時，先顯示標明（樣本）的行：有示範日期、樓、具體工作，屋邨名唔係真實屋邨。 */
 const LS_HA = 'fsapp20259005.haentry.v1';
-const HA = { f: 'open' };
+const HA = { f: 'open', pe: null, peErr: '', peBusy: false };
 (function () { try { const s = document.createElement('style'); s.textContent =
   '.haest{margin:16px 2px 6px;font-size:20px;font-weight:800;line-height:1.25}.haest small{display:block;font-weight:600;color:#5b6b80;font-size:14px;margin-top:2px}' +
   '.hacard{padding:0;overflow:hidden}.harow{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:#fff;padding:12px 12px;font:inherit;color:inherit}' +
@@ -15258,69 +15258,160 @@ function haDueOf(row, today, woReady, records) {
   const st = haDueState(hit.done, today);
   return { kind: st, why: '', deadline: st === 'nodeadline' ? '' : String(hit.done || '').trim(), woText: hit.wo || num };
 }
+const HA_REPL = /更換|換咗|換左|需更換/;
+const haIsRepl = s => HA_REPL.test(String(s || ''));
+const haTxt = s => String(s == null ? '' : s).replace(/^'/, '').trim();
+function haShiftDay(base, days) {
+  const p = String(base || '').split('-').map(n => parseInt(n, 10));
+  if (p.length < 3 || !p[0]) return '';
+  const t = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+  t.setUTCDate(t.getUTCDate() + days);
+  const q = n => String(n).padStart(2, '0');
+  return t.getUTCFullYear() + '-' + q(t.getUTCMonth() + 1) + '-' + q(t.getUTCDate());
+}
+function haDay(s) { const d = String(s || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : ''; }
+function haRow(o) {
+  return { id: o.id, sample: false, estate: haTxt(o.estate) || '（未寫屋邨）', block: haTxt(o.block), date: haDay(o.date), what: haTxt(o.what) || '（未寫做過咩）', qty: haTxt(o.qty), wo: haTxt(o.wo), src: o.src || '做過' };
+}
 function haPwRows() {
   const ca = typeof pwCache === 'function' ? pwCache() : null;
   if (!ca || !Array.isArray(ca.recs)) return { have: false, rows: [] };
   const rows = [];
   ca.recs.forEach(x => {
-    if (!x || !pwItemDone(x)) return;
+    if (!x) return;
     const cf = x.cf || {};
-    const raw = String(cf.completed_date || cf.completed_hkt || '').slice(0, 10);
-    const what = [x.defect || x.type || '', x.loc || ''].filter(Boolean).join(' · ');
-    rows.push({
-      id: 'pw:' + x.id, sample: false, estate: String(x.est || '').trim() || '（未寫屋邨）', block: String(x.house || '').trim(),
-      date: /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : '', what: what || '（未寫做過咩）', qty: String(x.qty || '').trim(), wo: String(x.wo || '').trim(),
-      src: x.qpend ? '做過（等候上載）' : '做過'
+    const bits = [x.defect, x.type, x.loc, x.act, x.rem, cf.remark].map(haTxt).filter(Boolean);
+    const seen = [];
+    bits.forEach(b => { if (seen.indexOf(b) < 0) seen.push(b); });
+    const what0 = seen.join(' · ');
+    const repl = haIsRepl(what0);
+    const estate = x.est, block = x.house, wo = x.wo;
+    if (pwItemDone(x)) {
+      const raw = String(cf.completed_date || cf.completed_hkt || '');
+      rows.push(haRow({ id: 'pw:' + x.id, estate: estate, block: block, date: raw, what: what0, qty: x.qty, wo: wo, src: (repl ? '更換' : '做過') + (x.qpend ? '（等候上載）' : '') }));
+      return;
+    }
+    if (typeof pwLocParts !== 'function') return;
+    const parts = pwLocParts(x.loc);
+    const set = typeof pwLocDoneSet === 'function' ? pwLocDoneSet(x.id) : new Set();
+    const done = parts.filter(p => p.sheet || set.has(p.key));
+    if (!done.length) return;
+    const parsed = typeof pwQtyParse === 'function' ? pwQtyParse(x.qty) : null;
+    const each = parsed && parsed.n != null && parts.length && parsed.n % parts.length === 0 ? String(parsed.n / parts.length) + (parsed.unit ? ((parsed.gap || (/^[A-Za-z]/.test(parsed.unit) ? ' ' : '')) + parsed.unit) : '') : '';
+    let appDate = '';
+    try { const rec = pwLocAll()[x.id]; if (rec && set.size) appDate = haDay(rec.at); } catch (e) {}
+    done.forEach(p => {
+      const head = [x.defect, x.type, p.label].map(haTxt).filter(Boolean);
+      const what = head.filter((b, i) => head.indexOf(b) === i).join(' · ');
+      rows.push(haRow({ id: 'pwloc:' + x.id + ':' + p.key, estate: estate, block: block, date: set.has(p.key) ? appDate : '', what: what, qty: each, wo: wo, src: (haIsRepl(what) ? '更換' : '做過') + '（部分位置）' }));
     });
   });
   return { have: true, rows: rows };
 }
+function haPePush(rows, o) { rows.push(haRow(o)); }
+function haPeFromRows(rows, id, estate, block, date, list) {
+  let n = 0;
+  (list || []).forEach((row, i) => {
+    if (!row || row.removed) return;
+    const note = haTxt(row.note);
+    const repl = (typeof pecHasRepl === 'function' && pecHasRepl(row)) || haIsRepl(note) || haIsRepl([row.chips, row['問題']].join(' '));
+    if (!repl) return;
+    n++;
+    const bit = [row.kind || row['種類'], row.loc || row['位置'], note].map(haTxt).filter(Boolean).join(' · ');
+    haPePush(rows, { id: id + ':' + i, estate: estate, block: block, date: date, what: bit ? '更換滅火筒 · ' + bit : '更換滅火筒', qty: '1', wo: '', src: '更換（滅火筒）' });
+  });
+  return n;
+}
 function haPeRows() {
+  const rows = [];
   let recs = {};
   try { recs = typeof pecRecsAll === 'function' ? pecRecsAll() : {}; } catch (e) { recs = {}; }
-  const rows = [];
   Object.keys(recs || {}).forEach(rid => {
-    const s = recs[rid]; if (!s || !s.rows || typeof s.rows !== 'object') return;
-    Object.keys(s.rows).forEach(k => {
-      const row = s.rows[k] || {};
-      if (row.removed || !(typeof pecHasRepl === 'function' && pecHasRepl(row))) return;
-      const bit = [row.kind, row.loc].map(v => String(v || '').trim()).filter(Boolean).join(' · ');
-      const raw = String(s.date || '').trim();
-      rows.push({
-        id: 'pe:' + rid + ':' + k, sample: false, estate: String(s.estate || '').trim() || '（未寫屋邨）', block: String(s.block || '').trim(),
-        date: /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : '', what: bit ? '更換滅火筒 · ' + bit : '更換滅火筒', qty: '1', wo: '', src: '更換'
-      });
-    });
+    const s = recs[rid] || {};
+    const list = s.rows && typeof s.rows === 'object' ? Object.keys(s.rows).map(k => s.rows[k]) : [];
+    const n = haPeFromRows(rows, 'pe:' + rid, s.estate, s.block, s.date, list);
+    if (!n && /replace|更換/i.test([s.kind, s.sidePeriod, s.inspKind].join(' '))) haPePush(rows, { id: 'pe:' + rid, estate: s.estate, block: s.block, date: s.date, what: '更換滅火筒', qty: '', wo: '', src: '更換（滅火筒）' });
+  });
+  (Array.isArray(HA.pe) ? HA.pe : []).forEach((r, i) => {
+    if (!r) return;
+    const list = Array.isArray(r.rows) ? r.rows : [];
+    const id = 'pec:' + (r.id || i);
+    const n = haPeFromRows(rows, id, r.estate, r.block, r.date, list);
+    if (!n && /replace|更換/i.test([r.period, r.insp_kind, r.kind, r.label].join(' '))) haPePush(rows, { id: id, estate: r.estate, block: r.block, date: r.date, what: '更換滅火筒', qty: '', wo: '', src: '更換（滅火筒）' });
   });
   return rows;
 }
+function haEcTextDone(s) { return /已更換|換咗|換左|更換了/.test(String(s || '')); }
+function haEcRows() {
+  const rows = [];
+  let have = false;
+  try {
+    const ca = typeof ecCache === 'function' ? ecCache() : null;
+    if (ca && Array.isArray(ca.records)) {
+      have = true;
+      ca.records.forEach((x, i) => {
+        const text = [x.fault, x.issue, x.item, x.loc].map(haTxt).filter(Boolean).join(' · ');
+        if (!haEcTextDone(text)) return;
+        rows.push(haRow({ id: 'ec:' + (x.ref || i), estate: x.estate, block: x.building, date: x.date, what: text, qty: '', wo: '', src: '更換（E call）' }));
+      });
+    }
+  } catch (e) {}
+  try {
+    if (typeof EH !== 'undefined' && EH.data && typeof ehRecs === 'function') {
+      have = true;
+      ehRecs().forEach((x, i) => {
+        const doneTxt = [x.desc, x.notes, x.fuNote].map(haTxt).filter(Boolean).join(' · ');
+        const job = haTxt(x.desc);
+        if (!(haEcTextDone(doneTxt) || (/更換/.test(job) && !/建議更換/.test(job)))) return;
+        const what = [x.nature, x.desc, x.notes, x.fuNote].map(haTxt).filter(Boolean);
+        const uniq = what.filter((b, n) => what.indexOf(b) === n).join(' · ');
+        rows.push(haRow({ id: 'eh:' + (x.id || i), estate: x.estate || x.eLab, block: x.building || x.bLab, date: x.date, what: uniq, qty: '', wo: x.wo, src: '更換（E call 紀錄）' }));
+      });
+    }
+  } catch (e) {}
+  return { have: have, rows: rows };
+}
 function haSampleRows() {
-  const row = (id, estate, block, what, qty, wo, due) => ({ id: id, sample: true, sampleDue: due, estate: estate, block: block, date: '（樣本）', what: what, qty: qty, wo: wo, src: '（樣本）' });
+  const today = hkDate();
+  const row = (id, estate, block, dateOff, what, qty, src, mode, deadOff) => ({
+    id: id, sample: true, estate: estate, block: block, date: haShiftDay(today, dateOff), what: what, qty: qty, src: src,
+    sampleMode: mode, sampleDeadline: mode === 'late' || mode === 'ok' ? haShiftDay(today, deadOff) : '', sampleWo: mode === 'nomatch' ? '' : '樣本工單'
+  });
   return [
-    row('sample:1', '（樣本）樣本邨', 'A座（樣本）', '做過一件事（樣本）', '1（樣本）', '（樣本，冇真實編號）', 'late'),
-    row('sample:2', '（樣本）樣本邨', 'B座（樣本）', '更換零件（樣本）', '2（樣本）', '（樣本，冇真實編號）', 'ok'),
-    row('sample:3', '（樣本）第二邨', 'C座（樣本）', '做過一件事（樣本）', '', '', 'nomatch'),
-    row('sample:4', '（樣本）第二邨', 'D座（樣本）', '更換配件（樣本）', '', '（樣本，冇真實編號）', 'nodeadline')
+    row('sample:1', '（樣本）甲邨', '1座', -10, '更換煙霧頭 · 3樓走廊', '2', '更換（樣本）', 'late', -3),
+    row('sample:2', '（樣本）甲邨', '2座', -4, '更換喉轆 · 天台泵房', '1', '更換（樣本）', 'ok', 20),
+    row('sample:3', '（樣本）乙邨', '3座', -6, '更換 Ziton module · 地下消防控制室', '1', '更換（樣本）', 'nomatch', 0),
+    row('sample:4', '（樣本）乙邨', '4座', -8, '更換龍頭同撳手 · 4樓喉轆箱', '', '更換（樣本）', 'nodeadline', 0)
   ];
+}
+function haSampleDue(r, today) {
+  if (r.sampleMode === 'nomatch') return { kind: 'nomatch', why: 'nowo', deadline: '', woText: '' };
+  if (r.sampleMode === 'nodeadline') return { kind: 'nodeadline', why: '', deadline: '', woText: r.sampleWo || '' };
+  return { kind: haDueState(r.sampleDeadline, today), why: '', deadline: r.sampleDeadline || '', woText: r.sampleWo || '' };
 }
 function haPack() {
   const today = hkDate();
   const pw = haPwRows();
   const pe = haPeRows();
-  const real = pw.rows.concat(pe);
+  const ec = haEcRows();
+  const real = pw.rows.concat(pe, ec.rows);
   const c = upCfg();
   const woCa = typeof woCache === 'function' ? woCache() : null;
   const woReady = !!(woCa && Array.isArray(woCa.records));
-  const pendingPw = !!(c.url && c.pin && !pw.have && !PW.err);
-  const pendingWo = !!(c.url && c.pin && !woReady && !WO.err);
-  const waiting = (pendingPw || pendingWo || PW.loading || WO.loading) && !real.length;
-  const sample = !waiting && !real.length && !pw.have && !pe.length;
+  const pin = !!(c.url && c.pin);
+  const pendingPw = pin && !pw.have && !PW.err;
+  const pendingWo = pin && !woReady && !WO.err;
+  const pendingEc = pin && !ec.have && !EC.err && !(typeof EH !== 'undefined' && EH.data) && !EH.err;
+  const pendingPe = pin && HA.pe == null && !HA.peErr;
+  const loading = PW.loading || WO.loading || EC.loading || (typeof EH !== 'undefined' && EH.loading) || HA.peBusy;
+  const waiting = (pendingPw || pendingWo || pendingEc || pendingPe || loading) && !real.length;
+  const sample = !waiting && !real.length && !pw.have && !ec.have && HA.pe == null;
   const ticks = haTicks();
   const rows = (sample ? haSampleRows() : real).map(r => {
-    const due = r.sample ? { kind: r.sampleDue, why: r.sampleDue === 'nomatch' ? 'nowo' : '', deadline: (r.sampleDue === 'late' || r.sampleDue === 'ok') ? '（樣本限期）' : '', woText: r.wo || '' } : haDueOf(r, today, woReady, woCa && woCa.records);
+    const due = r.sample ? haSampleDue(r, today) : haDueOf(r, today, woReady, woCa && woCa.records);
     return Object.assign({}, r, { ticked: !!ticks[r.id], due: due });
   });
-  return { today: today, rows: rows, sample: sample, waiting: waiting, pwHave: pw.have, woReady: woReady, pwErr: PW.err || '', woErr: WO.err || '' };
+  return { today: today, rows: rows, sample: sample, waiting: waiting, woReady: woReady, pwErr: PW.err || '', woErr: WO.err || '', ecErr: (EC.err || (typeof EH !== 'undefined' && EH.err) || ''), peErr: HA.peErr || '' };
 }
 function haShow(rows) {
   if (HA.f === 'late') return rows.filter(r => r.due && r.due.kind === 'late');
@@ -15331,7 +15422,7 @@ function haGroups(rows) {
   const map = new Map();
   rows.forEach(r => { const k = r.estate || '（未寫屋邨）'; if (!map.has(k)) map.set(k, []); map.get(k).push(r); });
   const groups = [...map.entries()].map(([estate, list]) => ({ estate: estate, rows: list }));
-  groups.sort((a, b) => String(a.estate).localeCompare(String(b.estate), 'zh-HK'));
+  if (!rows.every(r => r.sample)) groups.sort((a, b) => String(a.estate).localeCompare(String(b.estate), 'zh-HK'));
   groups.forEach(g => g.rows.sort((a, b) => {
     const la = a.due && a.due.kind === 'late' ? 0 : 1, lb = b.due && b.due.kind === 'late' ? 0 : 1;
     if (la !== lb) return la - lb;
@@ -15356,32 +15447,49 @@ function haRowHtml(r) {
   const qty = r.qty ? '數量 ' + r.qty : '數量：未有';
   const when = r.date ? '日期 ' + r.date : '日期：未有';
   const blk = r.block ? '樓 ' + r.block : '樓：未有';
-  return `<label class="harow${r.ticked ? ' on' : ''}"><input type="checkbox" data-ha="tick" data-id="${esc(r.id)}" ${r.ticked ? 'checked' : ''} aria-label="已入房署"><span class="habody"><b>${esc(r.what)}</b><div class="hameta">${esc(when)} · ${esc(blk)}</div><div class="hameta">${esc(qty)} · ${esc(r.src)}</div><div class="hameta">${esc(woLine)}</div><div class="hameta ${due.kind === 'late' ? 'halate' : due.kind === 'ok' ? 'haok' : ''}">${esc(dead)} ${haStatusHtml(due, r.sample)}</div>${r.ticked ? '<div class="hameta haok">已入房署（只記喺呢部手機）</div>' : '<div class="hameta">未入房署</div>'}</span></label>`;
+  return `<label class="harow${r.ticked ? ' on' : ''}"><input type="checkbox" data-ha="tick" data-id="${esc(r.id)}" ${r.ticked ? 'checked' : ''} aria-label="已入房署"><span class="habody"><b>${esc(r.what)}${r.sample ? ' （樣本）' : ''}</b><div class="hameta">${esc(when)} · ${esc(blk)}</div><div class="hameta">${esc(qty)} · ${esc(r.src)}</div><div class="hameta">${esc(woLine)}</div><div class="hameta ${due.kind === 'late' ? 'halate' : due.kind === 'ok' ? 'haok' : ''}">${esc(dead)} ${haStatusHtml(due, r.sample)}</div>${r.ticked ? '<div class="hameta haok">已入房署（只記喺呢部手機）</div>' : '<div class="hameta">未入房署</div>'}</span></label>`;
+}
+async function haPeCloud() {
+  if (HA.peBusy || HA.pe) return;
+  const c = upCfg(); if (!c.url || !c.pin) return;
+  HA.peBusy = true; HA.peErr = ''; if (cur.view === 'halist') render();
+  try {
+    const o = await gasCall({ action: 'pe_list', limit: 150, include_excel: false }, 120000);
+    if (o && o.ok) HA.pe = o.items || [];
+    else { HA.pe = []; HA.peErr = (o && o.error) || 'bad_reply'; }
+  } catch (e) { HA.pe = []; HA.peErr = (e && e.message) || 'network'; }
+  HA.peBusy = false; if (cur.view === 'halist') render();
 }
 function haAuto() {
   if (cur.view !== 'halist') return;
   const c = upCfg(); if (!c.url || !c.pin) return;
   if (!PW.loading && !PW.live && !PW.err) pwLoad();
   if (!WO.loading && !WO.live && !WO.err) woLoad();
+  if (!EC.loading && !EC.live && !EC.err) ecLoad();
+  if (typeof EH !== 'undefined' && !EH.loading && !EH.live && !EH.err) ehLoad();
+  if (HA.pe == null && !HA.peBusy && !HA.peErr) haPeCloud();
 }
 function haReload() {
   const c = upCfg();
   if (!c.url || !c.pin) { toast('未設定上傳網址／PIN，未讀到公司紀錄', 3200); return render(); }
   PW.live = false; PW.err = ''; WO.live = false; WO.err = '';
-  pwLoad(); woLoad();
+  EC.live = false; EC.err = '';
+  if (typeof EH !== 'undefined') { EH.live = false; EH.err = ''; EH.data = null; }
+  HA.pe = null; HA.peErr = '';
+  pwLoad(); woLoad(); ecLoad(); if (typeof ehLoad === 'function') ehLoad(); haPeCloud();
 }
 function viewHaList() {
   const p = haPack(), today = p.today;
   const head = `<div class="top"><div class="bar"><button data-act="home" aria-label="返主頁">‹ 主頁</button><div class="ttl">📋 房署入機清單<small>逐條屋邨 · 測試版 v${APP_VERSION}</small></div></div></div>`;
   const chip = (v, t) => `<button class="chip ${HA.f === v ? 'cur' : ''}" data-act="hafilt" data-v="${v}">${t}</button>`;
-  const intro = `<div class="card tdtop" id="haintro"><b>跟住清單，逐條屋邨去房署 App 入機</b><div class="mut">做一件事或者換任何零件配件，都要喺電話房署 App 入機同上載紀錄。呢張清單按屋邨分好，方便逐條屋邨做。呢版唔影相、唔代你上載。</div><div class="mut">日期係 App 確認完成，或者滅火筒更換紀錄嘅日期。完工限期係 Work Order 嘅房署限期，唔係實際做完嗰日。今日 ${esc(today)}（香港）：限期早過今日＝已過期；限期係今日或之後＝未過期。</div><div class="mut">剔「已入房署」只記喺呢部手機。公司伺服器未有呢個寫入，其他手機睇唔到。</div><div class="hachips">${chip('open', '未入房署')}${chip('all', '全部')}${chip('late', '已過期')}</div><button class="btn" style="width:100%;margin-top:8px" data-act="hareload">🔄 重新載入</button></div>`;
-  if (p.waiting) return head + `<main>${intro}<div class="card mut" id="hawait">載入緊待處理工作同 Work Order…</div></main>`;
-  const err = [p.pwErr, p.woErr].filter(Boolean);
+  const intro = `<div class="card tdtop" id="haintro"><b>跟住清單，逐條屋邨去房署 App 入機</b><div class="hachips" id="hafilt">${chip('open', '未入房署')}${chip('all', '全部')}${chip('late', '已過期')}</div><div class="mut">做完或者換咗零件配件，就跟住呢張清單去房署 App 入機。今日 ${esc(today)}（香港）：限期早過今日＝已過期。已入房署只記喺呢部手機。呢版唔影相。</div></div>`;
+  if (p.waiting) return head + `<main>${intro}<div class="card mut" id="hawait">載入緊待處理工作、Work Order、E call 同滅火筒紀錄…</div></main>`;
+  const err = [p.pwErr, p.woErr, p.ecErr, p.peErr].filter(Boolean);
   const errHtml = err.length ? `<div class="warnbox" id="haerr">${esc(err.join(' '))}${p.sample ? '<br>下面用樣本，唔係公司紀錄。' : ''}</div>` : '';
-  const sampleHtml = p.sample ? '<div class="warnbox" id="hasample">預覽樣本。呢部機未讀到公司待處理工作，亦未有本地更換紀錄，所以下面每行都係（樣本），唔係真實屋邨、日期、數量或 Work Order。</div>' : '';
+  const sampleHtml = p.sample ? '<div class="warnbox" id="hasample">預覽樣本。未讀到公司待處理工作、Work Order、E call 同滅火筒更換紀錄。下面日期、樓同工作內容都係示範，屋邨名唔係真實屋邨。每行標（樣本）。</div>' : '';
   const shown = haShow(p.rows);
   let body = '';
-  if (!p.rows.length) body = '<div class="card mut" id="hanone">未有已做或已換嘅紀錄。只計 App 確認完成嘅待處理工作，同埋呢部手機滅火筒檢查剔咗「需更換」嘅筒。Sheet 單獨寫已完成、未喺 App 確認，唔會出現。</div>';
+  if (!p.rows.length) body = '<div class="card mut" id="hanone">未有已做或已換嘅紀錄。會計：App 確認完成嘅待處理工作、已剔完的位置、寫住已更換的 E call，同滅火筒「需更換」。Sheet 單獨寫已完成、未確認，唔會出現。執料清單唔計。</div>';
   else if (!shown.length) body = `<div class="card mut" id="hanone">${HA.f === 'late' ? '未有已過期嘅項。' : HA.f === 'open' ? '未入房署嘅項已經冇。可以撳「全部」睇返。' : '未有項目。'}</div>`;
   else body = haGroups(shown).map(g => {
     const left = g.rows.filter(r => !r.ticked).length, late = g.rows.filter(r => r.due && r.due.kind === 'late').length;
