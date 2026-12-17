@@ -723,7 +723,7 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
 const APP_VERSION = '0.6.597';
-/* v0.6.597：房署入機清單改簡潔（預覽，未合併、未部署、未改 Apps Script）。仍然按屋邨分組。每項只顯示換咗乜或者做過咩；長缺陷句只抽原文入面嘅更換／做過短句，唔估零件。已過期先出一個「已過期」標記，唔再列日期、樓、數量、WO 編號、限期。已入房署仍然係剔選，只記喺呢部手機。待處理工作仍然唔顯示相片。確認完成上限仍然 20。尋找相片唔郁。 */
+/* v0.6.597：房署入機清單改簡潔（預覽，未合併、未部署、未改 Apps Script）。仍然按屋邨分組。每項顯示換咗乜或者做過咩，加埋紀錄有嘅位置（樓同具體位置）。長缺陷句只抽原文入面嘅更換／做過短句，位置另計，唔估零件、唔估位置。已過期先出一個「已過期」標記。唔列日期、數量、WO 編號、限期。已入房署仍然係剔選，只記喺呢部手機。待處理工作仍然唔顯示相片。確認完成上限仍然 20。尋找相片唔郁。 */
 /* v0.6.596：房署入機清單預覽。前線按屋邨睇做過嘅事同換過嘅零件。0.6.597 起畫面收短，背後仍然用同一啲紀錄對 Work Order 限期。 */
 /* v0.6.594：待處理工作「確認完成」相片上限由 6 張改做 20 張（PW_CF_MAX）。標籤「最多 N 張」、滿額停「影相／相簿」、toast「最多 N 張相」、同 pending_bad_photo「最多 N 張」都跟呢個數。JPEG／PNG、每張 8MB 唔改。滅火筒仍然 8、單據報銷仍然 20、年檢草稿仍然 15、checklist 提交仍然冇呢度改（伺服器 80）。Apps Script PENDING_MAX_PHOTOS 要一齊改做 20（apps_script/pending_max_photos_20.gs）。呢個預覽未合併、未部署、未改線上 Apps Script。只改 App 仍然會被而家嘅伺服器拒絕。 */
 /* v0.6.593：文職預覽（同一張未合併 PR，未部署、未改 Apps Script）。① 今日完工核對：今日 App 確認完成嘅項，加埋只做咗部分位置、仲有位置未做嘅項。顯示屋邨、大廈、缺陷、已做位置、未做位置、剩餘數量。唔顯示相片。② 部分完成待核：狀態仍然係未處理，但已經有位置剔咗，並列出仲剩幾多。完工後未收錢唔開：Work Order 有已收錢（ses_received）同完工限期，但完工限期係房署限期，唔係實際完工，亦冇「工作已完成」欄，所以唔當完工。待處理工作仍然唔顯示相片。 */
@@ -15228,8 +15228,8 @@ const HA = { f: 'open', pe: null, peErr: '', peBusy: false };
 (function () { try { const s = document.createElement('style'); s.textContent =
   '.haest{margin:14px 2px 4px;font-size:20px;font-weight:800;line-height:1.25}' +
   '.hacard{padding:0;overflow:hidden}.harow{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:#fff;padding:12px 12px;font:inherit;color:inherit;min-height:52px}' +
-  '.harow input{width:28px;height:28px;flex:none}.harow.on{background:#f0fdf4}.habody{flex:1;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}' +
-  '.habody b{font-size:18px;line-height:1.3}.hachips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 2px 8px}';
+  '.harow input{width:28px;height:28px;flex:none}.harow.on{background:#f0fdf4}.habody{flex:1;min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}' +
+  '.habody b,.haplace{font-size:18px;line-height:1.35;font-weight:800}.haplace,.hasamp{white-space:nowrap}.hasamp{font-weight:700;color:#475569;font-size:16px}.hachips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 2px 8px}';
   document.head.appendChild(s); } catch (e) {} })();
 function haTicks() { try { const c = JSON.parse(localStorage.getItem(LS_HA) || 'null'); return c && c.items && typeof c.items === 'object' ? c.items : {}; } catch (e) { return {}; } }
 function haTicked(id) { return !!haTicks()[id]; }
@@ -15271,7 +15271,12 @@ function haShiftDay(base, days) {
 }
 function haDay(s) { const d = String(s || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : ''; }
 function haRow(o) {
-  return { id: o.id, sample: false, estate: haTxt(o.estate) || '（未寫屋邨）', block: haTxt(o.block), date: haDay(o.date), what: haTxt(o.what) || '（未寫做過咩）', qty: haTxt(o.qty), wo: haTxt(o.wo), src: o.src || '做過' };
+  return { id: o.id, sample: false, estate: haTxt(o.estate) || '（未寫屋邨）', block: haTxt(o.block), spot: haTxt(o.spot), date: haDay(o.date), what: haTxt(o.what) || '（未寫做過咩）', qty: haTxt(o.qty), wo: haTxt(o.wo), src: o.src || '做過' };
+}
+function haSpotJoin(floor, loc) {
+  const f = haTxt(floor), l = haTxt(loc);
+  if (f && l && l.indexOf(f) < 0) return f + ' ' + l;
+  return l || f;
 }
 function haPwRows() {
   const ca = typeof pwCache === 'function' ? pwCache() : null;
@@ -15280,15 +15285,16 @@ function haPwRows() {
   ca.recs.forEach(x => {
     if (!x) return;
     const cf = x.cf || {};
-    const bits = [x.defect, x.type, x.loc, x.act, x.rem, cf.remark].map(haTxt).filter(Boolean);
+    const bits = [x.defect, x.type, x.act, x.rem, cf.remark].map(haTxt).filter(Boolean);
     const seen = [];
     bits.forEach(b => { if (seen.indexOf(b) < 0) seen.push(b); });
     const what0 = seen.join(' · ');
-    const repl = haIsRepl(what0);
+    const spot0 = haSpotJoin(x.floor, x.loc);
+    const repl = haIsRepl(what0 + ' ' + spot0);
     const estate = x.est, block = x.house, wo = x.wo;
     if (pwItemDone(x)) {
       const raw = String(cf.completed_date || cf.completed_hkt || '');
-      rows.push(haRow({ id: 'pw:' + x.id, estate: estate, block: block, date: raw, what: what0, qty: x.qty, wo: wo, src: (repl ? '更換' : '做過') + (x.qpend ? '（等候上載）' : '') }));
+      rows.push(haRow({ id: 'pw:' + x.id, estate: estate, block: block, spot: spot0, date: raw, what: what0, qty: x.qty, wo: wo, src: (repl ? '更換' : '做過') + (x.qpend ? '（等候上載）' : '') }));
       return;
     }
     if (typeof pwLocParts !== 'function') return;
@@ -15301,9 +15307,10 @@ function haPwRows() {
     let appDate = '';
     try { const rec = pwLocAll()[x.id]; if (rec && set.size) appDate = haDay(rec.at); } catch (e) {}
     done.forEach(p => {
-      const head = [x.defect, x.type, p.label].map(haTxt).filter(Boolean);
-      const what = head.filter((b, i) => head.indexOf(b) === i).join(' · ');
-      rows.push(haRow({ id: 'pwloc:' + x.id + ':' + p.key, estate: estate, block: block, date: set.has(p.key) ? appDate : '', what: what, qty: each, wo: wo, src: (haIsRepl(what) ? '更換' : '做過') + '（部分位置）' }));
+      const head = [x.defect, x.type].map(haTxt).filter(Boolean);
+      const what = head.filter((b, i) => head.indexOf(b) === i).join(' · ') || haTxt(p.label);
+      const spot = head.length ? haTxt(p.label) : '';
+      rows.push(haRow({ id: 'pwloc:' + x.id + ':' + p.key, estate: estate, block: block, spot: spot, date: set.has(p.key) ? appDate : '', what: what, qty: each, wo: wo, src: (haIsRepl(what) ? '更換' : '做過') + '（部分位置）' }));
     });
   });
   return { have: true, rows: rows };
@@ -15318,8 +15325,9 @@ function haPeFromRows(rows, id, estate, block, date, list) {
     if (!repl) return;
     n++;
     const kind = haTxt(row.kind || row['種類']);
-    const extra = [kind, note].filter(x => x && x.length <= 24);
-    haPePush(rows, { id: id + ':' + i, estate: estate, block: block, date: date, what: ['更換滅火筒'].concat(extra).join(' '), qty: '1', wo: '', src: '更換（滅火筒）' });
+    const loc = haTxt(row.loc || row['位置']);
+    const extra = [kind, note].filter(x => x && x.length <= 24 && x !== loc);
+    haPePush(rows, { id: id + ':' + i, estate: estate, block: block, spot: loc, date: date, what: ['更換滅火筒'].concat(extra).join(' '), qty: '1', wo: '', src: '更換（滅火筒）' });
   });
   return n;
 }
@@ -15351,9 +15359,9 @@ function haEcRows() {
     if (ca && Array.isArray(ca.records)) {
       have = true;
       ca.records.forEach((x, i) => {
-        const text = [x.fault, x.issue, x.item, x.loc].map(haTxt).filter(Boolean).join(' · ');
-        if (!haEcTextDone(text)) return;
-        rows.push(haRow({ id: 'ec:' + (x.ref || i), estate: x.estate, block: x.building, date: x.date, what: text, qty: '', wo: '', src: '更換（E call）' }));
+        const text = [x.fault, x.issue, x.item].map(haTxt).filter(Boolean).join(' · ');
+        if (!haEcTextDone(text + ' ' + haTxt(x.loc))) return;
+        rows.push(haRow({ id: 'ec:' + (x.ref || i), estate: x.estate, block: x.building, spot: x.loc, date: x.date, what: text || x.loc, qty: '', wo: '', src: '更換（E call）' }));
       });
     }
   } catch (e) {}
@@ -15366,7 +15374,9 @@ function haEcRows() {
         if (!(haEcTextDone(doneTxt) || (/更換/.test(job) && !/建議更換/.test(job)))) return;
         const what = [x.nature, x.desc, x.notes, x.fuNote].map(haTxt).filter(Boolean);
         const uniq = what.filter((b, n) => what.indexOf(b) === n).join(' · ');
-        rows.push(haRow({ id: 'eh:' + (x.id || i), estate: x.estate || x.eLab, block: x.building || x.bLab, date: x.date, what: uniq, qty: '', wo: x.wo, src: '更換（E call 紀錄）' }));
+        const bld = haTxt(x.building || x.bLab), loc = haTxt(x.loc);
+        const spot = loc && loc !== bld && loc !== haTxt(x.estate) ? loc : '';
+        rows.push(haRow({ id: 'eh:' + (x.id || i), estate: x.estate || x.eLab, block: bld, spot: spot, date: x.date, what: uniq, qty: '', wo: x.wo, src: '更換（E call 紀錄）' }));
       });
     }
   } catch (e) {}
@@ -15391,18 +15401,31 @@ function haBrief(what) {
   const head = bits[0] || s;
   return head.length > 22 ? head.slice(0, 22) : head;
 }
+function haPlace(r) {
+  const work = haBrief(r.what);
+  const fromWhat = haTxt(r.what).split(/\s*[·•|｜]+\s*/).map(x => x.trim()).filter(b => b && b !== work && !/更換|換咗|換左|需更換/.test(b) && /樓|座|房|廊|梯|台|層|室|箱/.test(b) && b.length <= 24);
+  const bits = [haTxt(r.block), haTxt(r.spot)].concat(fromWhat);
+  return bits.filter((x, i) => x && bits.indexOf(x) === i && work.indexOf(x) < 0).join(' ');
+}
+function haLine(r) {
+  const work = haBrief(r.what);
+  const where = haPlace(r);
+  if (work && work !== '（未寫做過咩）' && where) return work + ' · ' + where;
+  if (work && work !== '（未寫做過咩）') return work;
+  return where || work;
+}
 function haSampleRows() {
   const today = hkDate();
-  const row = (id, estate, what, mode, deadOff) => ({
-    id: id, sample: true, estate: estate, block: '', date: '', what: what, qty: '', src: '',
+  const row = (id, estate, block, spot, what, mode, deadOff) => ({
+    id: id, sample: true, estate: estate, block: block, spot: spot, date: '', what: what, qty: '', src: '',
     sampleMode: mode, sampleDeadline: mode === 'late' || mode === 'ok' ? haShiftDay(today, deadOff) : '', sampleWo: ''
   });
   return [
-    row('sample:1', '（樣本）甲邨', '更換煙霧頭', 'late', -3),
-    row('sample:2', '（樣本）甲邨', '更換喉轆', 'ok', 20),
-    row('sample:3', '（樣本）乙邨', '更換 Ziton module', 'nomatch', 0),
-    row('sample:4', '（樣本）乙邨', '更換龍頭同撳手', 'nodeadline', 0),
-    row('sample:5', '（樣本）乙邨', '復位火警鐘', 'ok', 20)
+    row('sample:1', '（樣本）甲邨', '1座', '3樓走廊', '更換煙霧頭', 'late', -3),
+    row('sample:2', '（樣本）甲邨', '2座', '天台泵房', '更換喉轆', 'ok', 20),
+    row('sample:3', '（樣本）乙邨', '3座', '地下消防控制室', '更換 Ziton module', 'nomatch', 0),
+    row('sample:4', '（樣本）乙邨', '4座', '4樓喉轆箱', '更換龍頭同撳手', 'nodeadline', 0),
+    row('sample:5', '（樣本）乙邨', '3座', '地下控制室', '復位火警鐘', 'ok', 20)
   ];
 }
 function haSampleDue(r, today) {
@@ -15458,7 +15481,13 @@ function haStatusHtml(due) {
 function haRowHtml(r) {
   const due = r.due || {};
   const mark = haStatusHtml(due);
-  return `<label class="harow${r.ticked ? ' on' : ''}"><input type="checkbox" data-ha="tick" data-id="${esc(r.id)}" ${r.ticked ? 'checked' : ''} aria-label="已入房署"><span class="habody"><b>${esc(haBrief(r.what))}${r.sample ? ' （樣本）' : ''}</b>${mark}</span></label>`;
+  const work = haBrief(r.what);
+  const where = haPlace(r);
+  const workHtml = work && work !== '（未寫做過咩）' ? `<b>${esc(work)}</b>` : '';
+  const placeHtml = where ? `<span class="haplace">${workHtml ? ' · ' : ''}${esc(where)}</span>` : '';
+  const fallback = !workHtml && !placeHtml ? `<b>${esc(work || '（未寫做過咩）')}</b>` : '';
+  const samp = r.sample ? '<span class="hasamp">（樣本）</span>' : '';
+  return `<label class="harow${r.ticked ? ' on' : ''}"><input type="checkbox" data-ha="tick" data-id="${esc(r.id)}" ${r.ticked ? 'checked' : ''} aria-label="已入房署"><span class="habody">${workHtml}${placeHtml}${fallback}${samp}${mark}</span></label>`;
 }
 async function haPeCloud() {
   if (HA.peBusy || HA.pe) return;
