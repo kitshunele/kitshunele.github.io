@@ -722,7 +722,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.598';
+const APP_VERSION = '0.6.600';
+/* v0.6.600：問卷「有幾多個消防控制和指示板？」畫面最多一條（預覽，未合併、未部署、未改 Apps Script、唔上傳 app_data）。F9＝有時只顯示 FD_FACP_QTY；F15＝有而 F9 唔係有，仍然顯示 FA_FACP_QTY。兩邊都係有就收埋 FA 複本。FA_FACP_QTY／FD_FACP_QTY 已存答案留低，繼續兩向同步，表一‧1 同數量下面位置／覆蓋／備註跟住剩低嗰條。有幾多組外置充電器及電池（FA_BATT_QTY／FD_BATT_QTY）唔改。 */
 /* v0.6.598：房署入機清單唔再列 E call 同 E call 紀錄（預覽，未合併、未部署、未改 Apps Script）。仍然按屋邨分組。保留待處理工作 App 確認完成（包括等候上載）、已剔完或表上 (Done) 的位置、滅火筒「需更換」。每項仍然係換咗乜或做過咩加位置。已過期只留短標記。已入房署剔選只記喺呢部手機。待處理工作仍然唔顯示相片。確認完成上限仍然 20。尋找相片唔郁。 */
 /* v0.6.597：房署入機清單改簡潔。每項顯示換咗乜或者做過咩，加埋紀錄有嘅位置。 */
 /* v0.6.596：房署入機清單預覽。前線按屋邨睇做過嘅事同換過嘅零件。0.6.597 起畫面收短，背後仍然用同一啲紀錄對 Work Order 限期。 */
@@ -1761,7 +1762,24 @@ function qUiHidden(it, sec) {
   const i = items.indexOf(it);
   return i >= a && i <= b;
 }
-function qShown(r, it, sec) { return qVisible(r, it, sec) && !qUiHidden(it, sec); }
+/* v0.6.600：FD_FACP_QTY 而家會唔會出畫面。F9＝有先出（原本 dep）；出緊就收埋 F15 下 FA_FACP_QTY 複本。 */
+function qFdFacpVisible(r) {
+  if (!r) return false;
+  for (let i = 0; i < (QS || []).length; i++) {
+    const s = QS[i], items = (s && s.items) || [];
+    for (let j = 0; j < items.length; j++) {
+      const fd = items[j];
+      if (fd && fd.cell === 'FD_FACP_QTY' && !fd.aliasOf) return qVisible(r, fd, s);
+    }
+  }
+  return false;
+}
+function qShown(r, it, sec) {
+  if (!(qVisible(r, it, sec) && !qUiHidden(it, sec))) return false;
+  /* v0.6.600：F9 同 F15 都係「有」時，「有幾多個消防控制和指示板？」只顯示 FD_FACP_QTY。FA 答案留低、繼續同步。F15＝有而 FD 唔出，仍然顯示 FA_FACP_QTY。電池數量複本唔改。 */
+  if (it && it.cell === 'FA_FACP_QTY' && qFdFacpVisible(r)) return false;
+  return true;
+}
 function formVisible(r, key) { const f = FORMS[key]; if (!f) return false; if (f.itype && f.itype !== (isHalf(r) ? 'half' : 'annual')) return false; return (!f.show_if || isYes(r, f.show_if)) && (f.need || []).every(c => isYes(r, c)); } /* v0.6.540：C1S need＝AA20（有花灑泵先出 C1／TR-C2 花灑泵）；v0.5.0 舊 need 係 SPR_TANK */
 const formOffNA = (r, key) => { const f = FORMS[key]; if (!f || formVisible(r, key) || (f.itype && f.itype !== (isHalf(r) ? 'half' : 'annual'))) return false; if (key === 'C1S' && qA(r, 'AA20') === '冇') return true; /* v0.6.540：冇花灑泵（含冇缸當冇）→ 成份 NA */ return [f.show_if].concat(f.need || []).filter(Boolean).some(c => r.q[c] === '冇') ; }; /* 問卷明確答「冇」→ importer 成份表寫 NA */
 function itemMode(r, it) {
