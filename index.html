@@ -427,6 +427,10 @@ a.jump{color:var(--pri);font-weight:700}
 /* v0.6.344：haslive 永遠同時見表單＋即時 PDF；.livesplit 可拖；撳下唔跳（唔再用 pointer-events:none 搞亂 scroll） */
 .liveform{min-width:0}
 .livepane{min-width:0}
+/* v0.6.601：電話唔顯示即時 PDF 欄／分隔／即時預覽。電腦就算窗窄都仍然顯示。 */
+html.ks-phone main.haslive .livepane,
+html.ks-phone main.haslive .livesplit,
+html.ks-phone main.haslive .livepeek{display:none!important}
 .livepeek{display:block;width:100%;margin:6px 0 4px;z-index:6;box-shadow:none}
 .livesplit{
   flex:0 0 18px;order:2;position:relative;z-index:5;
@@ -722,7 +726,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.600';
+const APP_VERSION = '0.6.601';
+/* v0.6.601：消防檢查核對表入面，電話唔顯示即時 PDF／即時預覽／分隔條（預覽，未合併、未部署）。電腦仍然顯示。電話定電腦跟實際手機，唔跟窗闊；登入電話同電腦同一套，冇分開登入。問卷同核對表仍然填得。PDF 匯出、已存答案、對應、其他模組唔改。 */
 /* v0.6.600：問卷「有幾多個消防控制和指示板？」畫面最多一條（預覽，未合併、未部署、未改 Apps Script、唔上傳 app_data）。F9＝有時只顯示 FD_FACP_QTY；F15＝有而 F9 唔係有，仍然顯示 FA_FACP_QTY。兩邊都係有就收埋 FA 複本。FA_FACP_QTY／FD_FACP_QTY 已存答案留低，繼續兩向同步，表一‧1 同數量下面位置／覆蓋／備註跟住剩低嗰條。有幾多組外置充電器及電池（FA_BATT_QTY／FD_BATT_QTY）唔改。 */
 /* v0.6.598：房署入機清單唔再列 E call 同 E call 紀錄（預覽，未合併、未部署、未改 Apps Script）。仍然按屋邨分組。保留待處理工作 App 確認完成（包括等候上載）、已剔完或表上 (Done) 的位置、滅火筒「需更換」。每項仍然係換咗乜或做過咩加位置。已過期只留短標記。已入房署剔選只記喺呢部手機。待處理工作仍然唔顯示相片。確認完成上限仍然 20。尋找相片唔郁。 */
 /* v0.6.597：房署入機清單改簡潔。每項顯示換咗乜或者做過咩，加埋紀錄有嘅位置。 */
@@ -3080,10 +3085,13 @@ function viewRec(r) {
   const st = status(r);
   const body = ({ basic: stepBasic, q: stepQ, 'CL-A': stepCla, 'TR-C2': r => stepC2(r, 'TR-C2'), 'TR-C2U': r => stepC2(r, 'TR-C2U'), 'TR-C2S': r => stepC2(r, 'TR-C2S'), 'TR-H2': stepH2, notes: stepNotes, submit: stepSubmit })[cur.step];
   const html = body ? body(r) : (fsdKeyOf(cur.step) ? stepFsd(r, fsdKeyOf(cur.step)) : stepForm(r, cur.step));
-  const haSlot = (typeof haLiveMountHtml === 'function') ? haLiveMountHtml(cur.step) : '';
-  const fsdSlot = (typeof fsdLiveMountHtml === 'function') ? fsdLiveMountHtml(cur.step) : '';
+  /* v0.6.601：電話唔掛即時 PDF。電腦（包括窗窄）仍然掛。 */
+  const hideLivePhone = typeof livePdfHideOnPhone === 'function' && livePdfHideOnPhone();
+  const haSlot = hideLivePhone ? '' : ((typeof haLiveMountHtml === 'function') ? haLiveMountHtml(cur.step) : '');
+  const fsdSlot = hideLivePhone ? '' : ((typeof fsdLiveMountHtml === 'function') ? fsdLiveMountHtml(cur.step) : '');
   const pickBar = (fsdSlot && typeof fsdLivePickBarHtml === 'function') ? fsdLivePickBarHtml(cur.step) : '';
-  const liveSlot = !!(haSlot || fsdSlot);
+  const liveSlot = !hideLivePhone && !!(haSlot || fsdSlot);
+  if (hideLivePhone && typeof LIVE_PEEK !== 'undefined') LIVE_PEEK = false;
   if (typeof LIVE_PEEK_STEP !== 'undefined' && LIVE_PEEK_STEP !== cur.step) { LIVE_PEEK = false; LIVE_PEEK_STEP = cur.step; }
   const liveOpen = liveSlot && (typeof LIVE_PEEK !== 'undefined') && LIVE_PEEK;
   /* v0.6.436：問卷步驟電話亦左右分欄（.ls-cols）；其他 haslive 窄屏仍上下 */
@@ -7220,6 +7228,22 @@ function xPlan(o) {
 const HA_LIVE_STEPS = new Set(['CL-A', 'C1U', 'TR-C2U', 'C1', 'TR-C2', 'C1S', 'TR-C2S', 'BU', 'B', 'BS', 'CL-D', 'CL-E', 'CL-F', 'H1', 'TR-H2', 'G1', 'CL-I', 'CL-J', 'CL-K', 'CL-L', 'CL-M', 'CL-N', 'CL-O', 'CL-P']);
 function haLiveStepOk(step) { return HA_LIVE_STEPS.has(step); }
 let LIVE_PEEK = false, LIVE_PEEK_STEP = ''; /* v0.6.340／342：可選放大全屏；換步驟關；窄屏 pane 永遠可見唔靠呢個 */
+/* v0.6.601：電話＝實際手機。App 登入電話同電腦同一套（PIN＋登記＋主管批准），冇「電話登入／電腦登入」兩種。
+   訊號：Chrome／Android 用 navigator.userAgentData.mobile；iPhone 冇 Client Hints，用 UA iPhone／iPod；Android 電話 UA 有 Mobile。
+   iPad／Android 平板／電腦唔當電話。唔用窗闊，所以電腦窗窄仍然顯示即時 PDF。 */
+function livePdfHideOnPhone() {
+  const u = navigator.userAgent || '';
+  /* UA 先：iPhone 同 Android 電話。就算 Client Hints 未標 mobile，都當電話。 */
+  if (/iPhone|iPod/.test(u)) return true;
+  if (/Android/i.test(u) && /Mobile/i.test(u)) return true;
+  if (/Windows Phone|IEMobile|BlackBerry|Opera Mini|webOS/i.test(u)) return true;
+  try {
+    const uad = navigator.userAgentData;
+    if (uad && uad.mobile === true) return true;
+  } catch (e) {}
+  return false;
+}
+try { if (livePdfHideOnPhone()) document.documentElement.classList.add('ks-phone'); } catch (e) {}
 /* v0.6.344：中間分隔拖曳——撳下唔跳；用 pointerdown 當下實測比例做起點；唔再用 pointer-events:none 搞亂 scroll */
 const LS_SPLIT_N = 'fsapp20259005.livesplit.n.v1', LS_SPLIT_W = 'fsapp20259005.livesplit.w.v1', LS_SPLIT_P = 'fsapp20259005.livesplit.p.v1';
 const LS_SPLIT_MIN = 0.22, LS_SPLIT_MAX = 0.78;
@@ -7512,6 +7536,7 @@ function c2PreviewFit() {
 let haLiveTok = 0, haLiveT = null, haLiveUrls = [];
 function haLiveRevoke() { haLiveUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} }); haLiveUrls = []; }
 function haLiveSchedule(r) {
+  if (typeof livePdfHideOnPhone === 'function' && livePdfHideOnPhone()) return;
   if (!r || cur.view !== 'rec' || !haLiveStepOk(cur.step)) return;
   clearTimeout(haLiveT);
   haLiveT = setTimeout(() => { haLiveRefresh(r); }, 450);
@@ -9074,6 +9099,7 @@ function fsdLiveMountHtml(step) {
   return `<section class="halive" id="fsdLive" data-fsd-key="${esc(key)}" aria-label="${esc(lab)} 實時 PDF">${inner}</section>`;
 }
 function fsdLiveSchedule(r) {
+  if (typeof livePdfHideOnPhone === 'function' && livePdfHideOnPhone()) return;
   if (!r || cur.view !== 'rec') return;
   const key = (typeof fsdLivePaneKey === 'function') ? fsdLivePaneKey(cur.step) : ((typeof fsdKeyOf === 'function') ? fsdKeyOf(cur.step) : null);
   if (!fsdLiveOk(key)) return;
@@ -21972,7 +21998,7 @@ function help() {
   <li>主頁撳「＋ 新增一座」，揀屋邨、樓名（可以喺清單揀，或者直接打字）、日期。</li>
   <li>做完一座，下一座可以撳「📋 選擇樓宇」，喺「📱 呢部機」或者「☁️ 上傳紀錄」（公司 Drive，要網址＋PIN）揀返做過嘅一座 →「📋 複製樓宇」（問卷答案會照抄，記得逐條核對）或者「📄 查看 PDF」（睇返成套 check list）。</li>
   <li>「問卷」照公司 Excel 工作表2 答有／冇；答「冇」嘅系統會自動略過。</li>
-  <li>每份表逐項撳 ✓／X／NA。揀 X 一定要寫原因／建議，可以影相。頂欄「CL-A」同問卷隔離；「問卷」下半／右欄有消防處年檢原 blank 即時 PDF（跟系統／題目）。房署選擇表（例 H1／CL-D）同「消防處·…」核對表都有各自實時 PDF（電話上下同屏）。CL-A 唔使師傅填（由問卷自動）。</li>
+  <li>每份表逐項撳 ✓／X／NA。揀 X 一定要寫原因／建議，可以影相。頂欄「CL-A」同問卷隔離。電腦上「問卷」下半／右欄有消防處年檢原 blank 即時 PDF（跟系統／題目）；房署選擇表（例 H1／CL-D）同「消防處·…」核對表都有各自實時 PDF。電話唔顯示即時 PDF，問卷同核對表照填。CL-A 唔使師傅填（由問卷自動）。</li>
   <li>TR-C2、TR-H2 嘅讀數要自己輸入（一個小數位），App 唔會自動填。</li>
   <li>所有嘢自動儲存喺手機，冇網都用得。</li>
   <li>問卷答「有」嘅系統會多出「消防處·…」頁：消防處年檢核對表（照官方通函），逐項揀 是／否／不適用；「否」要寫備註（位置）。</li>
