@@ -726,7 +726,8 @@ main.haslive .livepane .halive-pg.c2p1.c2fit{
    草稿存喺手機（localStorage + IndexedDB）；提交 = 直接上傳去公司自己部署嘅 Google Apps Script（v0.4.0），App 入面冇任何 token。
    讀數由師傅輸入；數目欄可設 ndef 預設（例如 CL-J k＝24），其餘唔自動產生數值。 */
 let DATA = { contract: '', questionnaire: [], forms: {}, estates: [], fsd: [], extinguishers: null, source: '' }; /* v0.6.15「鎖」：App 資料唔再內置喺網頁；已批准手機由伺服器下載（app_19data.js → appDataApply） */
-const APP_VERSION = '0.6.601';
+const APP_VERSION = '0.6.602';
+/* v0.6.602：問卷上水泵收起 M17「有冇急停掣？」，留低 M15「上水泵有冇急停掣？」（預覽，未合併、未部署、唔寫 Drive qteach.json、唔上傳 app_data）。M15 原有 C1 上水泵急停同 Excel 工作表2!M15 唔改。答 M15 有／冇同時套用原本 M17 教對應：供水系統年檢核對表 2.6.j、2.8.e、2.8.f（有→是、冇→不適用）。已存 M17 答案唔刪。舊紀錄 M15 空白而 M17 已答，仍然跟 M17 出嗰三格；M15 同 M17 唔同時跟 M15。其他題目同對應唔改。 */
 /* v0.6.601：消防檢查核對表入面，電話唔顯示即時 PDF／即時預覽／分隔條（預覽，未合併、未部署）。電腦仍然顯示。電話定電腦跟實際手機，唔跟窗闊；登入電話同電腦同一套，冇分開登入。問卷同核對表仍然填得。PDF 匯出、已存答案、對應、其他模組唔改。 */
 /* v0.6.600：問卷「有幾多個消防控制和指示板？」畫面最多一條（預覽，未合併、未部署、未改 Apps Script、唔上傳 app_data）。F9＝有時只顯示 FD_FACP_QTY；F15＝有而 F9 唔係有，仍然顯示 FA_FACP_QTY。兩邊都係有就收埋 FA 複本。FA_FACP_QTY／FD_FACP_QTY 已存答案留低，繼續兩向同步，表一‧1 同數量下面位置／覆蓋／備註跟住剩低嗰條。有幾多組外置充電器及電池（FA_BATT_QTY／FD_BATT_QTY）唔改。 */
 /* v0.6.598：房署入機清單唔再列 E call 同 E call 紀錄（預覽，未合併、未部署、未改 Apps Script）。仍然按屋邨分組。保留待處理工作 App 確認完成（包括等候上載）、已剔完或表上 (Done) 的位置、滅火筒「需更換」。每項仍然係換咗乜或做過咩加位置。已過期只留短標記。已入房署剔選只記喺呢部手機。待處理工作仍然唔顯示相片。確認完成上限仍然 20。尋找相片唔郁。 */
@@ -1755,6 +1756,7 @@ function qVisible(r, it, sec) {
 function qUiHidden(it, sec) {
   if (!it) return false;
   if (it.cell === 'H2_PB_FROM' || it.cell === 'H2_PB_TO') return true;
+  if (it.cell === 'M17') return true; /* v0.6.602：畫面收起 M17「有冇急停掣？」。已存答案留低；提交仍然寫已填 M17。急停畫面只留 M15。 */
   if (it.aliasOf || !sec || !Array.isArray(sec.items)) return false;
   const items = sec.items;
   let a = -1, b = -1;
@@ -4106,11 +4108,19 @@ function qTeachMakeKey(parts) {
 function qTeachLabel(parts) {
   return (parts || []).map(p => String(p.cell) + '＝' + String(p.ans)).join('＋');
 }
+/* v0.6.602：M17 畫面收起之後，教對應改睇有效急停答案。M15 已答有／冇就用 M15；M15 空白先用已存 M17。唔寫返 r.q.M17。 */
+function qYnAns(v) { return (v === '有' || v === '冇') ? v : ''; }
+function qM17EffAns(r) {
+  const q = (r && r.q) || {};
+  const m15 = qYnAns(q.M15);
+  if (m15) return m15;
+  return qYnAns(q.M17);
+}
 function qTeachPartsMatch(r, parts, cellOverride, ansOverride) {
   if (!r || !r.q || !parts || !parts.length) return false;
   return parts.every(p => {
     const over = cellOverride != null && p.cell === cellOverride;
-    const v = over ? ansOverride : r.q[p.cell];
+    const v = over ? ansOverride : (p.cell === 'M17' ? qM17EffAns(r) : r.q[p.cell]);
     /* v0.6.527：草稿殘留「水／電／泵」唔當有效答案，唔再套 AA40 教對應。覆寫路徑（離開舊答）照舊對鍵，先清得到舊剔。 */
     if (!over && p.cell === 'AA40' && typeof qAa40Stale === 'function' && qAa40Stale(v)) return false;
     return v === p.ans;
@@ -4310,6 +4320,12 @@ function qTeachApplyToRec(r, cell, ans, prevAns) {
   });
   clears.forEach(ents => qTeachClearEntries(r, ents));
   writes.forEach(ents => qTeachWriteEntries(r, ents));
+  /* v0.6.602：改 M15 就用有效急停答案重套原本 M17 教對應（2.6.j／2.8.e／2.8.f）。M15 空白先退回已存 M17。唔改 r.q.M17。 */
+  if (cell === 'M15') {
+    const prevEff = qYnAns(prevAns) || qYnAns(r.q && r.q.M17);
+    const nowEff = qYnAns(ans) || qYnAns(r.q && r.q.M17);
+    qTeachApplyToRec(r, 'M17', nowEff, prevEff);
+  }
 }
 /* 全表：所有已教 key 而家齊晒 → 套用（開紀錄／migrate 用） */
 function qTeachApplyAll(r) {
